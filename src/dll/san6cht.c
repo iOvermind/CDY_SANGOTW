@@ -611,44 +611,8 @@ static int holds_text(HWND h, const Msg *d) {
 
 /* ---- list-view columns ---------------------------------------------------------------------- */
 
-/* The game's list-views keep the narrow columns of the Japanese layout. After the game fills one,
- * widen every column to fit its header and content; a column never shrinks. */
-#define AUTOSIZE_TIMER 0x5a6c
-
-static void autosize(HWND lv) {
-    HWND hdr = (HWND)SendMessageW(lv, LVM_GETHEADER, 0, 0);
-    int n = hdr ? (int)SendMessageW(hdr, HDM_GETITEMCOUNT, 0, 0) : 0;
-    for (int i = 0; i < n; i++) {
-        int old = (int)SendMessageW(lv, LVM_GETCOLUMNWIDTH, i, 0);
-        SendMessageW(lv, LVM_SETCOLUMNWIDTH, i, LVSCW_AUTOSIZE_USEHEADER);
-        if ((int)SendMessageW(lv, LVM_GETCOLUMNWIDTH, i, 0) < old) SendMessageW(lv, LVM_SETCOLUMNWIDTH, i, old);
-    }
-    /* Rows painted before the widths changed would keep the old layout until something repaints them. */
-    InvalidateRect(lv, NULL, TRUE);
-    slog("list-view %p: autosized %d columns, style=%lx", (void *)lv, n, (unsigned long)GetWindowLongA(lv, GWL_STYLE));
-}
-
-static LRESULT CALLBACK autosize_proc(HWND h, UINT m, WPARAM wp, LPARAM lp, UINT_PTR id, DWORD_PTR ref) {
-    (void)ref;
-    if (m == WM_TIMER && wp == AUTOSIZE_TIMER) {
-        KillTimer(h, AUTOSIZE_TIMER);
-        autosize(h);
-        return 0;
-    }
-    if (m == WM_NCDESTROY) RemoveWindowSubclass(h, autosize_proc, id);
-    return DefSubclassProc(h, m, wp, lp);
-}
-
-static void autosize_later(HWND lv) {
-    LONG st = GetWindowLongA(lv, GWL_STYLE);
-    /* Owner-drawn lists (most of the game's) are kept aligned by snap_cell. */
-    if ((st & LVS_TYPEMASK) != LVS_REPORT) return;
-    SetWindowSubclass(lv, autosize_proc, 1, 0);
-    SetTimer(lv, AUTOSIZE_TIMER, 100, NULL);
-}
-
 /* The game owner-draws its list-views: for each cell it asks LVM_GETITEMTEXTA, then DrawTextA into a
- * rectangle from its own fixed column table. So the cell follows the header (after autosize, or when
+ * rectangle from its own fixed column table. So the cell follows the header (when
  * the user drags a divider), the DrawTextA right after such a request is moved into the list-view's
  * own sub-item rectangle. */
 static struct { HWND lv; int item, sub, armed; } g_cell;
@@ -693,7 +657,6 @@ static LRESULT translate(const char *fn, HWND h, UINT m, WPARAM wp, LPARAM lp, S
     if (!d || !holds_text(h, d)) return 0;
     if (d->a == d->w && d->kind != STR_IN && acp) return 0; /* sources are translated where the game asks */
     *done = 1;
-    if (d->kind == STRUCT_IN && !strcmp(d->cls, "SysListView32")) autosize_later(h);
     if (d->kind == STR_IN) {
         if (!lp) return send(ctx, h, d->w, wp, lp);
         Wide w;
