@@ -49,19 +49,19 @@ buttons = ''.join(f'<button data-f="kind:{k}">{v}</button>' for k, v in KINDS.it
 page = f'''<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>三國志Ⅵ 試翻比對</title><style>
-:root{{color-scheme:light dark;--line:#8884;--del:#d33a;--ins:#2a7a;}}
+:root{{color-scheme:light dark;--line:#8884;--del:#d33a;--ins:#2a7a;--muted:light-dark(#4a4a4a,#b8b8b8)}}
 body{{font:15px/1.6 "PingFang TC","Noto Sans TC",system-ui,sans-serif;margin:0 auto;max-width:1400px;padding:24px}}
-h1{{font-size:20px;margin:0 0 4px}} p.sub{{margin:0 0 16px;opacity:.75}}
+h1{{font-size:20px;margin:0 0 4px}} p.sub{{margin:0 0 16px;color:var(--muted)}}
 nav{{position:sticky;top:0;background:Canvas;padding:8px 0;display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line)}}
 button{{font:inherit;padding:4px 10px;border:1px solid var(--line);border-radius:6px;background:none;color:inherit;cursor:pointer}}
 button.on{{background:CanvasText;color:Canvas}}
 table{{border-collapse:collapse;width:100%}} th,td{{border-bottom:1px solid var(--line);padding:10px 8px;vertical-align:top;text-align:left}}
 th{{position:sticky;top:46px;background:Canvas;font-size:13px}}
-td:nth-child(2),td:nth-child(3),td:nth-child(4){{width:27%}} td.id{{font-size:12px;opacity:.7;white-space:nowrap}} td.id span{{font-family:ui-monospace,monospace}}
+td:nth-child(2),td:nth-child(3),td:nth-child(4){{width:27%}} td.id{{font-size:12px;color:var(--muted);white-space:nowrap}} td.id span{{font-family:ui-monospace,monospace}}
 del{{background:var(--del);text-decoration:none;border-radius:2px}} ins{{background:var(--ins);text-decoration:none;border-radius:2px}}
-.tag{{font-size:13px;width:12%}} .why{{opacity:.8;margin-top:4px}} .note{{font-size:12px;opacity:.7;margin-top:6px}}
+.tag{{font-size:13px;width:12%}} .why{{color:var(--muted);margin-top:4px}} .note{{font-size:12px;color:var(--muted);margin-top:6px}}
 .findings{{border:1px solid var(--line);border-radius:8px;padding:4px 16px;margin:0 0 16px}} .findings h2{{font-size:16px}}
-.t-meaning{{color:#c33}} .t-tone{{color:#b70}} .t-wording{{color:#27a}}
+.t-meaning{{color:light-dark(#a3001b,#ff9a9a)}} .t-tone{{color:light-dark(#7a4300,#ffc070)}} .t-wording{{color:light-dark(#14548f,#9ccbff)}}
 </style></head><body>
 <h1>三國志Ⅵ 試翻比對</h1>
 <p class="sub">{len(rows)} 則　{summary}　｜　官方繁中＝光榮台灣 1998 威力加強版光碟；試翻＝只看日文與專名表的獨立翻譯。紅底是官方有、試翻沒有的字，綠底相反。</p>
