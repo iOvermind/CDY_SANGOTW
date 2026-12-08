@@ -276,6 +276,7 @@ static void install(void) {
 
 static HMODULE g_winmm;
 static LONG g_late_patch;
+static int g_active; /* set only inside San6WPK.exe */
 
 static FARPROC real(const char *name) {
     if (!g_winmm) {
@@ -289,7 +290,7 @@ static FARPROC real(const char *name) {
 
 DWORD WINAPI px_timeGetTime(void) {
     /* SteamStub may restore the import table while unpacking; re-patch once after start-up. */
-    if (g_late_patch < 2 && InterlockedIncrement(&g_late_patch) == 2) {
+    if (g_active && g_late_patch < 2 && InterlockedIncrement(&g_late_patch) == 2) {
         int n = patch_iat(GetModuleHandleA(NULL));
         slog("late import patch: %d entries", n);
     }
@@ -316,6 +317,17 @@ MMRESULT WINAPI px_waveOutOpen(LPHWAVEOUT h, UINT dev, LPCWAVEFORMATEX fmt, DWOR
     return f(h, dev, fmt, cb, inst, fl);
 }
 
+/* Everything else the system winmm exports: stubs in forwards.S jump through g_fw. */
+extern FARPROC g_fw[];
+extern const char *const g_fw_names[];
+
+static int resolve_forwards(void) {
+    int miss = 0;
+    for (int i = 0; g_fw_names[i]; i++)
+        if (!(g_fw[i] = real(g_fw_names[i]))) miss++;
+    return miss;
+}
+
 BOOL WINAPI px_PlaySoundA(LPCSTR s, HMODULE m, DWORD fl) {
     static BOOL(WINAPI * f)(LPCSTR, HMODULE, DWORD);
     if (!f) f = (void *)real("PlaySoundA");
@@ -338,10 +350,14 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID reserved) {
     GetModuleFileNameA(NULL, g_dir, MAX_PATH);
     char *slash = strrchr(g_dir, '\\');
     if (slash) *slash = 0;
+    int miss = resolve_forwards();
+    /* The launcher loads this DLL too; only the game itself gets hooked. */
+    if (!slash || lstrcmpiA(slash + 1, "San6WPK.exe") != 0) return TRUE;
     char path[MAX_PATH];
     snprintf(path, sizeof path, "%s\\san6cht.log", g_dir);
     g_log = fopen(path, "w");
-    slog("san6cht loaded into %s", g_dir);
+    slog("san6cht loaded into %s; winmm forwards missing: %d", g_dir, miss);
+    g_active = 1;
     read_ini();
     load_table();
     install();

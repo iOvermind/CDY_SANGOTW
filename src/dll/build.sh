@@ -3,5 +3,6 @@
 set -e
 cd "$(dirname "$0")"
 mkdir -p build
-i686-w64-mingw32-gcc -O2 -Wall -Wextra -Wno-missing-field-initializers -shared -static-libgcc -o build/winmm.dll san6cht.c winmm.def \
+python3 gen_forwards.py
+i686-w64-mingw32-gcc -O2 -Wall -Wextra -Wno-missing-field-initializers -shared -static-libgcc -o build/winmm.dll san6cht.c forwards.S winmm.def \
   -lgdi32 -luser32 -Wl,--kill-at -Wl,--enable-stdcall-fixup
