@@ -230,6 +230,41 @@ static BOOL WINAPI hk_SetWindowTextA(HWND h, LPCSTR s) {
     return SetWindowTextW(h, w);
 }
 
+/* ---- translated resources ------------------------------------------------------------------- */
+
+/* The exe's MENU, DIALOG and STRINGTABLE resources, rebuilt with Chinese text, live in this DLL
+ * (tools/build_rsrc.py). A lookup in the exe that this DLL can answer is answered from here; MFC
+ * loads dialogs with FindResource + LoadResource, so a handle from here must load from here too. */
+static HMODULE g_self, g_exe;
+static unsigned char *g_self_end;
+
+static int ours(HMODULE h, LPCSTR name, LPCSTR type) {
+    return (!h || h == g_exe) && FindResourceA(g_self, name, type);
+}
+
+static int from_self(HRSRC r) {
+    return (unsigned char *)r >= (unsigned char *)g_self && (unsigned char *)r < g_self_end;
+}
+
+static HRSRC WINAPI hk_FindResourceA(HMODULE h, LPCSTR name, LPCSTR type) {
+    return FindResourceA(ours(h, name, type) ? g_self : h, name, type);
+}
+
+static HGLOBAL WINAPI hk_LoadResource(HMODULE h, HRSRC r) { return LoadResource(from_self(r) ? g_self : h, r); }
+
+static DWORD WINAPI hk_SizeofResource(HMODULE h, HRSRC r) { return SizeofResource(from_self(r) ? g_self : h, r); }
+
+static HMENU WINAPI hk_LoadMenuA(HINSTANCE h, LPCSTR name) {
+    return LoadMenuA(ours(h, name, (LPCSTR)RT_MENU) ? g_self : h, name);
+}
+
+/* Strings come out in the system code page: MFC hands them to the status bar, tool tips and message
+ * boxes, which are ANSI and convert with that code page anyway. */
+static int WINAPI hk_LoadStringA(HINSTANCE h, UINT id, LPSTR buf, int cap) {
+    LPCSTR block = MAKEINTRESOURCEA(id / 16 + 1);
+    return LoadStringA(ours(h, block, (LPCSTR)RT_STRING) ? g_self : h, id, buf, cap);
+}
+
 /* ---- import table patch --------------------------------------------------------------------- */
 
 typedef struct { const char *dll, *name; void *hook; void *orig; } Hook;
@@ -244,6 +279,11 @@ static Hook g_hooks[] = {
     {"user32.dll", "TabbedTextOutA", hk_TabbedTextOutA},
     {"user32.dll", "DrawTextA", hk_DrawTextA},
     {"user32.dll", "SetWindowTextA", hk_SetWindowTextA},
+    {"kernel32.dll", "FindResourceA", hk_FindResourceA},
+    {"kernel32.dll", "LoadResource", hk_LoadResource},
+    {"kernel32.dll", "SizeofResource", hk_SizeofResource},
+    {"user32.dll", "LoadMenuA", hk_LoadMenuA},
+    {"user32.dll", "LoadStringA", hk_LoadStringA},
 };
 #define NHOOKS (sizeof g_hooks / sizeof g_hooks[0])
 
@@ -348,8 +388,12 @@ static void read_ini(void) {
 }
 
 BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID reserved) {
-    (void)inst; (void)reserved;
+    (void)reserved;
     if (reason != DLL_PROCESS_ATTACH) return TRUE;
+    g_self = inst;
+    g_exe = GetModuleHandleA(NULL);
+    IMAGE_NT_HEADERS *nt = (IMAGE_NT_HEADERS *)((unsigned char *)inst + ((IMAGE_DOS_HEADER *)inst)->e_lfanew);
+    g_self_end = (unsigned char *)inst + nt->OptionalHeader.SizeOfImage;
     InitializeCriticalSection(&g_lock);
     GetModuleFileNameA(NULL, g_dir, MAX_PATH);
     char *slash = strrchr(g_dir, '\\');
