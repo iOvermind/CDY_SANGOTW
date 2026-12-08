@@ -1,0 +1,84 @@
+"""Rebuild San6WPK.exe's MENU, DIALOG and STRINGTABLE resources with the text of tools/data/rsrc_tc.tsv
+and write a .rc that links them into winmm.dll. Each template keeps the exe's bytes (geometry, styles,
+fonts, control ids); only its strings change. Fails if a translatable string has no translation or a
+translation breaks a rule below.
+Usage: python3 -I tools/build_rsrc.py <san6_dump.bin> <out dir>   (writes <out dir>/san6cht.rc and *.bin)"""
+import os, re, sys
+sys.path.insert(0, os.path.dirname(__file__))
+import rsrc
+from extract_rsrc import translatable
+
+TSV = os.path.join(os.path.dirname(__file__), 'data', 'rsrc_tc.tsv')
+LANG = 'LANGUAGE 0x04, 0x01'  # zh-TW; the only language in the DLL, so FindResource always picks it
+KANA = re.compile('[぀-ヿｦ-ﾟ]')
+
+
+def load_tsv(path=TSV):
+    """{id: (jp, tc)}; cells write a newline as \\n."""
+    out = {}
+    lines = open(path, encoding='utf-8').read().splitlines()
+    assert lines[0] == 'id\tjp\ttc', lines[0]
+    for n, line in enumerate(lines[1:], 2):
+        key, jp, tc = line.split('\t')
+        assert key not in out, f'line {n}: duplicate {key}'
+        out[key] = (jp.replace('\\n', '\n'), tc.replace('\\n', '\n'))
+    return out
+
+
+def problems(jp, tc):
+    """Why tc cannot replace jp, or []."""
+    out = []
+    try:
+        tc.encode('cp950')  # dialogs and ANSI windows pass text through the Traditional Chinese code page
+    except UnicodeEncodeError as e:
+        out.append('not Big5: ' + tc[e.start:e.end])
+    if KANA.search(tc):
+        out.append('kana left')
+    for tag in re.findall(r'\(&\w\)|&\w', jp):
+        if tag not in tc:
+            out.append('lost accelerator ' + tag)
+    if jp.endswith('...') != tc.endswith('...'):
+        out.append('trailing ... differs')
+    if '\t' in jp and jp.split('\t')[1:] != tc.split('\t')[1:]:
+        out.append('accelerator key text after tab differs')
+    for fmt in re.findall(r'%\w', jp):
+        if tc.count(fmt) != jp.count(fmt):
+            out.append('format ' + fmt)
+    if jp.count('\n') < tc.count('\n'):
+        out.append('more lines than jp')
+    return out
+
+
+def main(dump, outdir):
+    pe = rsrc.PE(open(dump, 'rb').read(), mapped=True)
+    table = load_tsv()
+    os.makedirs(outdir, exist_ok=True)
+    rc, errors, used = [LANG], [], set()
+    for rtype, name, _, tokens in rsrc.parsed(pe):
+        replace = {}
+        for t in rsrc.texts(tokens):
+            if not translatable(t.text):
+                continue
+            if t.key not in table:
+                errors.append(f'{t.key}: no translation for {t.text!r}')
+                continue
+            jp, tc = table[t.key]
+            if jp != t.text:
+                errors.append(f'{t.key}: tsv jp {jp!r} != exe {t.text!r}')
+            errors += [f'{t.key}: {p}: {tc!r}' for p in problems(jp, tc)]
+            replace[t.key] = tc
+            used.add(t.key)
+        fname = f'{rsrc.KINDS[rtype]}_{name}.bin'
+        with open(os.path.join(outdir, fname), 'wb') as f:
+            f.write(rsrc.build(tokens, replace))
+        rc.append(f'{name} {rtype} "{fname}"')
+    errors += [f'{k}: not in the exe' for k in table.keys() - used]
+    if errors:
+        sys.exit('\n'.join(errors[:60]) + f'\n{len(errors)} problems')
+    with open(os.path.join(outdir, 'san6cht.rc'), 'w') as f:
+        f.write('\n'.join(rc) + '\n')
+    print(f'{len(rc) - 1} resources, {len(used)} strings translated', file=sys.stderr)
+
+
+if __name__ == '__main__':
+    main(*sys.argv[1:])
