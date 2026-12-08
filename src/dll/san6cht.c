@@ -566,7 +566,9 @@ static void autosize(HWND lv) {
         SendMessageW(lv, LVM_SETCOLUMNWIDTH, i, LVSCW_AUTOSIZE_USEHEADER);
         if ((int)SendMessageW(lv, LVM_GETCOLUMNWIDTH, i, 0) < old) SendMessageW(lv, LVM_SETCOLUMNWIDTH, i, old);
     }
-    slog("list-view %p: autosized %d columns", (void *)lv, n);
+    /* Rows painted before the widths changed would keep the old layout until something repaints them. */
+    InvalidateRect(lv, NULL, TRUE);
+    slog("list-view %p: autosized %d columns, style=%lx", (void *)lv, n, (unsigned long)GetWindowLongA(lv, GWL_STYLE));
 }
 
 static LRESULT CALLBACK autosize_proc(HWND h, UINT m, WPARAM wp, LPARAM lp, UINT_PTR id, DWORD_PTR ref) {
