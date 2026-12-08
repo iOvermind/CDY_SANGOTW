@@ -61,6 +61,15 @@ class PE:
             out[self.cstr(name)] = names
             o += 20
 
+    def exports(self):
+        """[(name or None, ordinal)] for each exported function; None for ordinal-only exports."""
+        o = self.off(self.directory(0)[0])
+        base, nfunc, nname, funcs, names, ords = struct.unpack_from('<IIIIII', self.d, o + 16)
+        named = {struct.unpack_from('<H', self.d, self.off(ords) + 2 * i)[0]:
+                 self.cstr(struct.unpack_from('<I', self.d, self.off(names) + 4 * i)[0]) for i in range(nname)}
+        return [(named.get(i), base + i) for i in range(nfunc)
+                if struct.unpack_from('<I', self.d, self.off(funcs) + 4 * i)[0]]
+
     def resources(self):
         """[(type, name, lang, bytes)], names and types as int or str."""
         root = self.directory(2)[0]
@@ -90,8 +99,8 @@ class PE:
 
 
 def open_image(path):
-    """A PE file on disk (.exe, .dll) or a memory image such as san6_dump.bin."""
-    return PE(open(path, 'rb').read(), mapped=not path.lower().endswith(('.exe', '.dll')))
+    """A memory image such as san6_dump.bin (.bin), or else a PE file on disk (.exe, .dll, .drv)."""
+    return PE(open(path, 'rb').read(), mapped=path.lower().endswith('.bin'))
 
 
 class Reader:

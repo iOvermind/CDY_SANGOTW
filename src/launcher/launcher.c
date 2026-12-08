@@ -1,0 +1,161 @@
+/* Proxy winspool.drv for San6WPK_Launcher.exe: serves Chinese button bitmaps, menus, dialogs and strings.
+ *
+ * The launcher imports WINSPOOL.DRV, which is not a KnownDLL, so Windows loads this file from the game
+ * folder before the launcher's entry point (and before SteamStub decrypts it). Every export forwards to
+ * the system winspool.drv (forwards.S). Inside the launcher only, the exe's import table is patched so
+ * that resource lookups this module can answer are answered from here; the exe itself is not modified. */
+#include <windows.h>
+#include <stdio.h>
+#include <string.h>
+
+static HMODULE g_self, g_exe, g_spool;
+static unsigned char *g_self_end;
+static FILE *g_log;
+
+static void slog(const char *fmt, ...) {
+    if (!g_log) return;
+    va_list ap;
+    va_start(ap, fmt);
+    vfprintf(g_log, fmt, ap);
+    va_end(ap);
+    fputc('\n', g_log);
+    fflush(g_log);
+}
+
+/* ---- resources -------------------------------------------------------------------------------- */
+
+static int ours(HMODULE h, LPCSTR name, LPCSTR type) {
+    return (!h || h == g_exe) && FindResourceA(g_self, name, type);
+}
+
+static int from_self(HRSRC r) {
+    return (unsigned char *)r >= (unsigned char *)g_self && (unsigned char *)r < g_self_end;
+}
+
+static void log_served(const char *what, LPCSTR name) {
+    static LONG n;
+    if (InterlockedIncrement(&n) > 200) return;
+    if (IS_INTRESOURCE(name)) slog("served %s #%u", what, (unsigned)(ULONG_PTR)name);
+    else slog("served %s %s", what, name);
+}
+
+/* MFC's dialogs and CBitmapButton look a resource up with FindResource first (AfxFindResourceHandle),
+ * then load it from the same handle, so a lookup answered here must load from here too. */
+static HRSRC WINAPI hk_FindResourceA(HMODULE h, LPCSTR name, LPCSTR type) {
+    if (!ours(h, name, type)) return FindResourceA(h, name, type);
+    log_served(type == RT_DIALOG ? "dialog" : type == RT_BITMAP ? "bitmap lookup" : "resource", name);
+    return FindResourceA(g_self, name, type);
+}
+
+static HGLOBAL WINAPI hk_LoadResource(HMODULE h, HRSRC r) { return LoadResource(from_self(r) ? g_self : h, r); }
+
+static DWORD WINAPI hk_SizeofResource(HMODULE h, HRSRC r) { return SizeofResource(from_self(r) ? g_self : h, r); }
+
+static HBITMAP WINAPI hk_LoadBitmapA(HINSTANCE h, LPCSTR name) {
+    if (!ours(h, name, (LPCSTR)RT_BITMAP)) return LoadBitmapA(h, name);
+    log_served("bitmap", name);
+    return LoadBitmapA(g_self, name);
+}
+
+static HMENU WINAPI hk_LoadMenuA(HINSTANCE h, LPCSTR name) {
+    return LoadMenuA(ours(h, name, (LPCSTR)RT_MENU) ? g_self : h, name);
+}
+
+/* Strings come out in the system code page, as the exe's own would. */
+static int WINAPI hk_LoadStringA(HINSTANCE h, UINT id, LPSTR buf, int cap) {
+    LPCSTR block = MAKEINTRESOURCEA(id / 16 + 1);
+    return LoadStringA(ours(h, block, (LPCSTR)RT_STRING) ? g_self : h, id, buf, cap);
+}
+
+/* ---- import table patch ----------------------------------------------------------------------- */
+
+typedef struct { const char *dll, *name; void *hook; void *orig; } Hook;
+static Hook g_hooks[] = {
+    {"kernel32.dll", "FindResourceA", hk_FindResourceA},
+    {"kernel32.dll", "LoadResource", hk_LoadResource},
+    {"kernel32.dll", "SizeofResource", hk_SizeofResource},
+    {"user32.dll", "LoadBitmapA", hk_LoadBitmapA},
+    {"user32.dll", "LoadMenuA", hk_LoadMenuA},
+    {"user32.dll", "LoadStringA", hk_LoadStringA},
+};
+#define NHOOKS (sizeof g_hooks / sizeof g_hooks[0])
+
+/* Idempotent: an entry already pointing at our hook no longer matches orig and is only counted. */
+static int patch_iat(int *already) {
+    unsigned char *base = (unsigned char *)g_exe;
+    IMAGE_NT_HEADERS *nt = (IMAGE_NT_HEADERS *)(base + ((IMAGE_DOS_HEADER *)base)->e_lfanew);
+    IMAGE_DATA_DIRECTORY dir = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT];
+    int patched = 0;
+    *already = 0;
+    for (IMAGE_IMPORT_DESCRIPTOR *d = (void *)(base + dir.VirtualAddress); dir.VirtualAddress && d->Name; d++) {
+        for (IMAGE_THUNK_DATA *t = (void *)(base + d->FirstThunk); t->u1.Function; t++) {
+            for (unsigned i = 0; i < NHOOKS; i++) {
+                if ((void *)t->u1.Function == g_hooks[i].hook) (*already)++;
+                if ((void *)t->u1.Function != g_hooks[i].orig) continue;
+                DWORD old;
+                VirtualProtect(&t->u1.Function, sizeof(void *), PAGE_READWRITE, &old);
+                t->u1.Function = (ULONG_PTR)g_hooks[i].hook;
+                VirtualProtect(&t->u1.Function, sizeof(void *), old, &old);
+                patched++;
+            }
+        }
+    }
+    return patched;
+}
+
+/* SteamStub runs between our DllMain and the launcher's code. If it rewrote the import table, the
+ * first window (the main dialog, before its buttons load their bitmaps) finds it and patches again. */
+static HHOOK g_cbt;
+
+static LRESULT CALLBACK cbt(int code, WPARAM w, LPARAM l) {
+    if (code == HCBT_CREATEWND && g_cbt) {
+        int already, n = patch_iat(&already);
+        slog("first window: %d import entries still hooked, %d patched again", already, n);
+        UnhookWindowsHookEx(g_cbt);
+        g_cbt = NULL;
+    }
+    return CallNextHookEx(NULL, code, w, l);
+}
+
+/* ---- winspool forwarding ---------------------------------------------------------------------- */
+
+extern FARPROC g_fw[];
+extern const char *const g_fw_names[];
+
+static int resolve_forwards(void) {
+    char path[MAX_PATH];
+    GetSystemDirectoryA(path, MAX_PATH);
+    lstrcatA(path, "\\winspool.drv");
+    g_spool = LoadLibraryA(path);
+    int miss = 0;
+    for (int i = 0; g_fw_names[i]; i++)
+        if (!g_spool || !(g_fw[i] = GetProcAddress(g_spool, g_fw_names[i]))) miss++;
+    return miss;
+}
+
+/* ---- entry ------------------------------------------------------------------------------------ */
+
+BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID reserved) {
+    (void)reserved;
+    if (reason != DLL_PROCESS_ATTACH) return TRUE;
+    g_self = inst;
+    g_exe = GetModuleHandleA(NULL);
+    IMAGE_NT_HEADERS *nt = (IMAGE_NT_HEADERS *)((unsigned char *)inst + ((IMAGE_DOS_HEADER *)inst)->e_lfanew);
+    g_self_end = (unsigned char *)inst + nt->OptionalHeader.SizeOfImage;
+    int miss = resolve_forwards();
+    char dir[MAX_PATH], path[MAX_PATH + 32];
+    GetModuleFileNameA(NULL, dir, MAX_PATH);
+    char *slash = strrchr(dir, '\\');
+    /* San6WPK.exe imports winspool.drv too: there this file only forwards. */
+    if (!slash || lstrcmpiA(slash + 1, "San6WPK_Launcher.exe") != 0) return TRUE;
+    *slash = 0;
+    snprintf(path, sizeof path, "%s\\san6launcher.log", dir);
+    g_log = fopen(path, "w");
+    slog("loaded into %s\\San6WPK_Launcher.exe; winspool forwards missing: %d", dir, miss);
+    for (unsigned i = 0; i < NHOOKS; i++)
+        g_hooks[i].orig = (void *)GetProcAddress(GetModuleHandleA(g_hooks[i].dll), g_hooks[i].name);
+    int already, n = patch_iat(&already);
+    slog("import table: %d entries hooked", n);
+    g_cbt = SetWindowsHookExA(WH_CBT, cbt, NULL, GetCurrentThreadId());
+    return TRUE;
+}
