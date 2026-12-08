@@ -151,8 +151,12 @@ static HFONT make_font(const LOGFONTA *a) {
     w.lfUnderline = a->lfUnderline; w.lfStrikeOut = a->lfStrikeOut;
     w.lfOutPrecision = a->lfOutPrecision; w.lfClipPrecision = a->lfClipPrecision;
     w.lfQuality = a->lfQuality; w.lfPitchAndFamily = a->lfPitchAndFamily;
-    w.lfCharSet = a->lfCharSet == SHIFTJIS_CHARSET ? CHINESEBIG5_CHARSET : a->lfCharSet;
-    if (a->lfCharSet == SHIFTJIS_CHARSET) lstrcpynW(w.lfFaceName, g_face, LF_FACESIZE);
+    /* The game asks for Japanese fonts, and on a Chinese-locale Windows also for a Big5 one whose
+       face name arrives in the system code page; every CJK request gets the configured face. */
+    BYTE cs = a->lfCharSet;
+    int cjk = cs == SHIFTJIS_CHARSET || cs == CHINESEBIG5_CHARSET || cs == GB2312_CHARSET || cs == HANGEUL_CHARSET;
+    w.lfCharSet = cjk ? CHINESEBIG5_CHARSET : cs;
+    if (cjk) lstrcpynW(w.lfFaceName, g_face, LF_FACESIZE);
     else MultiByteToWideChar(932, 0, a->lfFaceName, -1, w.lfFaceName, LF_FACESIZE);
     char face[LF_FACESIZE * 3];
     wchar_t orig[LF_FACESIZE];
