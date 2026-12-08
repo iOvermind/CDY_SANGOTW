@@ -149,7 +149,10 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID reserved) {
     /* San6WPK.exe imports winspool.drv too: there this file only forwards. */
     if (!slash || lstrcmpiA(slash + 1, "San6WPK_Launcher.exe") != 0) return TRUE;
     *slash = 0;
-    snprintf(path, sizeof path, "%s\\san6launcher.log", dir);
+    /* Everything the user brings back for a spike goes into <game>\\result. */
+    snprintf(path, sizeof path, "%s\\result", dir);
+    CreateDirectoryA(path, NULL);
+    snprintf(path, sizeof path, "%s\\result\\san6launcher.log", dir);
     g_log = fopen(path, "w");
     slog("loaded into %s\\San6WPK_Launcher.exe; winspool forwards missing: %d", dir, miss);
     for (unsigned i = 0; i < NHOOKS; i++)

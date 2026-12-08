@@ -169,7 +169,7 @@ static void dump_image(void) {
     IMAGE_NT_HEADERS *nt = (IMAGE_NT_HEADERS *)(base + ((IMAGE_DOS_HEADER *)base)->e_lfanew);
     SIZE_T size = nt->OptionalHeader.SizeOfImage;
     char path[MAX_PATH];
-    snprintf(path, sizeof path, "%s\\san6_dump.bin", g_dir);
+    snprintf(path, sizeof path, "%s\\result\\san6_dump.bin", g_dir);
     FILE *f = fopen(path, "wb");
     if (!f) return;
     static unsigned char zero[4096];
@@ -1017,7 +1017,10 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID reserved) {
     /* The launcher loads this DLL too; only the game itself gets hooked. */
     if (!slash || lstrcmpiA(slash + 1, "San6WPK.exe") != 0) return TRUE;
     char path[MAX_PATH];
-    snprintf(path, sizeof path, "%s\\san6cht.log", g_dir);
+    /* Everything the user brings back for a spike goes into <game>\\result. */
+    snprintf(path, sizeof path, "%s\\result", g_dir);
+    CreateDirectoryA(path, NULL);
+    snprintf(path, sizeof path, "%s\\result\\san6cht.log", g_dir);
     g_log = fopen(path, "w");
     slog("san6cht loaded into %s; winmm forwards missing: %d", g_dir, miss);
     g_active = 1;
