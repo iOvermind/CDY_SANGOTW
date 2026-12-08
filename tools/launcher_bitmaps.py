@@ -168,7 +168,7 @@ def layout(exe):
             tokens = rsrc.parse_dialog(n, b)
     pos = {}
     for k, t in enumerate(tokens):
-        if isinstance(t, rsrc.Text) and t.text and not t.key.endswith('title'):
+        if isinstance(t, rsrc.Text) and t.text and not t.key.endswith('title') and not t.key.startswith('font-'):
             head = tokens[k - 1]  # DIALOGEX item: helpID, exStyle, style, x, y, cx, cy, id, class ordinal
             assert len(head) == 28, t.key
             pos[t.text] = struct.unpack_from('<hh', head, 12)

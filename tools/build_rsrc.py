@@ -73,6 +73,7 @@ def main(image, outdir, tsv=TSV, rc_name='san6cht.rc'):
                 print(f'warning {t.key}: not Big5: {"".join(not_big5(tc))}', file=sys.stderr)
             replace[t.key] = tc
             used.add(t.key)
+        replace.update(rsrc.fonts(tokens))
         fname = f'{rsrc.KINDS[rtype]}_{name}.bin'
         with open(os.path.join(outdir, fname), 'wb') as f:
             f.write(rsrc.build(tokens, replace))

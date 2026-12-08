@@ -25,7 +25,10 @@ def main(image, dll, source, tsv=TSV):
             checked += 1
             if got.get(key) != tc:
                 errors.append(f'{key}: DLL has {got.get(key)!r}, tsv {tc!r}')
-        if rsrc.build(tokens, want) != rsrc.build(mine, {}):
+        faces = {t.key: t.text for t in mine if isinstance(t, rsrc.Text) and t.key.startswith('font-')}
+        if faces != rsrc.fonts(tokens):
+            errors.append(f'{rsrc.KINDS[rtype]} {name}: dialog font {faces} not the replacement')
+        if rsrc.build(tokens, {**want, **rsrc.fonts(tokens)}) != rsrc.build(mine, {}):
             errors.append(f'{rsrc.KINDS[rtype]} {name}: template bytes differ beyond the strings')
     imports = {f'{d.lower()}:{n}' for d, names in exe.imports().items() for n in names}
     hooks = re.findall(r'\{"(\w+\.dll)", "(\w+)", hk_\2\}', open(source, encoding='utf-8').read())

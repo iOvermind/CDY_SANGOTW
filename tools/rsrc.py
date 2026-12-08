@@ -190,7 +190,7 @@ def parse_dialog(res, b):
     r.text('dialog-%s-title' % res)
     if style & 0x40:  # DS_SETFONT
         r.skip(6 if ex else 2)
-        r.sz()
+        r.text('font-%s' % res)
     for i in range(count):
         r.align()
         r.skip(24 if ex else 18)
@@ -231,7 +231,24 @@ def build(tokens, replace):
 
 
 def texts(tokens):
-    return [t for t in tokens if isinstance(t, Text)]
+    """The translatable strings; a dialog's font face is a slot too, but not text (see fonts)."""
+    return [t for t in tokens if isinstance(t, Text) and not t.key.startswith('font-')]
+
+
+# Dialogs name Japanese faces. On a Chinese system Windows would still find ＭＳ Ｐ明朝 if Japanese fonts
+# are installed and draw Chinese with Japanese glyph shapes (黃, 之), so every dialog gets 新細明體/細明體.
+FONTS = {'ＭＳ Ｐ明朝': 'PMingLiU', 'ＭＳ 明朝': 'MingLiU', 'ＭＳ Ｐゴシック': 'PMingLiU',
+         'ＭＳ ゴシック': 'MingLiU', 'MS UI Gothic': 'PMingLiU', 'MS Shell Dlg': 'MS Shell Dlg'}
+
+
+def fonts(tokens):
+    """{key: replacement face} for the dialog font slots in tokens."""
+    out = {}
+    for t in tokens:
+        if isinstance(t, Text) and t.key.startswith('font-'):
+            assert t.text in FONTS, f'{t.key}: no replacement for face {t.text!r}'
+            out[t.key] = FONTS[t.text]
+    return out
 
 
 def parsed(pe):
