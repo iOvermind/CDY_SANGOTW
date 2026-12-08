@@ -17,7 +17,7 @@ import rsrc
 RT_BITMAP, RT_DIALOG = 2, 5
 # はじめに opens Readme.txt (install notes, legal notices), so 說明 rather than 簡介, which reads as a
 # synopsis of the game.
-LABELS = {'GAME': '開始遊戲', 'README': '說明', 'LINK': '線上使用者註冊', 'MANUAL': '使用手冊',
+LABELS = {'GAME': '開始遊戲', 'README': '說明', 'LINK': '線上註冊', 'MANUAL': '使用手冊',
           'QUERY': '聯絡我們', 'LINKEN': '問卷調查', 'EXIT': '結束'}
 JP = {'GAME': 'ゲーム開始', 'README': 'はじめに', 'LINK': 'オンラインユーザー登録', 'MANUAL': 'マニュアル',
       'QUERY': 'お問い合わせ', 'LINKEN': 'アンケート', 'EXIT': '終了'}

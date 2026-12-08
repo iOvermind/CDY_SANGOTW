@@ -4,9 +4,9 @@ dialog-30721-title	~7c26abe56cce	新建
 dialog-30721-0	~449580e76ed1	新建(&N)
 dialog-30721-3	~269b0f92e460	取消
 dialog-30721-4	~5bdeb503d2c5	說明(&H)
-string-128	~05b48d9f3feb	三國志Ⅵ with 威力加強版
+string-128	~05b48d9f3feb	三國志Ⅵ 威力加強版
 string-4000	~27e636564a50	啟動環境設定
-string-4001	~cd6087539364	三國志Ⅵ with 威力加強版的啟動環境設定
+string-4001	~cd6087539364	三國志Ⅵ 威力加強版的啟動環境設定
 string-4002	~a7e6e73664ea	一般設定
 string-4003	~bba965c9c102	進階設定
 string-4004	~0f8e5b4de960	確定
@@ -21,11 +21,11 @@ string-5005	~26a27a1b64df	中止(&A)
 string-5006	~44d89bdf62c3	略過(&I)
 string-7000	~8d2a75922093	細明體
 string-10000	~91c480cab518	發生嚴重錯誤，無法啟動。\n請重新啟動 Windows 後，再啟動一次遊戲。
-string-10002	~b6955fbc128f	無法開始《三國志Ⅵ with 威力加強版》。\n請結束其他應用程式，或重新啟動 Windows 後，再啟動一次遊戲。
-string-10003	~b8e31e4c4a98	《三國志Ⅵ with 威力加強版》未正確安裝，無法開始遊戲。\n請解除安裝後再重新安裝。
+string-10002	~b6955fbc128f	無法開始《三國志Ⅵ 威力加強版》。\n請結束其他應用程式，或重新啟動 Windows 後，再啟動一次遊戲。
+string-10003	~b8e31e4c4a98	《三國志Ⅵ 威力加強版》未正確安裝，無法開始遊戲。\n請解除安裝後再重新安裝。
 string-10004	~d2846670647b	無法開始更新至最新版本。請結束其他應用程式，\n或重新啟動 Windows 後，再更新一次。
 string-10005	~71e6a11a2202	記憶體不足，無法繼續操作。請結束其他應用程式，\n或重新啟動 Windows 後，再試一次。
-string-57344	~05b48d9f3feb	三國志Ⅵ with 威力加強版
+string-57344	~05b48d9f3feb	三國志Ⅵ 威力加強版
 string-57345	~7768fa9caed5	就緒
 string-61440	~119daf93eeb9	開啟
 string-61441	~3a7f031624c3	另存新檔
