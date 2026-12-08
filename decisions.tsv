@@ -1,0 +1,7 @@
+ts	phase	decision	why	evidence	result
+2026-12-08T09:55:40Z	frame	first milestone is the trial-translation comparison page; exe Big5 work comes after	comparison is the next decision the user is waiting on and needs no exe changes	chat 2026-12-08	open
+2026-12-08T09:55:40Z	extract	converted raw BIN dumps to ISO and expanded SZDD-compressed CD files	CD files are X.S6_ in MS COMPRESS format	tools/bin2iso.py tools/szdd.py	both CDs expanded incl. SAN6.EXE
+2026-12-08T09:55:40Z	extract	wrote LS11 decoder; table ends at first blob offset, not a zero entry	first version read data as table entries	tools/ls11.py	Steam message.s6 -> 65 parts, JP text readable
+2026-12-08T09:55:40Z	extract	found text-bearing files by diffing Steam against the TC CD instead of byte heuristics	heuristic ranked images as text; identical files cannot hold translated text	work/ (diff run in chat)	129 identical; text in message, SNDATA/sslgsd/TOSHI/SSLG/HEXUNIT, exe, and text-in-image files
+2026-12-08T09:59:57Z	extract	message records align 1:1 between Steam and TC PK in 64 of 65 parts	same record counts per part; part 0 differs (171 vs 28)	tools/msg.py	13901 of 15518 JP messages have a CD counterpart id
+2026-12-08T09:59:57Z	gaiji	mapped 46 gaiji codes used in message text by glyph render plus votes from aligned CD text	rare name chars are F0xx EUDC codes; must not be dropped	tools/gaiji_sheet.py tools/data/gaiji.tsv	46 mapped; 孔伷 and 費禕 flagged where the CD deviates

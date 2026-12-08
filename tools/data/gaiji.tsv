@@ -1,0 +1,47 @@
+sjis	char	example	source	note
+F040	瓚	公孫瓚	glyph+cd-vote
+F041	昱	程昱	glyph+cd-vote
+F042	彧	荀彧	glyph+cd-vote
+F043	郃	張郃	glyph+cd-vote
+F044	蒯	蒯良	glyph
+F046	傕	李傕	glyph+cd-vote
+F047	邕	蔡邕	glyph+cd-vote
+F048	汜	郭汜	glyph+cd-vote
+F049	詡	賈詡	glyph+cd-vote
+F04A	鄧	鄧艾	glyph
+F04B	兗	兗州	glyph
+F04C	龐	龐統	glyph
+F04D	繇	劉繇	glyph+cd-vote
+F04E	邈	張邈	glyph+cd-vote
+F051	闞	闞沢	glyph
+F052	玠	毛玠	glyph+cd-vote
+F054	邢	邢道栄	glyph
+F055	歆	華歆	glyph+cd-vote
+F056	闓	張闓	glyph+cd-vote
+F057	禕	費禕	glyph	CD text mixes 禕 and 褘 (4 each); 禕 is correct
+F059	琬	蒋琬	glyph+cd-vote
+F05B	琮	劉琮	glyph+cd-vote
+F05C	伷	孔伷	glyph	CD writes 冑 (伷 likely missing from Big5); historical name is 伷
+F05D	褚	許褚	glyph+cd-vote
+F05F	郿	郿城	glyph
+F060	邳	下邳	glyph+cd-vote
+F061	琦	劉琦	glyph+cd-vote
+F064	并	并州	glyph
+F067	彤	傅彤	glyph+cd-vote
+F069	釭	青釭剣	glyph+cd-vote
+F06A	涪	涪水関	glyph	context alone suggests 汜, glyph is 涪
+F06D	鄴	鄴	glyph
+F070	鄱	鄱陽	glyph
+F072	綝	孫綝	glyph+cd-vote
+F075	昕	周昕	glyph+cd-vote
+F078	祜	羊祜	glyph+cd-vote
+F07B	毌	毌丘倹	glyph
+F07E	靚	諸葛靚	glyph	votes split 誕/靚 because of the 諸葛 prefix
+F080	琰	崔琰	glyph
+F084	龔	龔都	glyph
+F090	宓	秦宓	glyph+cd-vote
+F091	珝	薛珝	glyph	vote picked 詡 from a different 薛 name
+F097	蹋	蹋頓	glyph
+F09B	氐	氐族	glyph
+F0A0	犍	犍為	glyph
+F0A1	雒	雒城	glyph
