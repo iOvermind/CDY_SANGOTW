@@ -13,6 +13,13 @@ for r in csv.DictReader(open(D + 'names_misc.tsv', encoding='utf-8'), delimiter=
     jp, tc = r['jp'], r['tc']
     if KANJI.match(jp) and KANJI.match(tc) and jp not in rows:
         rows[jp] = (tc, 'term')
+# Official-CD renderings that history contradicts; see tools/data/name_fixes.tsv.
+FIXES = [(r['cd'], r['fixed']) for r in csv.DictReader(open(D + 'name_fixes.tsv', encoding='utf-8'), delimiter='\t')]
+def fix(tc):
+    for bad, good in FIXES:
+        tc = tc.replace(bad, good)
+    return tc
+rows = {jp: (fix(tc), kind) for jp, (tc, kind) in rows.items()}
 with open(sys.argv[1], 'w', encoding='utf-8') as o:
     o.write('jp\ttc\tkind\n')
     for jp in sorted(rows):
