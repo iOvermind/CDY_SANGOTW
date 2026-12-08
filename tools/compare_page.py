@@ -8,6 +8,9 @@ def load(p, key='text'):
 
 args = sys.argv[1:]
 out = args.pop()
+findings = ''
+if '--findings' in args:
+    k = args.index('--findings'); findings = open(args[k + 1], encoding='utf-8').read(); del args[k:k + 2]
 src, off, tr = load(args[0]), load(args[1]), load(args[2])
 judge = load(args[3]) if len(args) > 3 else {}
 TAGS = {'same': '幾乎相同', 'wording': '用詞不同', 'meaning': '意思不同', 'tone': '語氣不同'}
@@ -57,10 +60,12 @@ th{{position:sticky;top:46px;background:Canvas;font-size:13px}}
 td:nth-child(2),td:nth-child(3),td:nth-child(4){{width:27%}} td.id{{font-size:12px;opacity:.7;white-space:nowrap}} td.id span{{font-family:ui-monospace,monospace}}
 del{{background:var(--del);text-decoration:none;border-radius:2px}} ins{{background:var(--ins);text-decoration:none;border-radius:2px}}
 .tag{{font-size:13px;width:12%}} .why{{opacity:.8;margin-top:4px}} .note{{font-size:12px;opacity:.7;margin-top:6px}}
+.findings{{border:1px solid var(--line);border-radius:8px;padding:4px 16px;margin:0 0 16px}} .findings h2{{font-size:16px}}
 .t-meaning{{color:#c33}} .t-tone{{color:#b70}} .t-wording{{color:#27a}}
 </style></head><body>
 <h1>三國志Ⅵ 試翻比對</h1>
 <p class="sub">{len(rows)} 則　{summary}　｜　官方繁中＝光榮台灣 1998 威力加強版光碟；試翻＝只看日文與專名表的獨立翻譯。紅底是官方有、試翻沒有的字，綠底相反。</p>
+{f'<section class="findings">{findings}</section>' if findings else ''}
 <nav><button data-f="" class="on">全部</button>{buttons}</nav>
 <table><thead><tr><th>#</th><th>日文（Steam 版）</th><th>官方繁中</th><th>試翻</th><th>差異</th></tr></thead><tbody>
 {''.join(rows)}</tbody></table>
