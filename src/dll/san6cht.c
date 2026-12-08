@@ -368,7 +368,9 @@ static int draw_lines(HDC dc, const wchar_t *w, int n, LPRECT r, UINT fmt, int a
 static int WINAPI hk_DrawTextA(HDC dc, LPCSTR s, int n, LPRECT r, UINT fmt) {
     wchar_t w[2048];
     if (n < 0) n = (int)strlen(s);
-    log_text("DrawTextA", s, n);
+    char fn[32];
+    snprintf(fn, sizeof fn, "DrawTextA fmt=%x", fmt);
+    log_text(fn, s, n);
     int k = decode((const unsigned char *)s, n, w, 2048, NULL, NULL);
     int advance = game_advance(GetCurrentObject(dc, OBJ_FONT)) * g_line_pct / 100;
     if (advance > 0 && !(fmt & (DT_SINGLELINE | DT_WORDBREAK)) && wmemchr(w, '\n', k))
