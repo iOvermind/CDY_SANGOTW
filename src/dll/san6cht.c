@@ -583,7 +583,10 @@ static LRESULT CALLBACK autosize_proc(HWND h, UINT m, WPARAM wp, LPARAM lp, UINT
 }
 
 static void autosize_later(HWND lv) {
-    if ((GetWindowLongA(lv, GWL_STYLE) & LVS_TYPEMASK) != LVS_REPORT) return;
+    LONG st = GetWindowLongA(lv, GWL_STYLE);
+    /* Owner-drawn lists (most of the game's) place each cell from the game's own column table, so
+       widening the control's columns only misaligns header and rows (spike6, 都市武將情報). */
+    if ((st & LVS_TYPEMASK) != LVS_REPORT || (st & LVS_OWNERDRAWFIXED)) return;
     SetWindowSubclass(lv, autosize_proc, 1, 0);
     SetTimer(lv, AUTOSIZE_TIMER, 100, NULL);
 }
