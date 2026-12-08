@@ -13,6 +13,9 @@ if '--findings' in args:
     k = args.index('--findings'); findings = open(args[k + 1], encoding='utf-8').read(); del args[k:k + 2]
 src, off, tr = load(args[0]), load(args[1]), load(args[2])
 judge = load(args[3]) if len(args) > 3 else {}
+NOTES_ZH = {}
+if '--notes' in args:
+    k = args.index('--notes'); NOTES_ZH = json.load(open(args[k + 1], encoding='utf-8')); del args[k:k + 2]
 TAGS = {'same': '幾乎相同', 'wording': '用詞不同', 'meaning': '意思不同', 'tone': '語氣不同'}
 KINDS = {'dialogue': '事件對話', 'short': '短句', 'description': '列傳說明'}
 
@@ -37,10 +40,10 @@ for i, (k, s) in enumerate(src.items()):
     j = judge.get(k, {})
     tag = j.get('tag', '')
     stats[tag] = stats.get(tag, 0) + 1
-    note = tr.get(k, {}).get('notes', '')
+    note = NOTES_ZH.get(k) or tr.get(k, {}).get('notes', '')
     rows.append(f'''<tr data-kind="{s['kind']}" data-tag="{tag}">
 <td class="id">{i + 1}<br><span>{k}</span><br><span>{KINDS[s['kind']]}</span></td>
-<td lang="ja">{esc(s['text'])}</td><td>{ol}</td><td>{tl}{f'<div class="note">註：{esc(note)}</div>' if note else ''}</td>
+<td lang="ja">{esc(s['text'])}</td><td>{ol}</td><td>{tl}{f'<div class="note">譯者註：{esc(note)}</div>' if note else ''}</td>
 <td class="tag"><b class="t-{tag}">{TAGS.get(tag, '—')}</b><div>相似度 {r:.0%}</div><div class="why">{esc(j.get('why', ''))}</div></td></tr>''')
 
 summary = '　'.join(f'{TAGS.get(k, "未判讀")} {v}' for k, v in sorted(stats.items()))
