@@ -338,6 +338,8 @@ static LONG WINAPI hk_TabbedTextOutA(HDC dc, int x, int y, LPCSTR s, int n, int 
     return TabbedTextOutW(dc, x, y, w, decode((const unsigned char *)s, n, w, 1024, NULL, NULL), nt, tabs, org);
 }
 
+static int snap_cell(HDC dc, const RECT *game, RECT *out);
+
 /* Multi-line text in a substituted font, one line per game line advance, each line centred in it. */
 static int draw_lines(HDC dc, const wchar_t *w, int n, LPRECT r, UINT fmt, int advance) {
     TEXTMETRICW tm;
@@ -372,6 +374,8 @@ static int WINAPI hk_DrawTextA(HDC dc, LPCSTR s, int n, LPRECT r, UINT fmt) {
     snprintf(fn, sizeof fn, "DrawTextA fmt=%x", fmt);
     log_text(fn, s, n);
     int k = decode((const unsigned char *)s, n, w, 2048, NULL, NULL);
+    RECT cell;
+    if ((fmt & DT_SINGLELINE) && !(fmt & DT_CALCRECT) && r && snap_cell(dc, r, &cell)) return DrawTextW(dc, w, k, &cell, fmt);
     int advance = game_advance(GetCurrentObject(dc, OBJ_FONT)) * g_line_pct / 100;
     if (advance > 0 && !(fmt & (DT_SINGLELINE | DT_WORDBREAK)) && wmemchr(w, '\n', k))
         return draw_lines(dc, w, k, r, fmt, advance);
@@ -584,11 +588,38 @@ static LRESULT CALLBACK autosize_proc(HWND h, UINT m, WPARAM wp, LPARAM lp, UINT
 
 static void autosize_later(HWND lv) {
     LONG st = GetWindowLongA(lv, GWL_STYLE);
-    /* Owner-drawn lists (most of the game's) place each cell from the game's own column table, so
-       widening the control's columns only misaligns header and rows (spike6, 都市武將情報). */
-    if ((st & LVS_TYPEMASK) != LVS_REPORT || (st & LVS_OWNERDRAWFIXED)) return;
+    /* Owner-drawn lists (most of the game's) are kept aligned by snap_cell. */
+    if ((st & LVS_TYPEMASK) != LVS_REPORT) return;
     SetWindowSubclass(lv, autosize_proc, 1, 0);
     SetTimer(lv, AUTOSIZE_TIMER, 100, NULL);
+}
+
+/* The game owner-draws its list-views: for each cell it asks LVM_GETITEMTEXTA, then DrawTextA into a
+ * rectangle from its own fixed column table. So the cell follows the header (after autosize, or when
+ * the user drags a divider), the DrawTextA right after such a request is moved into the list-view's
+ * own sub-item rectangle. */
+static struct { HWND lv; int item, sub, armed; } g_cell;
+static LONG g_snap_logs;
+
+static void note_cell(HWND lv, int item, int sub) {
+    g_cell.lv = lv; g_cell.item = item; g_cell.sub = sub; g_cell.armed = 1;
+}
+
+static int snap_cell(HDC dc, const RECT *game, RECT *out) {
+    if (!g_cell.armed) return 0;
+    g_cell.armed = 0;
+    if (WindowFromDC(dc) != g_cell.lv || !IsWindow(g_cell.lv)) return 0;
+    RECT sr = {0};
+    sr.top = g_cell.sub;
+    sr.left = g_cell.sub ? LVIR_BOUNDS : LVIR_LABEL;
+    if (!SendMessageW(g_cell.lv, g_cell.sub ? LVM_GETSUBITEMRECT : LVM_GETITEMRECT, g_cell.item, (LPARAM)&sr)) return 0;
+    *out = *game;
+    out->left = sr.left + 2;
+    out->right = sr.right - 2;
+    if (InterlockedIncrement(&g_snap_logs) <= 20)
+        slog("cell %p item %d sub %d: game x %ld-%ld -> %ld-%ld", (void *)g_cell.lv, g_cell.item, g_cell.sub,
+             game->left, game->right, out->left, out->right);
+    return 1;
 }
 
 /* ---- translation of one message ------------------------------------------------------------- */
@@ -657,6 +688,7 @@ static LRESULT translate(const char *fn, HWND h, UINT m, WPARAM wp, LPARAM lp, S
         wfree(&w);
         return r;
     }
+    if (m == LVM_GETITEMTEXTA) note_cell(h, (int)wp, ((LVITEMA *)lp)->iSubItem);
     /* STRUCT_OUT: the text comes back into the caller's buffer of cch bytes */
     int cch = *(int *)(s + d->cch);
     if (!has || !text || cch <= 0) return send(ctx, h, d->w, wp, (LPARAM)s);
