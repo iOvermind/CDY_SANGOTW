@@ -29,10 +29,6 @@ def load_tsv(path=TSV):
 def problems(jp, tc):
     """Why tc cannot replace jp, or []."""
     out = []
-    try:
-        tc.encode('cp950')  # dialogs and ANSI windows pass text through the Traditional Chinese code page
-    except UnicodeEncodeError as e:
-        out.append('not Big5: ' + tc[e.start:e.end])
     if KANA.search(tc):
         out.append('kana left')
     for tag in re.findall(r'\(&\w\)|&\w', jp):
@@ -48,6 +44,12 @@ def problems(jp, tc):
     if jp.count('\n') < tc.count('\n'):
         out.append('more lines than jp')
     return out
+
+
+def not_big5(tc):
+    """Characters an ANSI edit or combo box loses on a Big5 system (docs/adr/0002). Only a warning:
+    windows that store Unicode keep them."""
+    return [ch for ch in tc if ch >= '\x80' and ch.encode('cp950', 'replace') == b'?']
 
 
 def main(image, outdir, tsv=TSV, rc_name='san6cht.rc'):
@@ -67,6 +69,8 @@ def main(image, outdir, tsv=TSV, rc_name='san6cht.rc'):
             if jp != t.text:
                 errors.append(f'{t.key}: tsv jp {jp!r} != exe {t.text!r}')
             errors += [f'{t.key}: {p}: {tc!r}' for p in problems(jp, tc)]
+            if not_big5(tc):
+                print(f'warning {t.key}: not Big5: {"".join(not_big5(tc))}', file=sys.stderr)
             replace[t.key] = tc
             used.add(t.key)
         fname = f'{rsrc.KINDS[rtype]}_{name}.bin'
