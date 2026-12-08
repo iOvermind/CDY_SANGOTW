@@ -89,6 +89,11 @@ class PE:
         return out
 
 
+def open_image(path):
+    """A PE file on disk (.exe, .dll) or a memory image such as san6_dump.bin."""
+    return PE(open(path, 'rb').read(), mapped=not path.lower().endswith(('.exe', '.dll')))
+
+
 class Reader:
     def __init__(self, b):
         self.b, self.p, self.tokens, self.mark = b, 0, [], 0

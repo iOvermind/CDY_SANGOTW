@@ -2,7 +2,8 @@
 and write a .rc that links them into winmm.dll. Each template keeps the exe's bytes (geometry, styles,
 fonts, control ids); only its strings change. Fails if a translatable string has no translation or a
 translation breaks a rule below.
-Usage: python3 -I tools/build_rsrc.py <san6_dump.bin> <out dir>   (writes <out dir>/san6cht.rc and *.bin)"""
+Usage: python3 -I tools/build_rsrc.py <san6_dump.bin> <out dir>   (writes <out dir>/san6cht.rc and *.bin)
+       python3 -I tools/build_rsrc.py <launcher.exe> <out dir> <tsv> <rc name>"""
 import os, re, sys
 sys.path.insert(0, os.path.dirname(__file__))
 import rsrc
@@ -49,9 +50,9 @@ def problems(jp, tc):
     return out
 
 
-def main(dump, outdir):
-    pe = rsrc.PE(open(dump, 'rb').read(), mapped=True)
-    table = load_tsv()
+def main(image, outdir, tsv=TSV, rc_name='san6cht.rc'):
+    pe = rsrc.open_image(image)
+    table = load_tsv(tsv)
     os.makedirs(outdir, exist_ok=True)
     rc, errors, used = [LANG], [], set()
     for rtype, name, _, tokens in rsrc.parsed(pe):
@@ -75,7 +76,7 @@ def main(dump, outdir):
     errors += [f'{k}: not in the exe' for k in table.keys() - used]
     if errors:
         sys.exit('\n'.join(errors[:60]) + f'\n{len(errors)} problems')
-    with open(os.path.join(outdir, 'san6cht.rc'), 'w') as f:
+    with open(os.path.join(outdir, rc_name), 'w') as f:
         f.write('\n'.join(rc) + '\n')
     print(f'{len(rc) - 1} resources, {len(used)} strings translated', file=sys.stderr)
 

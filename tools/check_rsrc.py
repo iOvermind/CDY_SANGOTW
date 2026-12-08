@@ -1,18 +1,19 @@
 """Check a built winmm.dll: every translatable string of the exe is in the DLL's resources with the text
 of rsrc_tc.tsv, every other byte of each template matches the exe, and the exe imports every function
 the DLL hooks (names read from g_hooks in san6cht.c).
-Usage: python3 -I tools/check_rsrc.py <san6_dump.bin> <winmm.dll> <san6cht.c>"""
+Usage: python3 -I tools/check_rsrc.py <san6_dump.bin> <winmm.dll> <san6cht.c>
+       python3 -I tools/check_rsrc.py <launcher.exe> <proxy dll> <source> <tsv>"""
 import os, re, sys
 sys.path.insert(0, os.path.dirname(__file__))
 import rsrc
-from build_rsrc import load_tsv
+from build_rsrc import TSV, load_tsv
 from extract_rsrc import translatable
 
 
-def main(dump, dll, source):
-    exe = rsrc.PE(open(dump, 'rb').read(), mapped=True)
+def main(image, dll, source, tsv=TSV):
+    exe = rsrc.open_image(image)
     ours = {(t, n): tokens for t, n, _, tokens in rsrc.parsed(rsrc.PE(open(dll, 'rb').read(), mapped=False))}
-    table, errors, checked = load_tsv(), [], 0
+    table, errors, checked = load_tsv(tsv), [], 0
     for rtype, name, _, tokens in rsrc.parsed(exe):
         mine = ours.get((rtype, name))
         if mine is None:

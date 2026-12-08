@@ -1,7 +1,9 @@
-"""List the translatable MENU, DIALOG and STRINGTABLE text of the decrypted San6WPK.exe image.
+"""List the translatable MENU, DIALOG and STRINGTABLE text of the decrypted San6WPK.exe image, or of a
+PE file such as San6WPK_Launcher.exe (its resources are not encrypted).
 Writes one JSON row per string that holds non-ASCII text ({"id", "text"}), prints counts and the
 resource-related imports. ASCII-only strings (OK, 999, placeholder captions) are left as they are.
-Usage: python3 -I tools/extract_rsrc.py work/dump/san6_dump.bin work/jp/rsrc.jsonl"""
+Usage: python3 -I tools/extract_rsrc.py work/dump/san6_dump.bin work/jp/rsrc.jsonl
+       python3 -I tools/extract_rsrc.py original/San6WPK/San6WPK_Launcher.exe work/jp/launcher_rsrc.jsonl"""
 import collections, json, os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 import rsrc
@@ -22,8 +24,8 @@ def rows(pe):
                 yield {'id': t.key, 'text': t.text}
 
 
-def main(dump, out):
-    pe = rsrc.PE(open(dump, 'rb').read(), mapped=True)
+def main(image, out):
+    pe = rsrc.open_image(image)
     found = list(rows(pe))
     with open(out, 'w', encoding='utf-8') as f:
         for r in found:
