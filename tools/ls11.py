@@ -60,3 +60,67 @@ if __name__ == '__main__':
     for k, part in enumerate(unpack(data)):
         open(os.path.join(sys.argv[2], f'{k:03d}.bin'), 'wb').write(part)
         print(k, len(part))
+
+
+# ---- encoder -------------------------------------------------------------
+
+class BitWriter:
+    def __init__(self):
+        self.out, self.acc, self.n = bytearray(), 0, 0
+    def bits(self, value, count):
+        for k in range(count - 1, -1, -1):
+            self.acc = (self.acc << 1) | ((value >> k) & 1)
+            self.n += 1
+            if self.n == 8:
+                self.out.append(self.acc); self.acc = self.n = 0
+    def done(self):
+        if self.n:
+            self.out.append(self.acc << (8 - self.n))
+        return bytes(self.out)
+
+def put_code(w, v):
+    # Inverse of code(): n-1 one bits and a zero (prefix value 2^n - 2), then v - (2^n - 2) in n bits.
+    n = 1
+    while v > (1 << (n + 1)) - 3:
+        n += 1
+    w.bits((1 << n) - 2, n)
+    w.bits(v - ((1 << n) - 2), n)
+
+def encode(data, dic, window=4096, max_len=256):
+    inv = {b: i for i, b in reversed(list(enumerate(dic)))}
+    w, i, heads = BitWriter(), 0, {}
+    while i < len(data):
+        best_len = best_back = 0
+        if i + 3 <= len(data):
+            for j in reversed(heads.get(data[i:i + 3], [])[-64:]):
+                if i - j > window:
+                    break
+                n = 3
+                while n < max_len and i + n < len(data) and data[j + n] == data[i + n]:
+                    n += 1
+                if n > best_len:
+                    best_len, best_back = n, i - j
+        if best_len >= 3:
+            put_code(w, 256 + best_back); put_code(w, best_len - 3)
+            step = best_len
+        else:
+            put_code(w, inv[data[i]]); step = 1
+        for k in range(i, i + step):
+            heads.setdefault(data[k:k + 3], []).append(k)
+        i += step
+    return w.done()
+
+def pack(parts, dic):
+    """Rebuild an LS11 file from raw parts with the given 256-byte dictionary."""
+    assert len(dic) == 256 and len(set(dic)) == 256, 'dictionary must be a permutation of 0..255'
+    blobs = []
+    for p in parts:
+        b = encode(p, dic)
+        assert decode(b, len(p), dic) == p
+        blobs.append(b if len(b) < len(p) else p)
+    table = bytearray()
+    off = 0x110 + 12 * len(parts) + 4
+    for p, b in zip(parts, blobs):
+        table += len(b).to_bytes(4, 'big') + len(p).to_bytes(4, 'big') + off.to_bytes(4, 'big')
+        off += len(b)
+    return b'LS11' + bytes(12) + bytes(dic) + bytes(table) + bytes(4) + b''.join(blobs)

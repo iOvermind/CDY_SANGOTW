@@ -1,0 +1,7 @@
+LIBRARY winmm
+EXPORTS
+    timeGetTime = px_timeGetTime@0
+    mciSendCommandA = px_mciSendCommandA@16
+    mciSendStringA = px_mciSendStringA@16
+    waveOutOpen = px_waveOutOpen@24
+    PlaySoundA = px_PlaySoundA@12
