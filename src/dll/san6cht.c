@@ -186,6 +186,7 @@ static void dump_image(void) {
 /* ---- exe strings ---------------------------------------------------------------------------- */
 
 typedef struct { DWORD rva; int slot; const char *jp, *tc; } ExeString;
+typedef struct { DWORD rva; int first, n; const char *jp, *tc; char *buf; } ExeReloc;
 #include "exe_tc.h"
 #define NEXESTR (sizeof g_exe_strings / sizeof g_exe_strings[0])
 
@@ -217,6 +218,57 @@ static void patch_strings(const char *when) {
         done++;
     }
     slog("exe strings (%s): %d patched, %d already, %d skipped of %u", when, done, already, bad, (unsigned)NEXESTR);
+}
+
+static int readable(const void *p, SIZE_T n) {
+    MEMORY_BASIC_INFORMATION mi;
+    return VirtualQuery(p, &mi, sizeof mi) && mi.State == MEM_COMMIT && !(mi.Protect & (PAGE_NOACCESS | PAGE_GUARD)) &&
+           (const unsigned char *)p + n <= (const unsigned char *)mi.BaseAddress + mi.RegionSize;
+}
+
+static LONG g_relocs_done;
+
+/* Point every verified reference of a relocated string (tools/data/exe_refs.tsv) at the DLL's copy of
+ * its translation. A site is rewritten only while it still holds the original VA and the original
+ * string still reads jp; code sites hold other bytes until SteamStub has decrypted .text, so this runs
+ * again from later hooks until every site is done. Idempotent. */
+static void patch_relocs(const char *when) {
+    if (g_relocs_done || !NEXERELOC) return;
+    EnterCriticalSection(&g_lock);
+    int done = 0, already = 0, pending = 0;
+    for (unsigned i = 0; i < NEXERELOC; i++) {
+        ExeReloc *r = &g_exe_relocs[i];
+        DWORD va = (DWORD)(ULONG_PTR)g_exe + r->rva;
+        size_t jl = strlen(r->jp), tl = strlen(r->tc);
+        if (!readable((void *)(ULONG_PTR)va, jl + 1) || memcmp((void *)(ULONG_PTR)va, r->jp, jl + 1)) {
+            if (pending++ < 5) slog("relocated string %06lx: original bytes differ, skipped", (unsigned long)r->rva);
+            continue;
+        }
+        if (!r->buf) { /* writable, and never shorter than the original in case the game writes into it */
+            r->buf = HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY, (tl > jl ? tl : jl) + 4);
+            if (!r->buf) continue;
+            memcpy(r->buf, r->tc, tl);
+        }
+        DWORD to = (DWORD)(ULONG_PTR)r->buf;
+        for (int k = 0; k < r->n; k++) {
+            DWORD *site = (DWORD *)((unsigned char *)g_exe + g_exe_sites[r->first + k]);
+            if (!readable(site, 4)) { pending++; continue; }
+            if (*site == to) { already++; continue; }
+            if (*site != va) { pending++; continue; }
+            DWORD old;
+            VirtualProtect(site, 4, PAGE_EXECUTE_READWRITE, &old);
+            *site = to;
+            VirtualProtect(site, 4, old, &old);
+            done++;
+        }
+    }
+    if (done) FlushInstructionCache(GetCurrentProcess(), NULL, 0);
+    static int logs;
+    if (done || logs++ < 3)
+        slog("exe references (%s): %d rewritten, %d already, %d pending of %u strings", when, done, already, pending,
+             (unsigned)NEXERELOC);
+    if (!pending) InterlockedExchange(&g_relocs_done, 1);
+    LeaveCriticalSection(&g_lock);
 }
 
 /* ---- fonts ---------------------------------------------------------------------------------- */
@@ -271,6 +323,7 @@ static HFONT make_font(const LOGFONTA *a) {
     slog("font h=%ld w=%ld weight=%ld charset=%d pitch=%d face=%s -> %s", a->lfHeight, a->lfWidth, a->lfWeight,
          a->lfCharSet, a->lfPitchAndFamily, face, to);
     dump_image();
+    patch_relocs("font");
     HFONT f = CreateFontIndirectW(&w);
     if (sub && f) {
         HFONT game = CreateFontIndirectA(a); /* the real gdi32 one: only the exe's imports are hooked */
@@ -787,6 +840,7 @@ static LRESULT WINAPI hk_DefDlgProcA(HWND h, UINT m, WPARAM wp, LPARAM lp) {
 /* Creation text passes as the A call has it; non-ASCII names are then set through set_text. */
 static HWND WINAPI hk_CreateWindowExA(DWORD ex, LPCSTR cls, LPCSTR name, DWORD st, int x, int y, int cx, int cy,
                                       HWND parent, HMENU menu, HINSTANCE inst, LPVOID param) {
+    patch_relocs("window");
     HWND h = CreateWindowExA(ex, cls, name, st, x, y, cx, cy, parent, menu, inst, param);
     if (h && name && !IS_INTRESOURCE(name)) {
         for (const unsigned char *p = (const unsigned char *)name; *p; p++)
@@ -950,6 +1004,7 @@ static void install(void) {
     int n = patch_iat(g_exe);
     slog("import table: %d entries hooked", n);
     patch_strings("load");
+    patch_relocs("load");
 }
 
 /* ---- winmm forwarding ----------------------------------------------------------------------- */
@@ -974,6 +1029,7 @@ DWORD WINAPI px_timeGetTime(void) {
         int n = patch_iat(g_exe);
         slog("late import patch: %d entries", n);
         patch_strings("late");
+        patch_relocs("late");
     }
     static DWORD(WINAPI * f)(void);
     if (!f) f = (void *)real("timeGetTime");

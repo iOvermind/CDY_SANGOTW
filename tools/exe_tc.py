@@ -1,25 +1,48 @@
 """Translations of strings inside San6WPK.exe (tools/data/exe_tc.tsv: rva, jp, tc).
 
-The DLL overwrites each string in the unpacked image with its tc in the inside encoding, NUL-padded to
-the original slot: the string, its terminator, and the zero padding up to the next 4-byte boundary
-(the compiler aligns each literal), keeping one NUL. Here every row is checked against the decrypted image and turned into a C header.
-Usage: python3 -I tools/exe_tc.py <san6_dump.bin> <out.h>"""
-import os, re, sys
+A translation that fits the string's slot (the string, its terminator, and the zero padding up to the
+next 4-byte boundary; one NUL kept) is written over the original in the unpacked image. One that does
+not fit is relocated: the DLL keeps it in its own memory and rewrites every reference to the original
+VA. Those references are listed in tools/data/exe_refs.tsv (rva, site, at, kind), written by --refs
+from extract_exe_strings.py's output, and only when every reference of the string is an operand the
+sweep verified (push imm32, mov imm32, lea disp32, an aligned pointer-table dword). The build checks
+that each site holds the string's VA and that the instruction at `at` has the expected opcode.
+
+Usage: python3 -I tools/exe_tc.py <san6_dump.bin> <out.h>
+       python3 -I tools/exe_tc.py --refs <exe_strings.jsonl>   (rewrites exe_refs.tsv, prints refusals)"""
+import json, os, re, struct, sys
 sys.path.insert(0, os.path.dirname(__file__))
 import codetable
 
 TSV = os.path.join(codetable.DATA, 'exe_tc.tsv')
+REFS = os.path.join(codetable.DATA, 'exe_refs.tsv')
+BASE = 0x400000
+TEXT = (0x1000, 0x30E53A)
+RELOCATABLE = ('push', 'mov-imm', 'lea', 'pointer')
+FMT = re.compile(r'%[-+ #0-9.]*\w')
 
 
 def load(path=TSV):
-    """[(rva, jp, tc)]"""
+    """[(rva, jp, tc)]; \\n in the tsv is a newline."""
     lines = open(path, encoding='utf-8').read().split('\n')
     assert lines[0] == 'rva\tjp\ttc', lines[0]
     out = []
     for line in lines[1:]:
         if line:
             rva, jp, tc = line.split('\t')
-            out.append((int(rva, 16), jp, tc))
+            out.append((int(rva, 16), jp.replace('\\n', '\n'), tc.replace('\\n', '\n')))
+    return out
+
+
+def load_refs(path=REFS):
+    """{string rva: [(site, at, kind)]}"""
+    out = {}
+    lines = open(path, encoding='utf-8').read().split('\n')
+    assert lines[0] == 'rva\tsite\tat\tkind', lines[0]
+    for line in lines[1:]:
+        if line:
+            rva, site, at, kind = line.split('\t')
+            out.setdefault(int(rva, 16), []).append((int(site, 16), int(at, 16), kind))
     return out
 
 
@@ -31,7 +54,20 @@ def slot(image, rva, old):
     return end - rva - 1
 
 
-def problems(image, rva, jp, tc, enc):
+def site_problem(image, rva, site, at, kind):
+    """Why this reference cannot be rewritten, or None."""
+    if struct.unpack_from('<I', image, site)[0] != BASE + rva:
+        return f'site {site:06X} does not hold the VA'
+    op = image[at]
+    in_text = TEXT[0] <= site < TEXT[1]
+    ok = {'push': in_text and op == 0x68 and site == at + 1,
+          'mov-imm': in_text and (0xB8 <= op <= 0xBF and site == at + 1 or op == 0xC7),
+          'lea': in_text and op == 0x8D and image[at + 1] & 0xC7 == 0x05 and site == at + 2,
+          'pointer': not in_text and site % 4 == 0 and site == at}.get(kind)
+    return None if ok else f'site {site:06X}: not a {kind} reference'
+
+
+def problems(image, rva, jp, tc, enc, refs):
     """(original bytes, slot size, new bytes, [why the row cannot be applied])"""
     old, errors = jp.encode('cp932'), []
     if image[rva:rva + len(old) + 1] != old + b'\0':
@@ -42,8 +78,11 @@ def problems(image, rva, jp, tc, enc):
     except ValueError as e:
         return old, size, b'', [str(e)]
     if len(new) > size:
-        errors.append(f'{len(new)} bytes encoded, slot holds {size}')
-    if re.findall(r'%[-+ #0-9.]*\w', jp) != re.findall(r'%[-+ #0-9.]*\w', tc):
+        if rva not in refs:
+            errors.append(f'{len(new)} bytes encoded, slot holds {size}, and no verified references to relocate')
+        else:
+            errors += [p for site, at, kind in refs[rva] if (p := site_problem(image, rva, site, at, kind))]
+    if FMT.findall(jp) != FMT.findall(tc):
         errors.append('format directives differ')
     return old, size, new, errors
 
@@ -54,20 +93,55 @@ def c_bytes(b):
 
 def main(dump, out):
     image = open(dump, 'rb').read()
-    table = codetable.table()
-    enc = codetable.encoder(table)
-    rows, errors = [], []
+    enc = codetable.encoder(codetable.table())
+    refs = load_refs()
+    inplace, relocs, sites, errors = [], [], [], []
     for rva, jp, tc in load():
-        old, size, new, why = problems(image, rva, jp, tc, enc)
+        old, size, new, why = problems(image, rva, jp, tc, enc, refs)
         errors += [f'{rva:06X} {jp!r}: {w}' for w in why]
-        rows.append(f'    {{0x{rva:06x}, {size + 1}, {c_bytes(old)}, {c_bytes(new)}}},')
+        if len(new) <= size:
+            inplace.append(f'    {{0x{rva:06x}, {size + 1}, {c_bytes(old)}, {c_bytes(new)}}},')
+        else:
+            relocs.append(f'    {{0x{rva:06x}, {len(sites)}, {len(refs[rva])}, {c_bytes(old)}, {c_bytes(new)}}},')
+            sites += [f'0x{site:06x}' for site, _, _ in refs[rva]]
     if errors:
         sys.exit('\n'.join(errors))
     with open(out, 'w') as f:
-        f.write('/* Generated by tools/exe_tc.py from tools/data/exe_tc.tsv. {rva, slot bytes with NUL, jp bytes, tc bytes} */\n')
-        f.write('static const ExeString g_exe_strings[] = {\n' + '\n'.join(rows) + '\n};\n')
-    print(f'{len(rows)} exe strings', file=sys.stderr)
+        f.write('/* Generated by tools/exe_tc.py from tools/data/exe_tc.tsv and exe_refs.tsv. */\n')
+        f.write('/* {rva, slot bytes with NUL, jp bytes, tc bytes} */\n')
+        f.write('static const ExeString g_exe_strings[] = {\n' + '\n'.join(inplace) + '\n};\n')
+        f.write('/* {rva, first site, site count, jp bytes, tc bytes} */\n')
+        f.write('static ExeReloc g_exe_relocs[] = {\n' + '\n'.join(relocs or ['    {0}']) + '\n};\n')
+        f.write('static const DWORD g_exe_sites[] = {' + ', '.join(sites or ['0']) + '};\n')
+        f.write(f'#define NEXERELOC {len(relocs)}\n')
+    print(f'{len(inplace)} exe strings in place, {len(relocs)} relocated through {len(sites)} references', file=sys.stderr)
+
+
+def write_refs(strings):
+    """exe_refs.tsv for every row that outgrows its slot; refusals go to stdout."""
+    rows = {int(r['rva'], 16): r for r in map(json.loads, open(strings, encoding='utf-8'))}
+    enc = codetable.encoder(codetable.table())
+    out, refused = [], []
+    for rva, jp, tc in load():
+        r = rows.get(rva)
+        if r is None or len(enc(tc)) <= r['slot']:
+            continue
+        refs = [x for x in r['refs'] if x['kind'] != 'none']
+        bad = [x for x in refs if x['kind'] not in RELOCATABLE]
+        if not refs or bad or r['inner_refs']:
+            why = 'no references' if not refs else 'references into the string' if r['inner_refs'] else \
+                '; '.join(f"{x['site']} {x['insn']}" for x in bad)
+            refused.append(f'{rva:06X}\t{jp!r}\t{len(enc(tc))}>{r["slot"]}\t{why}')
+            continue
+        out += [f"{rva:06X}\t{x['site']}\t{x.get('at', x['site'])}\t{x['kind']}" for x in refs]
+    with open(REFS, 'w', encoding='utf-8') as f:
+        f.write('rva\tsite\tat\tkind\n' + ''.join(line + '\n' for line in out))
+    print('\n'.join(refused))
+    print(f'{len(out)} references written, {len(refused)} strings refused', file=sys.stderr)
 
 
 if __name__ == '__main__':
-    main(*sys.argv[1:])
+    if sys.argv[1] == '--refs':
+        write_refs(sys.argv[2])
+    else:
+        main(*sys.argv[1:])
