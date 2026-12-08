@@ -1,9 +1,9 @@
-"""Spike: replace a few opening-event lines with Chinese written in custom SJIS-space codes,
+"""Spike: replace a few opening-event lines with Chinese in the inside encoding (tools/codetable.py),
 rebuild each part's offset table, and emit message.s6 plus the code table the DLL reads.
 Usage: python3 -I tools/build_spike.py <steam message.s6> <out_dir>"""
 import os, sys
 sys.path.insert(0, os.path.dirname(__file__))
-import ls11, msg
+import codetable, ls11
 
 EDITS = {  # part 36 is the history-event chain: r000-r025 common opening, then one intro per ruler.
     (36, 0): ['張角因黨錮之禍（宦官排擠清流士人的運動）', '求官無門，日子過得十分貧苦。'],
@@ -37,25 +37,13 @@ EDITS = {  # part 36 is the history-event chain: r000-r025 common opening, then 
     (36, 54): ['公孫瓚以太守的身分，赴任北平。', '某日，一道命他討伐黃巾的詔書，送到了公孫瓚手上。'],
     (26, 1): ['再不趁現在剷除那幫宦官，', '遭殃的就是我了！'],
 }
-FIRST = 0x8540  # cp932 leaves lead bytes 0x85-0x86 unassigned (0x8740 starts NEC specials), so these codes cannot be real Japanese
 
-def assign(chars):
-    table, code = {}, FIRST
-    for ch in chars:
-        if ch in table:
-            continue
-        if (code & 0xff) == 0x7f:
-            code += 1
-        if (code & 0xff) > 0xfc:  # Shift-JIS trail bytes stop at 0xFC
-            code = (code & 0xff00) + 0x100 + 0x40
-        table[ch] = code
-        code += 1
-    return table
 
 def records(part):
     n = int.from_bytes(part[:2], 'little')
     offs = [int.from_bytes(part[2 + 2 * i:4 + 2 * i], 'little') for i in range(n)] + [len(part)]
     return [part[offs[i]:offs[i + 1]] for i in range(n)]
+
 
 def join(recs):
     head = 2 + 2 * len(recs)
@@ -66,21 +54,27 @@ def join(recs):
     assert pos < 0x10000
     return len(recs).to_bytes(2, 'little') + b''.join(o.to_bytes(2, 'little') for o in offs) + b''.join(recs)
 
-src, out = sys.argv[1:3]
-os.makedirs(out, exist_ok=True)
-data = open(src, 'rb').read()
-parts = list(ls11.unpack(data))
-table = assign(''.join(''.join(lines) for lines in EDITS.values()))
-for (p, r), lines in EDITS.items():
-    recs = records(parts[p])
-    assert join(recs) == parts[p], p
-    recs[r] = b'\n'.join(b'\x01\x22' + b''.join(table[c].to_bytes(2, 'big') for c in line) for line in lines) + b'\x05\x05\x05'
-    parts[p] = join(recs)
-open(os.path.join(out, 'message.s6'), 'wb').write(ls11.pack(parts, data[0x10:0x110]))
-with open(os.path.join(out, 'san6cht.tbl'), 'w', encoding='utf-8', newline='\r\n') as o:
-    for ch, code in table.items():
-        o.write(f'{code:04X}={ch}\n')
-back = list(ls11.unpack(open(os.path.join(out, 'message.s6'), 'rb').read()))
-assert back == parts
-assert max(table.values()) <= 0x86FC, 'out of unassigned codes'
-print(len(EDITS), 'records; table', len(table), 'codes', f'{FIRST:04X}-{max(table.values()):04X}')
+
+def main(src, out):
+    os.makedirs(out, exist_ok=True)
+    data = open(src, 'rb').read()
+    parts = list(ls11.unpack(data))
+    table = codetable.table()
+    enc = codetable.encoder(table)
+    for (p, r), lines in EDITS.items():
+        recs = records(parts[p])
+        assert join(recs) == parts[p], p
+        recs[r] = b'\n'.join(b'\x01\x22' + enc(line) for line in lines) + b'\x05\x05\x05'
+        parts[p] = join(recs)
+    open(os.path.join(out, 'message.s6'), 'wb').write(ls11.pack(parts, data[0x10:0x110]))
+    codetable.write(table, os.path.join(out, 'san6cht.tbl'))
+    back = list(ls11.unpack(open(os.path.join(out, 'message.s6'), 'rb').read()))
+    assert back == parts
+    for (p, r), lines in EDITS.items():  # the DLL's view of each edited record is the Chinese we wrote
+        text = codetable.decode(records(back[p])[r], table)
+        assert text == '\n'.join('\x01\x22' + line for line in lines) + '\x05\x05\x05', (p, r, text)
+    print(len(EDITS), 'records;', codetable.stats(table))
+
+
+if __name__ == '__main__':
+    main(*sys.argv[1:3])
