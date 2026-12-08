@@ -6,6 +6,8 @@ sys.path.insert(0, os.path.dirname(__file__))
 import msg
 
 END = b'\x05\x05\x05'
+GAIJI = {int(l.split('\t')[0], 16): l.split('\t')[1]
+         for l in open(os.path.join(os.path.dirname(__file__), 'data', 'gaiji.tsv'), encoding='utf-8').read().splitlines()[1:]}
 
 def sjis_char(r, i):
     b = r[i]
@@ -14,6 +16,9 @@ def sjis_char(r, i):
             return r[i:i + 2].decode('cp932'), 2
         except UnicodeDecodeError:
             return None, 1
+    if b == 0xf0 and i + 1 < len(r) and 0x40 <= r[i + 1] <= 0xfc:  # gaiji (EUDC); unknown codes stay visible as 〔F0xx〕
+        code = (b << 8) | r[i + 1]
+        return GAIJI.get(code, '〔%04X〕' % code), 2
     if 0xa1 <= b <= 0xdf:  # the engine draws these single bytes as hiragana
         k = unicodedata.normalize('NFKC', bytes([b]).decode('cp932'))
         return ''.join(chr(ord(ch) - 0x60) if 'ァ' <= ch <= 'ヶ' else ch for ch in k), 1

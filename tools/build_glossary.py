@@ -1,0 +1,20 @@
+"""Merge the officer table and the other fixed-field pairs into one 專名表 (proper-noun table)
+for translators: jp<TAB>tc<TAB>kind. Usage: python3 -I tools/build_glossary.py <out.tsv>"""
+import csv, re, sys
+
+D = 'tools/data/'
+rows = {}
+for r in csv.DictReader(open(D + 'names_officers.tsv', encoding='utf-8'), delimiter='\t'):
+    rows.setdefault(r['jp_surname'] + r['jp_given'], (r['tc_surname'] + r['tc_given'], 'officer'))
+    if r['jp_courtesy']:
+        rows.setdefault(r['jp_courtesy'], (r['tc_courtesy'], 'courtesy'))
+KANJI = re.compile(r'^[㐀-鿿豈-﫿\U00020000-\U0003134f]{2,}$')
+for r in csv.DictReader(open(D + 'names_misc.tsv', encoding='utf-8'), delimiter='\t'):
+    jp, tc = r['jp'], r['tc']
+    if KANJI.match(jp) and KANJI.match(tc) and jp not in rows:
+        rows[jp] = (tc, 'term')
+with open(sys.argv[1], 'w', encoding='utf-8') as o:
+    o.write('jp\ttc\tkind\n')
+    for jp in sorted(rows):
+        o.write(f'{jp}\t{rows[jp][0]}\t{rows[jp][1]}\n')
+print(sys.argv[1], len(rows))
