@@ -20,6 +20,9 @@ def fix(tc):
         tc = tc.replace(bad, good)
     return tc
 rows = {jp: (fix(tc), kind) for jp, (tc, kind) in rows.items()}
+# Terms the user decided; they override everything above. See tools/data/term_decisions.tsv.
+for r in csv.DictReader(open(D + 'term_decisions.tsv', encoding='utf-8'), delimiter='\t'):
+    rows[r['jp']] = (r['tc'], 'decision')
 with open(sys.argv[1], 'w', encoding='utf-8') as o:
     o.write('jp\ttc\tkind\n')
     for jp in sorted(rows):
