@@ -1,27 +1,37 @@
 /* san6cht: proxy winmm.dll for the Steam San6WPK.exe (三國志Ⅵ with PK).
  *
- * The exe is wrapped in SteamStub, so it is never modified. Windows loads this DLL from the game
- * folder in place of the system winmm.dll; it forwards the five winmm functions the game uses and
- * patches the exe's import table so the GDI/USER text functions come here first.
+ * The exe is wrapped in SteamStub, so it is never modified on disk. Windows loads this DLL from the
+ * game folder in place of the system winmm.dll; it forwards the winmm functions and patches the exe's
+ * import table so the GDI/USER text functions come here first.
  *
- * Text arrives as Shift-JIS bytes. Double-byte codes listed in san6cht.tbl are custom codes for
- * Chinese characters (字碼表); everything else is decoded as real Shift-JIS. The result is drawn
- * with the W (UTF-16) functions in a Chinese font, so neither Big5 nor the system locale matters.
+ * One encoding inside, translation at the Windows boundary (docs/adr/0002): every byte string inside
+ * the game is Shift-JIS plus the 字碼表 of san6cht.tbl (codec.c). Text leaving the game through an A
+ * function is decoded to UTF-16 and handed to the W function; text coming back through an A function
+ * is encoded into the inside encoding. Messages to a window whose procedure is the game's own (MFC
+ * subclasses) pass untouched: the game reads its own encoding, and its procedure hands the message on
+ * through CallWindowProcA or DefWindowProcA, where it is translated.
  *
- * Spike extras: san6cht.log records fonts and text calls, and san6_dump.bin is the exe image after
- * SteamStub has decrypted it (for static analysis). */
+ * Spike extras: san6cht.log records fonts, text calls and the window text paths, and san6_dump.bin
+ * is the exe image after SteamStub has decrypted it (for static analysis). */
+#define _WIN32_WINNT 0x0501
+#define _WIN32_IE 0x0600
 #include <windows.h>
+#include <commctrl.h>
 #include <mmsystem.h>
 #include <stdio.h>
 #include <stdarg.h>
+#include <string.h>
+#include <wchar.h>
+#include "codec.h"
 
 /* ---- paths, log ---------------------------------------------------------------------------- */
 
 static char g_dir[MAX_PATH];
 static CRITICAL_SECTION g_lock;
 static FILE *g_log;
-static LONG g_text_calls;
-static wchar_t g_face[LF_FACESIZE] = L"MingLiU";
+static LONG g_text_calls, g_ui_calls, g_missing_logs;
+static wchar_t g_face[LF_FACESIZE] = L"MingLiU", g_face_prop[LF_FACESIZE] = L"PMingLiU";
+static int g_line_pct = 100;
 
 static void slog(const char *fmt, ...) {
     if (!g_log) return;
@@ -47,9 +57,22 @@ static void utf8(const wchar_t *w, int n, char *out, int cap) {
     out[k > 0 ? k : 0] = 0;
 }
 
-/* ---- code table ----------------------------------------------------------------------------- */
+/* ---- the inside encoding -------------------------------------------------------------------- */
 
-static unsigned g_table[65536]; /* SJIS code -> Unicode code point, 0 = not a custom code */
+int cp932_decode(const unsigned char *s, int n, u16 *out, int cap) {
+    return MultiByteToWideChar(932, 0, (const char *)s, n, (wchar_t *)out, cap);
+}
+
+int cp932_encode(u16 c, unsigned char out[2]) {
+    wchar_t w = c;
+    BOOL used = FALSE;
+    int n = WideCharToMultiByte(932, WC_NO_BEST_FIT_CHARS, &w, 1, (char *)out, 2, NULL, &used);
+    return used ? 0 : n;
+}
+
+static int decode(const unsigned char *s, int n, wchar_t *out, int cap, const INT *dx_in, INT *dx_out) {
+    return codec_decode(s, n, (u16 *)out, cap, dx_in, dx_out);
+}
 
 static void load_table(void) {
     char path[MAX_PATH];
@@ -67,44 +90,51 @@ static void load_table(void) {
         if (len < 2) continue;
         unsigned cp = w[0];
         if (cp >= 0xd800 && cp < 0xdc00) cp = 0x10000 + ((cp - 0xd800) << 10) + (w[1] - 0xdc00);
-        g_table[code] = cp;
+        codec_add(code, cp);
         n++;
     }
     fclose(f);
     slog("code table: %d entries", n);
 }
 
-static int is_lead(unsigned char b) { return (b >= 0x81 && b <= 0x9f) || (b >= 0xe0 && b <= 0xfc); }
+/* Game bytes as a NUL-terminated UTF-16 string, on the stack when short. */
+typedef struct { wchar_t *p; int n; wchar_t small[256]; } Wide;
 
-/* Decode game bytes to UTF-16. If dx_in is given (ExtTextOutA spacing, one entry per byte), the
- * matching per-unit spacing is written to dx_out. Returns the number of UTF-16 units. */
-static int decode(const unsigned char *s, int n, wchar_t *out, int cap, const INT *dx_in, INT *dx_out) {
-    int k = 0;
-    for (int i = 0; i < n && k + 2 < cap;) {
-        int step = (is_lead(s[i]) && i + 1 < n) ? 2 : 1;
-        unsigned cp = step == 2 ? g_table[(s[i] << 8) | s[i + 1]] : 0;
-        int units;
-        if (cp >= 0x10000) {
-            out[k] = 0xd800 + ((cp - 0x10000) >> 10);
-            out[k + 1] = 0xdc00 + ((cp - 0x10000) & 0x3ff);
-            units = 2;
-        } else if (cp) {
-            out[k] = (wchar_t)cp;
-            units = 1;
-        } else {
-            units = MultiByteToWideChar(932, 0, (const char *)s + i, step, out + k, cap - k);
-            if (units <= 0) { out[k] = L'?'; units = 1; }
-        }
-        if (dx_in) {
-            int w = dx_in[i] + (step == 2 ? dx_in[i + 1] : 0);
-            dx_out[k] = w;
-            for (int u = 1; u < units; u++) dx_out[k + u] = 0;
-        }
-        k += units;
-        i += step;
-    }
+static wchar_t *widen(Wide *w, const char *s, int n) {
+    if (n < 0) n = lstrlenA(s);
+    int cap = n + 3;
+    w->p = cap <= 256 ? w->small : HeapAlloc(GetProcessHeap(), 0, cap * sizeof(wchar_t));
+    w->n = decode((const unsigned char *)s, n, w->p, cap, NULL, NULL);
+    w->p[w->n] = 0;
+    return w->p;
+}
+
+static void wfree(Wide *w) {
+    if (w->p != w->small) HeapFree(GetProcessHeap(), 0, w->p);
+}
+
+/* UTF-16 into a game buffer of cap bytes (NUL included); returns bytes without the NUL. */
+static int narrow(const wchar_t *w, int n, char *out, int cap, const char *fn) {
+    if (!out || cap <= 0) return 0;
+    unsigned missing;
+    int k = codec_encode((const u16 *)w, n, (unsigned char *)out, cap - 1, &missing);
+    out[k] = 0;
+    if (missing && InterlockedIncrement(&g_missing_logs) <= 100)
+        slog("%s: no inside code for U+%04X, wrote fallback", fn, missing);
     return k;
 }
+
+static int narrow_len(const wchar_t *w, int n) { return codec_encode((const u16 *)w, n, NULL, 0, NULL); }
+
+/* UTF-16 in the system code page, for an ANSI window procedure that must see the text. */
+static char *to_acp(const wchar_t *w) {
+    int n = WideCharToMultiByte(CP_ACP, 0, w, -1, NULL, 0, NULL, NULL);
+    char *a = HeapAlloc(GetProcessHeap(), 0, n > 0 ? n : 1);
+    if (WideCharToMultiByte(CP_ACP, 0, w, -1, a, n, NULL, NULL) <= 0) a[0] = 0;
+    return a;
+}
+
+/* ---- logs ----------------------------------------------------------------------------------- */
 
 static void log_text(const char *fn, const char *s, int n) {
     LONG c = InterlockedIncrement(&g_text_calls);
@@ -116,6 +146,17 @@ static void log_text(const char *fn, const char *s, int n) {
     hexstr((const unsigned char *)s, n > 64 ? 64 : n, hex, sizeof hex);
     utf8(w, k, u, sizeof u);
     slog("#%ld %s len=%d [%s] %s", c, fn, n, hex, u);
+}
+
+/* One line per window text call: function, message, target class, how the text went. */
+static void log_ui(const char *fn, UINT msg, HWND h, const char *path, const wchar_t *w, int n) {
+    LONG c = InterlockedIncrement(&g_ui_calls);
+    if (c > 2000 && c % 1000) return;
+    char cls[64] = "", u[512] = "";
+    if (h) GetClassNameA(h, cls, sizeof cls);
+    if (w) utf8(w, n < 0 ? -1 : (n > 120 ? 120 : n), u, sizeof u);
+    slog("ui#%ld %s msg=%04x hwnd=%p class=%s unicode=%d path=%s %s", c, fn, msg, (void *)h, cls,
+         h ? IsWindowUnicode(h) : -1, path, u);
 }
 
 /* ---- image dump ----------------------------------------------------------------------------- */
@@ -142,7 +183,70 @@ static void dump_image(void) {
     slog("dumped image base=%p size=%lu to %s", base, (unsigned long)size, path);
 }
 
-/* ---- hooked text functions ------------------------------------------------------------------ */
+/* ---- exe strings ---------------------------------------------------------------------------- */
+
+typedef struct { DWORD rva; int slot; const char *jp, *tc; } ExeString;
+#include "exe_tc.h"
+#define NEXESTR (sizeof g_exe_strings / sizeof g_exe_strings[0])
+
+static HMODULE g_self, g_exe;
+static unsigned char *g_self_end, *g_exe_end;
+
+/* Overwrite each string of tools/data/exe_tc.tsv whose bytes still read jp. Idempotent. */
+static void patch_strings(const char *when) {
+    int done = 0, already = 0, bad = 0;
+    for (unsigned i = 0; i < NEXESTR; i++) {
+        const ExeString *e = &g_exe_strings[i];
+        char *p = (char *)g_exe + e->rva;
+        MEMORY_BASIC_INFORMATION mi;
+        if (!VirtualQuery(p, &mi, sizeof mi) || mi.State != MEM_COMMIT || (mi.Protect & (PAGE_NOACCESS | PAGE_GUARD))) {
+            bad++;
+            continue;
+        }
+        size_t jl = strlen(e->jp), tl = strlen(e->tc);
+        if (!memcmp(p, e->tc, tl + 1)) { already++; continue; }
+        if (memcmp(p, e->jp, jl + 1)) {
+            if (bad++ < 5) slog("exe string %06lx: bytes differ, skipped", (unsigned long)e->rva);
+            continue;
+        }
+        DWORD old;
+        VirtualProtect(p, e->slot, PAGE_READWRITE, &old);
+        memset(p, 0, e->slot);
+        memcpy(p, e->tc, tl);
+        VirtualProtect(p, e->slot, old, &old);
+        done++;
+    }
+    slog("exe strings (%s): %d patched, %d already, %d skipped of %u", when, done, already, bad, (unsigned)NEXESTR);
+}
+
+/* ---- fonts ---------------------------------------------------------------------------------- */
+
+/* Line advance of the font the game asked for, per substituted font: multi-line DrawTextA keeps the
+ * game's line spacing whatever the substituted face measures. */
+static struct { HFONT f; int advance; } g_fonts[256];
+static LONG g_nfonts;
+
+static int game_advance(HFONT f) {
+    for (int i = 0; i < 256; i++)
+        if (g_fonts[i].f == f) return g_fonts[i].advance;
+    return 0;
+}
+
+static int japanese_face(const wchar_t *face) {
+    static const wchar_t *const ascii[] = {L"MS Mincho", L"MS Gothic", L"MS PMincho", L"MS PGothic", L"MS UI Gothic"};
+    for (const wchar_t *c = face; *c; c++)
+        if (*c >= 0x80) return 1;
+    for (unsigned i = 0; i < sizeof ascii / sizeof ascii[0]; i++)
+        if (!lstrcmpiW(face, ascii[i])) return 1;
+    return 0;
+}
+
+/* P faces and UI Gothic are proportional, the rest fixed; an explicit pitch wins. */
+static int proportional(const LOGFONTA *a, const wchar_t *face) {
+    if ((a->lfPitchAndFamily & 3) == FIXED_PITCH) return 0;
+    if ((a->lfPitchAndFamily & 3) == VARIABLE_PITCH) return 1;
+    return wcsstr(face, L"\xff30") || wcsstr(face, L"MS P") || wcsstr(face, L"UI Gothic");
+}
 
 static HFONT make_font(const LOGFONTA *a) {
     LOGFONTW w = {0};
@@ -151,21 +255,37 @@ static HFONT make_font(const LOGFONTA *a) {
     w.lfUnderline = a->lfUnderline; w.lfStrikeOut = a->lfStrikeOut;
     w.lfOutPrecision = a->lfOutPrecision; w.lfClipPrecision = a->lfClipPrecision;
     w.lfQuality = a->lfQuality; w.lfPitchAndFamily = a->lfPitchAndFamily;
-    /* The game asks for Japanese fonts, and on a Chinese-locale Windows also for a Big5 one whose
-       face name arrives in the system code page; every CJK request gets the configured face. */
+    wchar_t orig[LF_FACESIZE];
+    orig[decode((const unsigned char *)a->lfFaceName, lstrlenA(a->lfFaceName), orig, LF_FACESIZE, NULL, NULL)] = 0;
+    /* Japanese face requests (any CJK charset, or a Japanese face name under the default charset)
+       get the configured face of the same pitch; symbol fonts and Western faces stay. */
     BYTE cs = a->lfCharSet;
     int cjk = cs == SHIFTJIS_CHARSET || cs == CHINESEBIG5_CHARSET || cs == GB2312_CHARSET || cs == HANGEUL_CHARSET;
-    w.lfCharSet = cjk ? CHINESEBIG5_CHARSET : cs;
-    if (cjk) lstrcpynW(w.lfFaceName, g_face, LF_FACESIZE);
-    else MultiByteToWideChar(932, 0, a->lfFaceName, -1, w.lfFaceName, LF_FACESIZE);
-    char face[LF_FACESIZE * 3];
-    wchar_t orig[LF_FACESIZE];
-    MultiByteToWideChar(932, 0, a->lfFaceName, -1, orig, LF_FACESIZE);
+    int sub = cs != SYMBOL_CHARSET && (cjk || japanese_face(orig));
+    int prop = proportional(a, orig);
+    w.lfCharSet = sub ? CHINESEBIG5_CHARSET : cs;
+    lstrcpynW(w.lfFaceName, sub ? (prop ? g_face_prop : g_face) : orig, LF_FACESIZE);
+    char face[LF_FACESIZE * 3], to[LF_FACESIZE * 3];
     utf8(orig, -1, face, sizeof face);
-    slog("font h=%ld w=%ld weight=%ld charset=%d pitch=%d face=%s", a->lfHeight, a->lfWidth, a->lfWeight,
-         a->lfCharSet, a->lfPitchAndFamily, face);
+    utf8(w.lfFaceName, -1, to, sizeof to);
+    slog("font h=%ld w=%ld weight=%ld charset=%d pitch=%d face=%s -> %s", a->lfHeight, a->lfWidth, a->lfWeight,
+         a->lfCharSet, a->lfPitchAndFamily, face, to);
     dump_image();
-    return CreateFontIndirectW(&w);
+    HFONT f = CreateFontIndirectW(&w);
+    if (sub && f) {
+        HFONT game = CreateFontIndirectA(a); /* the real gdi32 one: only the exe's imports are hooked */
+        HDC dc = CreateCompatibleDC(NULL);
+        HGDIOBJ prev = SelectObject(dc, game);
+        TEXTMETRICA tm;
+        int adv = GetTextMetricsA(dc, &tm) ? tm.tmHeight + tm.tmExternalLeading : 0;
+        SelectObject(dc, prev);
+        DeleteDC(dc);
+        DeleteObject(game);
+        LONG i = InterlockedIncrement(&g_nfonts) - 1;
+        g_fonts[i % 256].advance = adv;
+        g_fonts[i % 256].f = f;
+    }
+    return f;
 }
 
 static HFONT WINAPI hk_CreateFontIndirectA(const LOGFONTA *lf) { return make_font(lf); }
@@ -176,6 +296,26 @@ static HFONT WINAPI hk_CreateFontA(int h, int w, int esc, int ori, int weight, D
     if (face) lstrcpynA(lf.lfFaceName, face, LF_FACESIZE);
     return make_font(&lf);
 }
+
+/* Fonts in <game>\san6cht\fonts are usable by face name without installing them. */
+static void load_private_fonts(void) {
+    static const char *const kinds[] = {"*.ttf", "*.otf", "*.ttc"};
+    for (unsigned k = 0; k < 3; k++) {
+        char pattern[MAX_PATH];
+        snprintf(pattern, sizeof pattern, "%s\\san6cht\\fonts\\%s", g_dir, kinds[k]);
+        WIN32_FIND_DATAA fd;
+        HANDLE h = FindFirstFileA(pattern, &fd);
+        if (h == INVALID_HANDLE_VALUE) continue;
+        do {
+            char path[MAX_PATH];
+            snprintf(path, sizeof path, "%s\\san6cht\\fonts\\%s", g_dir, fd.cFileName);
+            slog("private font %s: %d faces", fd.cFileName, AddFontResourceExA(path, FR_PRIVATE, NULL));
+        } while (FindNextFileA(h, &fd));
+        FindClose(h);
+    }
+}
+
+/* ---- drawing -------------------------------------------------------------------------------- */
 
 static BOOL WINAPI hk_TextOutA(HDC dc, int x, int y, LPCSTR s, int n) {
     wchar_t w[1024];
@@ -198,11 +338,42 @@ static LONG WINAPI hk_TabbedTextOutA(HDC dc, int x, int y, LPCSTR s, int n, int 
     return TabbedTextOutW(dc, x, y, w, decode((const unsigned char *)s, n, w, 1024, NULL, NULL), nt, tabs, org);
 }
 
+/* Multi-line text in a substituted font, one line per game line advance, each line centred in it. */
+static int draw_lines(HDC dc, const wchar_t *w, int n, LPRECT r, UINT fmt, int advance) {
+    TEXTMETRICW tm;
+    GetTextMetricsW(dc, &tm);
+    int lines = 0, width = 0;
+    UINT one = (fmt & ~(DT_VCENTER | DT_BOTTOM | DT_CALCRECT)) | DT_SINGLELINE | DT_NOCLIP;
+    for (int i = 0; i <= n; lines++) {
+        int j = i;
+        while (j < n && w[j] != '\n') j++;
+        int len = j - i - (j > i && w[j - 1] == '\r');
+        RECT lr = {r->left, r->top + lines * advance + (advance - tm.tmHeight) / 2, r->right, 0};
+        lr.bottom = lr.top + tm.tmHeight;
+        if (fmt & DT_CALCRECT) {
+            DrawTextW(dc, w + i, len, &lr, one | DT_CALCRECT);
+            if (lr.right - lr.left > width) width = lr.right - lr.left;
+        } else {
+            DrawTextW(dc, w + i, len, &lr, one);
+        }
+        i = j + 1;
+    }
+    if (fmt & DT_CALCRECT) {
+        r->right = r->left + width;
+        r->bottom = r->top + lines * advance;
+    }
+    return lines * advance;
+}
+
 static int WINAPI hk_DrawTextA(HDC dc, LPCSTR s, int n, LPRECT r, UINT fmt) {
     wchar_t w[2048];
     if (n < 0) n = (int)strlen(s);
     log_text("DrawTextA", s, n);
-    return DrawTextW(dc, w, decode((const unsigned char *)s, n, w, 2048, NULL, NULL), r, fmt);
+    int k = decode((const unsigned char *)s, n, w, 2048, NULL, NULL);
+    int advance = game_advance(GetCurrentObject(dc, OBJ_FONT)) * g_line_pct / 100;
+    if (advance > 0 && !(fmt & (DT_SINGLELINE | DT_WORDBREAK)) && wmemchr(w, '\n', k))
+        return draw_lines(dc, w, k, r, fmt, advance);
+    return DrawTextW(dc, w, k, r, fmt);
 }
 
 static BOOL WINAPI hk_GetTextExtentPoint32A(HDC dc, LPCSTR s, int n, LPSIZE sz) {
@@ -221,13 +392,426 @@ static BOOL WINAPI hk_GetCharWidthA(HDC dc, UINT first, UINT last, LPINT buf) {
     return GetCharWidthA(dc, first, last, buf);
 }
 
-static BOOL WINAPI hk_SetWindowTextA(HWND h, LPCSTR s) {
-    wchar_t w[1024];
-    if (!s) return SetWindowTextA(h, s);
-    log_text("SetWindowTextA", s, -1);
-    int k = decode((const unsigned char *)s, (int)strlen(s), w, 1023, NULL, NULL);
-    w[k] = 0;
-    return SetWindowTextW(h, w);
+static BOOL WINAPI hk_GrayStringA(HDC dc, HBRUSH br, GRAYSTRINGPROC fn, LPARAM data, int n, int x, int y, int cx, int cy) {
+    if (fn || !data) return GrayStringA(dc, br, fn, data, n, x, y, cx, cy);
+    Wide w;
+    widen(&w, (const char *)data, n > 0 ? n : -1);
+    log_ui("GrayStringA", 0, NULL, "W", w.p, w.n);
+    BOOL ok = GrayStringW(dc, br, NULL, (LPARAM)w.p, w.n, x, y, cx, cy);
+    wfree(&w);
+    return ok;
+}
+
+/* ---- window text ---------------------------------------------------------------------------- */
+
+static int in_exe(const void *p) {
+    return (const unsigned char *)p >= (const unsigned char *)g_exe && (const unsigned char *)p < g_exe_end;
+}
+
+static int in_self(const void *p) {
+    return (const unsigned char *)p >= (const unsigned char *)g_self && (const unsigned char *)p < g_self_end;
+}
+
+/* The game's own procedure gets the game's bytes. */
+static int game_proc(HWND h) { return in_exe((void *)GetWindowLongA(h, GWL_WNDPROC)); }
+
+static int class_is(HWND h, const char *name) {
+    char cls[64];
+    return GetClassNameA(h, cls, sizeof cls) && !lstrcmpiA(cls, name);
+}
+
+/* Controls that keep their text themselves; the rest keep it in the window, where DefWindowProcW
+ * can store it without the system code page. */
+static int own_text(HWND h) {
+    char cls[64];
+    if (!GetClassNameA(h, cls, sizeof cls)) return 1;
+    return !lstrcmpiA(cls, "Edit") || !lstrcmpiA(cls, "ComboBox") || !lstrcmpiA(cls, "ListBox") ||
+           !lstrcmpiA(cls, "ComboLBox") || !_strnicmp(cls, "RichEdit", 8);
+}
+
+/* An ANSI procedure saw the text in the system code page; store the full text where possible. */
+static void store_wide(HWND h, const wchar_t *w) {
+    if (IsWindowUnicode(h) || own_text(h)) return;
+    DefWindowProcW(h, WM_SETTEXT, 0, (LPARAM)w);
+    InvalidateRect(h, NULL, TRUE);
+}
+
+static BOOL set_text(const char *fn, HWND h, LPCSTR s) {
+    if (!s || !h || game_proc(h)) {
+        log_ui(fn, WM_SETTEXT, h, "game", NULL, 0);
+        return SetWindowTextA(h, s);
+    }
+    Wide w;
+    widen(&w, s, -1);
+    BOOL ok = SetWindowTextW(h, w.p);
+    store_wide(h, w.p);
+    log_ui(fn, WM_SETTEXT, h, IsWindowUnicode(h) ? "W" : own_text(h) ? "W>acp" : "W+store", w.p, w.n);
+    wfree(&w);
+    return ok;
+}
+
+static BOOL WINAPI hk_SetWindowTextA(HWND h, LPCSTR s) { return set_text("SetWindowTextA", h, s); }
+
+static BOOL WINAPI hk_SetDlgItemTextA(HWND dlg, int id, LPCSTR s) { return set_text("SetDlgItemTextA", GetDlgItem(dlg, id), s); }
+
+/* The window's text as UTF-16 (caller frees): stored text when the window keeps it, else asked. */
+static wchar_t *get_wide(HWND h, int *n) {
+    int cap = GetWindowTextLengthW(h) * 2 + 2; /* an ANSI answer may count bytes */
+    wchar_t *w = HeapAlloc(GetProcessHeap(), 0, cap * sizeof(wchar_t));
+    if (!own_text(h)) *n = (int)DefWindowProcW(h, WM_GETTEXT, cap, (LPARAM)w);
+    else *n = GetWindowTextW(h, w, cap);
+    if (*n < 0) *n = 0;
+    w[*n] = 0;
+    return w;
+}
+
+static int get_text(const char *fn, HWND h, LPSTR buf, int cap) {
+    int n;
+    wchar_t *w = get_wide(h, &n);
+    int k = narrow(w, n, buf, cap, fn);
+    log_ui(fn, WM_GETTEXT, h, own_text(h) ? "ask" : "stored", w, n);
+    HeapFree(GetProcessHeap(), 0, w);
+    return k;
+}
+
+static int get_text_len(HWND h) {
+    int n;
+    wchar_t *w = get_wide(h, &n);
+    int k = narrow_len(w, n);
+    HeapFree(GetProcessHeap(), 0, w);
+    return k;
+}
+
+static int WINAPI hk_GetWindowTextA(HWND h, LPSTR buf, int cap) { return get_text("GetWindowTextA", h, buf, cap); }
+
+static int WINAPI hk_GetWindowTextLengthA(HWND h) { return get_text_len(h); }
+
+/* ---- messages that carry text --------------------------------------------------------------- */
+
+/* A message whose text the system converts by itself between A and W windows has a == w. Control
+ * messages come in A/W pairs that the system passes through; their structs differ from the W ones
+ * only in the type of the text pointer. */
+enum { STR_IN, STR_OUT, STR_LEN, STRUCT_IN, STRUCT_OUT };
+typedef struct {
+    const char *cls;
+    UINT a, w;
+    BYTE kind, text, cch, back; /* struct offsets of the text pointer and its size; bytes copied back */
+    UINT bit;                   /* mask bit (mask at offset 0) that says the text is set, 0 = always */
+} Msg;
+
+static const Msg g_msgs[] = {
+    {"ComboBox", CB_ADDSTRING, CB_ADDSTRING, STR_IN, 0, 0, 0, 0},
+    {"ComboBox", CB_INSERTSTRING, CB_INSERTSTRING, STR_IN, 0, 0, 0, 0},
+    {"ComboBox", CB_FINDSTRING, CB_FINDSTRING, STR_IN, 0, 0, 0, 0},
+    {"ComboBox", CB_FINDSTRINGEXACT, CB_FINDSTRINGEXACT, STR_IN, 0, 0, 0, 0},
+    {"ComboBox", CB_SELECTSTRING, CB_SELECTSTRING, STR_IN, 0, 0, 0, 0},
+    {"ComboBox", CB_GETLBTEXT, CB_GETLBTEXT, STR_OUT, 0, 0, 0, 0},
+    {"ComboBox", CB_GETLBTEXTLEN, CB_GETLBTEXTLEN, STR_LEN, 0, 0, 0, 0},
+    {"ListBox", LB_ADDSTRING, LB_ADDSTRING, STR_IN, 0, 0, 0, 0},
+    {"ListBox", LB_INSERTSTRING, LB_INSERTSTRING, STR_IN, 0, 0, 0, 0},
+    {"ListBox", LB_FINDSTRING, LB_FINDSTRING, STR_IN, 0, 0, 0, 0},
+    {"ListBox", LB_FINDSTRINGEXACT, LB_FINDSTRINGEXACT, STR_IN, 0, 0, 0, 0},
+    {"ListBox", LB_SELECTSTRING, LB_SELECTSTRING, STR_IN, 0, 0, 0, 0},
+    {"ListBox", LB_GETTEXT, LB_GETTEXT, STR_OUT, 0, 0, 0, 0},
+    {"ListBox", LB_GETTEXTLEN, LB_GETTEXTLEN, STR_LEN, 0, 0, 0, 0},
+    {"msctls_statusbar32", SB_SETTEXTA, SB_SETTEXTW, STR_IN, 0, 0, 0, 0},
+    {"SysListView32", LVM_INSERTCOLUMNA, LVM_INSERTCOLUMNW, STRUCT_IN, 12, 0, 0, LVCF_TEXT},
+    {"SysListView32", LVM_SETCOLUMNA, LVM_SETCOLUMNW, STRUCT_IN, 12, 0, 0, LVCF_TEXT},
+    {"SysListView32", LVM_INSERTITEMA, LVM_INSERTITEMW, STRUCT_IN, 20, 0, 0, LVIF_TEXT},
+    {"SysListView32", LVM_SETITEMA, LVM_SETITEMW, STRUCT_IN, 20, 0, 0, LVIF_TEXT},
+    {"SysListView32", LVM_SETITEMTEXTA, LVM_SETITEMTEXTW, STRUCT_IN, 20, 0, 0, 0},
+    {"SysListView32", LVM_FINDITEMA, LVM_FINDITEMW, STRUCT_IN, 4, 0, 0, LVFI_STRING | LVFI_PARTIAL},
+    {"SysListView32", LVM_GETITEMTEXTA, LVM_GETITEMTEXTW, STRUCT_OUT, 20, 24, 0, 0},
+    {"SysListView32", LVM_GETITEMA, LVM_GETITEMW, STRUCT_OUT, 20, 24, 36, LVIF_TEXT},
+    {"SysListView32", LVM_GETCOLUMNA, LVM_GETCOLUMNW, STRUCT_OUT, 12, 16, 24, LVCF_TEXT},
+    {"SysHeader32", HDM_INSERTITEMA, HDM_INSERTITEMW, STRUCT_IN, 8, 0, 0, HDI_TEXT},
+    {"SysHeader32", HDM_SETITEMA, HDM_SETITEMW, STRUCT_IN, 8, 0, 0, HDI_TEXT},
+    {"SysTabControl32", TCM_INSERTITEMA, TCM_INSERTITEMW, STRUCT_IN, 12, 0, 0, TCIF_TEXT},
+    {"SysTabControl32", TCM_SETITEMA, TCM_SETITEMW, STRUCT_IN, 12, 0, 0, TCIF_TEXT},
+    {"tooltips_class32", TTM_ADDTOOLA, TTM_ADDTOOLW, STRUCT_IN, 36, 0, 0, 0},
+    {"tooltips_class32", TTM_SETTOOLINFOA, TTM_SETTOOLINFOW, STRUCT_IN, 36, 0, 0, 0},
+    {"tooltips_class32", TTM_UPDATETIPTEXTA, TTM_UPDATETIPTEXTW, STRUCT_IN, 36, 0, 0, 0},
+};
+
+static const Msg *find_msg(HWND h, UINT m) {
+    for (unsigned i = 0; i < sizeof g_msgs / sizeof g_msgs[0]; i++) {
+        const Msg *d = &g_msgs[i];
+        if (d->a != m) continue;
+        if (class_is(h, d->cls) || (d->cls[0] == 'L' && class_is(h, "ComboLBox"))) return d;
+    }
+    return NULL;
+}
+
+/* List and combo boxes drawn by their owner without CBS/LBS_HASSTRINGS hold item data, not text. */
+static int holds_text(HWND h, const Msg *d) {
+    LONG st = GetWindowLongA(h, GWL_STYLE);
+    if (d->cls[0] == 'C') return !(st & (CBS_OWNERDRAWFIXED | CBS_OWNERDRAWVARIABLE)) || (st & CBS_HASSTRINGS);
+    if (d->cls[0] == 'L') return !(st & (LBS_OWNERDRAWFIXED | LBS_OWNERDRAWVARIABLE)) || (st & LBS_HASSTRINGS);
+    return 1;
+}
+
+/* ---- list-view columns ---------------------------------------------------------------------- */
+
+/* The game's list-views keep the narrow columns of the Japanese layout. After the game fills one,
+ * widen every column to fit its header and content; a column never shrinks. */
+#define AUTOSIZE_TIMER 0x5a6c
+
+static void autosize(HWND lv) {
+    HWND hdr = (HWND)SendMessageW(lv, LVM_GETHEADER, 0, 0);
+    int n = hdr ? (int)SendMessageW(hdr, HDM_GETITEMCOUNT, 0, 0) : 0;
+    for (int i = 0; i < n; i++) {
+        int old = (int)SendMessageW(lv, LVM_GETCOLUMNWIDTH, i, 0);
+        SendMessageW(lv, LVM_SETCOLUMNWIDTH, i, LVSCW_AUTOSIZE_USEHEADER);
+        if ((int)SendMessageW(lv, LVM_GETCOLUMNWIDTH, i, 0) < old) SendMessageW(lv, LVM_SETCOLUMNWIDTH, i, old);
+    }
+    slog("list-view %p: autosized %d columns", (void *)lv, n);
+}
+
+static LRESULT CALLBACK autosize_proc(HWND h, UINT m, WPARAM wp, LPARAM lp, UINT_PTR id, DWORD_PTR ref) {
+    (void)ref;
+    if (m == WM_TIMER && wp == AUTOSIZE_TIMER) {
+        KillTimer(h, AUTOSIZE_TIMER);
+        autosize(h);
+        return 0;
+    }
+    if (m == WM_NCDESTROY) RemoveWindowSubclass(h, autosize_proc, id);
+    return DefSubclassProc(h, m, wp, lp);
+}
+
+static void autosize_later(HWND lv) {
+    if ((GetWindowLongA(lv, GWL_STYLE) & LVS_TYPEMASK) != LVS_REPORT) return;
+    SetWindowSubclass(lv, autosize_proc, 1, 0);
+    SetTimer(lv, AUTOSIZE_TIMER, 100, NULL);
+}
+
+/* ---- translation of one message ------------------------------------------------------------- */
+
+typedef LRESULT (*Send)(void *ctx, HWND h, UINT m, WPARAM wp, LPARAM lp);
+
+static LRESULT send_w(void *ctx, HWND h, UINT m, WPARAM wp, LPARAM lp) { (void)ctx; return SendMessageW(h, m, wp, lp); }
+
+static LRESULT (WINAPI *g_real_cwp)(WNDPROC, HWND, UINT, WPARAM, LPARAM);
+static LRESULT send_proc(void *ctx, HWND h, UINT m, WPARAM wp, LPARAM lp) { return g_real_cwp((WNDPROC)ctx, h, m, wp, lp); }
+
+/* Translate message m carrying game text and deliver it with send. acp: the receiver is an ANSI
+ * procedure and the system will not convert, so text the system converts (a == w) goes in the
+ * system code page. Sets *done = 0 if m carries no game text here. */
+static LRESULT translate(const char *fn, HWND h, UINT m, WPARAM wp, LPARAM lp, Send send, void *ctx, int acp, int *done) {
+    const Msg *d = find_msg(h, m);
+    *done = 0;
+    if (!d || !holds_text(h, d)) return 0;
+    if (d->a == d->w && d->kind != STR_IN && acp) return 0; /* sources are translated where the game asks */
+    *done = 1;
+    if (d->kind == STRUCT_IN && !strcmp(d->cls, "SysListView32")) autosize_later(h);
+    if (d->kind == STR_IN) {
+        if (!lp) return send(ctx, h, d->w, wp, lp);
+        Wide w;
+        widen(&w, (const char *)lp, -1);
+        LRESULT r;
+        if (acp && d->a == d->w) {
+            char *a = to_acp(w.p);
+            r = send(ctx, h, d->a, wp, (LPARAM)a);
+            HeapFree(GetProcessHeap(), 0, a);
+        } else {
+            r = send(ctx, h, d->w, wp, (LPARAM)w.p);
+        }
+        log_ui(fn, m, h, acp && d->a == d->w ? "acp" : "W", w.p, w.n);
+        wfree(&w);
+        return r;
+    }
+    if (d->kind == STR_LEN || d->kind == STR_OUT) { /* combo and list box items, asked through W */
+        int combo = d->cls[0] == 'C';
+        LRESULT n = SendMessageW(h, combo ? CB_GETLBTEXTLEN : LB_GETTEXTLEN, wp, 0);
+        if (n < 0) return n;
+        wchar_t *w = HeapAlloc(GetProcessHeap(), 0, (n + 1) * sizeof(wchar_t));
+        LRESULT got = SendMessageW(h, combo ? CB_GETLBTEXT : LB_GETTEXT, wp, (LPARAM)w);
+        if (got < 0) got = 0;
+        w[got] = 0;
+        int k = narrow_len(w, (int)got);
+        if (d->kind == STR_OUT) k = narrow(w, (int)got, (char *)lp, k + 1, fn); /* caller sized it by our STR_LEN */
+        log_ui(fn, m, h, "W", w, (int)got);
+        HeapFree(GetProcessHeap(), 0, w);
+        return k;
+    }
+    unsigned char s[64];
+    memcpy(s, (const void *)lp, sizeof s);
+    char *text = *(char **)(s + d->text);
+    int has = !d->bit || (*(UINT *)s & d->bit);
+    if (d->kind == STRUCT_IN) {
+        if (!has || !text || text == LPSTR_TEXTCALLBACKA || IS_INTRESOURCE(text)) {
+            log_ui(fn, m, h, text == LPSTR_TEXTCALLBACKA ? "W callback" : "W no text", NULL, 0);
+            return send(ctx, h, d->w, wp, (LPARAM)s);
+        }
+        Wide w;
+        widen(&w, text, -1);
+        *(wchar_t **)(s + d->text) = w.p;
+        LRESULT r = send(ctx, h, d->w, wp, (LPARAM)s);
+        log_ui(fn, m, h, "W", w.p, w.n);
+        wfree(&w);
+        return r;
+    }
+    /* STRUCT_OUT: the text comes back into the caller's buffer of cch bytes */
+    int cch = *(int *)(s + d->cch);
+    if (!has || !text || cch <= 0) return send(ctx, h, d->w, wp, (LPARAM)s);
+    wchar_t *w = HeapAlloc(GetProcessHeap(), 0, cch * sizeof(wchar_t));
+    w[0] = 0;
+    *(wchar_t **)(s + d->text) = w;
+    LRESULT r = send(ctx, h, d->w, wp, (LPARAM)s);
+    const wchar_t *got = *(wchar_t **)(s + d->text);
+    int k = narrow(got, lstrlenW(got), text, cch, fn);
+    if (d->back) {
+        memcpy((void *)lp, s, d->back);
+        *(char **)((char *)lp + d->text) = text;
+        *(int *)((char *)lp + d->cch) = cch;
+    } else {
+        r = k;
+    }
+    log_ui(fn, m, h, "W", got, lstrlenW(got));
+    HeapFree(GetProcessHeap(), 0, w);
+    return r;
+}
+
+static LRESULT send_a(const char *fn, HWND h, UINT m, WPARAM wp, LPARAM lp) {
+    if (h && IsWindow(h)) {
+        if (m == WM_GETTEXT) return get_text(fn, h, (LPSTR)lp, (int)wp);
+        if (m == WM_GETTEXTLENGTH) return get_text_len(h);
+        if (m == WM_SETTEXT) return set_text(fn, h, (LPCSTR)lp);
+        const Msg *d = find_msg(h, m);
+        int sink = d && (d->kind == STR_IN || d->kind == STRUCT_IN);
+        if (sink && game_proc(h)) {
+            log_ui(fn, m, h, "game", NULL, 0); /* the game's procedure reads its own text, then CallWindowProcA */
+        } else if (d) {
+            int done;
+            LRESULT r = translate(fn, h, m, wp, lp, send_w, NULL, 0, &done);
+            if (done) return r;
+        }
+    }
+    return SendMessageA(h, m, wp, lp);
+}
+
+static LRESULT WINAPI hk_SendMessageA(HWND h, UINT m, WPARAM wp, LPARAM lp) { return send_a("SendMessageA", h, m, wp, lp); }
+
+static LRESULT WINAPI hk_SendDlgItemMessageA(HWND dlg, int id, UINT m, WPARAM wp, LPARAM lp) {
+    HWND h = GetDlgItem(dlg, id);
+    return h ? send_a("SendDlgItemMessageA", h, m, wp, lp) : SendDlgItemMessageA(dlg, id, m, wp, lp);
+}
+
+/* The game's procedure hands a message to the procedure it subclassed. MFC registers its classes
+ * with the DefWindowProcA it imports, which is hk_DefWindowProcA: that one translates by itself. */
+static LRESULT WINAPI hk_CallWindowProcA(WNDPROC proc, HWND h, UINT m, WPARAM wp, LPARAM lp) {
+    if (!in_exe((void *)proc) && !in_self((void *)proc) && h && lp) {
+        if (m == WM_SETTEXT) {
+            Wide w;
+            widen(&w, (const char *)lp, -1);
+            char *a = to_acp(w.p);
+            LRESULT r = g_real_cwp(proc, h, m, wp, (LPARAM)a);
+            store_wide(h, w.p);
+            log_ui("CallWindowProcA", m, h, own_text(h) ? "acp" : "acp+store", w.p, w.n);
+            HeapFree(GetProcessHeap(), 0, a);
+            wfree(&w);
+            return r;
+        }
+        int done;
+        LRESULT r = translate("CallWindowProcA", h, m, wp, lp, send_proc, (void *)proc, 1, &done);
+        if (done) return r;
+    }
+    return g_real_cwp(proc, h, m, wp, lp);
+}
+
+static LRESULT WINAPI hk_DefWindowProcA(HWND h, UINT m, WPARAM wp, LPARAM lp) {
+    if (m == WM_SETTEXT && lp) {
+        Wide w;
+        widen(&w, (const char *)lp, -1);
+        LRESULT r = DefWindowProcW(h, m, wp, (LPARAM)w.p);
+        log_ui("DefWindowProcA", m, h, "W", w.p, w.n);
+        wfree(&w);
+        return r;
+    }
+    return DefWindowProcA(h, m, wp, lp);
+}
+
+static LRESULT WINAPI hk_DefDlgProcA(HWND h, UINT m, WPARAM wp, LPARAM lp) {
+    if (m == WM_SETTEXT && lp) {
+        Wide w;
+        widen(&w, (const char *)lp, -1);
+        char *a = to_acp(w.p);
+        LRESULT r = DefDlgProcA(h, m, wp, (LPARAM)a);
+        store_wide(h, w.p);
+        log_ui("DefDlgProcA", m, h, "acp+store", w.p, w.n);
+        HeapFree(GetProcessHeap(), 0, a);
+        wfree(&w);
+        return r;
+    }
+    return DefDlgProcA(h, m, wp, lp);
+}
+
+/* Creation text passes as the A call has it; non-ASCII names are then set through set_text. */
+static HWND WINAPI hk_CreateWindowExA(DWORD ex, LPCSTR cls, LPCSTR name, DWORD st, int x, int y, int cx, int cy,
+                                      HWND parent, HMENU menu, HINSTANCE inst, LPVOID param) {
+    HWND h = CreateWindowExA(ex, cls, name, st, x, y, cx, cy, parent, menu, inst, param);
+    if (h && name && !IS_INTRESOURCE(name)) {
+        for (const unsigned char *p = (const unsigned char *)name; *p; p++)
+            if (*p >= 0x80) { set_text("CreateWindowExA", h, name); break; }
+    }
+    return h;
+}
+
+static int WINAPI hk_MessageBoxA(HWND h, LPCSTR text, LPCSTR cap, UINT type) {
+    Wide t, c;
+    widen(&t, text ? text : "", -1);
+    widen(&c, cap ? cap : "", -1);
+    log_ui("MessageBoxA", 0, h, "W", t.p, t.n);
+    int r = MessageBoxW(h, t.p, cap ? c.p : NULL, type);
+    wfree(&t);
+    wfree(&c);
+    return r;
+}
+
+/* ---- menus ---------------------------------------------------------------------------------- */
+
+static int menu_text(UINT flags, LPCSTR item) {
+    return !(flags & (MF_BITMAP | MF_OWNERDRAW | MF_SEPARATOR)) && item && !IS_INTRESOURCE(item);
+}
+
+static BOOL WINAPI hk_AppendMenuA(HMENU m, UINT flags, UINT_PTR id, LPCSTR item) {
+    if (!menu_text(flags, item)) return AppendMenuA(m, flags, id, item);
+    Wide w;
+    widen(&w, item, -1);
+    log_ui("AppendMenuA", 0, NULL, "W", w.p, w.n);
+    BOOL ok = AppendMenuW(m, flags, id, w.p);
+    wfree(&w);
+    return ok;
+}
+
+static BOOL WINAPI hk_InsertMenuA(HMENU m, UINT pos, UINT flags, UINT_PTR id, LPCSTR item) {
+    if (!menu_text(flags, item)) return InsertMenuA(m, pos, flags, id, item);
+    Wide w;
+    widen(&w, item, -1);
+    log_ui("InsertMenuA", 0, NULL, "W", w.p, w.n);
+    BOOL ok = InsertMenuW(m, pos, flags, id, w.p);
+    wfree(&w);
+    return ok;
+}
+
+static BOOL WINAPI hk_ModifyMenuA(HMENU m, UINT pos, UINT flags, UINT_PTR id, LPCSTR item) {
+    if (!menu_text(flags, item)) return ModifyMenuA(m, pos, flags, id, item);
+    Wide w;
+    widen(&w, item, -1);
+    log_ui("ModifyMenuA", 0, NULL, "W", w.p, w.n);
+    BOOL ok = ModifyMenuW(m, pos, flags, id, w.p);
+    wfree(&w);
+    return ok;
+}
+
+static int WINAPI hk_GetMenuStringA(HMENU m, UINT id, LPSTR buf, int cap, UINT flags) {
+    int n = GetMenuStringW(m, id, NULL, 0, flags);
+    if (n <= 0) return GetMenuStringA(m, id, buf, cap, flags);
+    wchar_t *w = HeapAlloc(GetProcessHeap(), 0, (n + 1) * sizeof(wchar_t));
+    n = GetMenuStringW(m, id, w, n + 1, flags);
+    int k = buf && cap > 0 ? narrow(w, n, buf, cap, "GetMenuStringA") : narrow_len(w, n);
+    log_ui("GetMenuStringA", 0, NULL, "W", w, n);
+    HeapFree(GetProcessHeap(), 0, w);
+    return k;
 }
 
 /* ---- translated resources ------------------------------------------------------------------- */
@@ -235,34 +819,30 @@ static BOOL WINAPI hk_SetWindowTextA(HWND h, LPCSTR s) {
 /* The exe's MENU, DIALOG and STRINGTABLE resources, rebuilt with Chinese text, live in this DLL
  * (tools/build_rsrc.py). A lookup in the exe that this DLL can answer is answered from here; MFC
  * loads dialogs with FindResource + LoadResource, so a handle from here must load from here too. */
-static HMODULE g_self, g_exe;
-static unsigned char *g_self_end;
-
 static int ours(HMODULE h, LPCSTR name, LPCSTR type) {
     return (!h || h == g_exe) && FindResourceA(g_self, name, type);
-}
-
-static int from_self(HRSRC r) {
-    return (unsigned char *)r >= (unsigned char *)g_self && (unsigned char *)r < g_self_end;
 }
 
 static HRSRC WINAPI hk_FindResourceA(HMODULE h, LPCSTR name, LPCSTR type) {
     return FindResourceA(ours(h, name, type) ? g_self : h, name, type);
 }
 
-static HGLOBAL WINAPI hk_LoadResource(HMODULE h, HRSRC r) { return LoadResource(from_self(r) ? g_self : h, r); }
+static HGLOBAL WINAPI hk_LoadResource(HMODULE h, HRSRC r) { return LoadResource(in_self(r) ? g_self : h, r); }
 
-static DWORD WINAPI hk_SizeofResource(HMODULE h, HRSRC r) { return SizeofResource(from_self(r) ? g_self : h, r); }
+static DWORD WINAPI hk_SizeofResource(HMODULE h, HRSRC r) { return SizeofResource(in_self(r) ? g_self : h, r); }
 
 static HMENU WINAPI hk_LoadMenuA(HINSTANCE h, LPCSTR name) {
     return LoadMenuA(ours(h, name, (LPCSTR)RT_MENU) ? g_self : h, name);
 }
 
-/* Strings come out in the system code page: MFC hands them to the status bar, tool tips and message
- * boxes, which are ANSI and convert with that code page anyway. */
+/* Strings reach the game in the inside encoding, like every other string it holds. */
 static int WINAPI hk_LoadStringA(HINSTANCE h, UINT id, LPSTR buf, int cap) {
     LPCSTR block = MAKEINTRESOURCEA(id / 16 + 1);
-    return LoadStringA(ours(h, block, (LPCSTR)RT_STRING) ? g_self : h, id, buf, cap);
+    if (!ours(h, block, (LPCSTR)RT_STRING) || !buf || cap <= 0) return LoadStringA(h, id, buf, cap);
+    const wchar_t *w;
+    int n = LoadStringW(g_self, id, (LPWSTR)&w, 0);
+    if (n <= 0) return LoadStringA(h, id, buf, cap);
+    return narrow(w, n, buf, cap, "LoadStringA");
 }
 
 /* ---- import table patch --------------------------------------------------------------------- */
@@ -278,7 +858,22 @@ static Hook g_hooks[] = {
     {"gdi32.dll", "GetCharWidthA", hk_GetCharWidthA},
     {"user32.dll", "TabbedTextOutA", hk_TabbedTextOutA},
     {"user32.dll", "DrawTextA", hk_DrawTextA},
+    {"user32.dll", "GrayStringA", hk_GrayStringA},
     {"user32.dll", "SetWindowTextA", hk_SetWindowTextA},
+    {"user32.dll", "SetDlgItemTextA", hk_SetDlgItemTextA},
+    {"user32.dll", "GetWindowTextA", hk_GetWindowTextA},
+    {"user32.dll", "GetWindowTextLengthA", hk_GetWindowTextLengthA},
+    {"user32.dll", "SendMessageA", hk_SendMessageA},
+    {"user32.dll", "SendDlgItemMessageA", hk_SendDlgItemMessageA},
+    {"user32.dll", "CallWindowProcA", hk_CallWindowProcA},
+    {"user32.dll", "DefWindowProcA", hk_DefWindowProcA},
+    {"user32.dll", "DefDlgProcA", hk_DefDlgProcA},
+    {"user32.dll", "CreateWindowExA", hk_CreateWindowExA},
+    {"user32.dll", "MessageBoxA", hk_MessageBoxA},
+    {"user32.dll", "AppendMenuA", hk_AppendMenuA},
+    {"user32.dll", "InsertMenuA", hk_InsertMenuA},
+    {"user32.dll", "ModifyMenuA", hk_ModifyMenuA},
+    {"user32.dll", "GetMenuStringA", hk_GetMenuStringA},
     {"kernel32.dll", "FindResourceA", hk_FindResourceA},
     {"kernel32.dll", "LoadResource", hk_LoadResource},
     {"kernel32.dll", "SizeofResource", hk_SizeofResource},
@@ -312,8 +907,10 @@ static int patch_iat(HMODULE mod) {
 static void install(void) {
     for (unsigned i = 0; i < NHOOKS; i++)
         g_hooks[i].orig = (void *)GetProcAddress(GetModuleHandleA(g_hooks[i].dll), g_hooks[i].name);
-    int n = patch_iat(GetModuleHandleA(NULL));
+    g_real_cwp = (void *)GetProcAddress(GetModuleHandleA("user32.dll"), "CallWindowProcA");
+    int n = patch_iat(g_exe);
     slog("import table: %d entries hooked", n);
+    patch_strings("load");
 }
 
 /* ---- winmm forwarding ----------------------------------------------------------------------- */
@@ -335,8 +932,9 @@ static FARPROC real(const char *name) {
 DWORD WINAPI px_timeGetTime(void) {
     /* SteamStub may restore the import table while unpacking; re-patch once after start-up. */
     if (g_active && g_late_patch < 2 && InterlockedIncrement(&g_late_patch) == 2) {
-        int n = patch_iat(GetModuleHandleA(NULL));
+        int n = patch_iat(g_exe);
         slog("late import patch: %d entries", n);
+        patch_strings("late");
     }
     static DWORD(WINAPI * f)(void);
     if (!f) f = (void *)real("timeGetTime");
@@ -385,6 +983,14 @@ static void read_ini(void) {
     snprintf(path, sizeof path, "%s\\san6cht.ini", g_dir);
     if (GetPrivateProfileStringA("font", "face_utf8", "", face, sizeof face, path))
         MultiByteToWideChar(CP_UTF8, 0, face, -1, g_face, LF_FACESIZE);
+    if (GetPrivateProfileStringA("font", "face_prop_utf8", "", face, sizeof face, path))
+        MultiByteToWideChar(CP_UTF8, 0, face, -1, g_face_prop, LF_FACESIZE);
+    g_line_pct = GetPrivateProfileIntA("font", "line_height_percent", 100, path);
+    if (g_line_pct < 50 || g_line_pct > 300) g_line_pct = 100;
+    char a[LF_FACESIZE * 3], b[LF_FACESIZE * 3];
+    utf8(g_face, -1, a, sizeof a);
+    utf8(g_face_prop, -1, b, sizeof b);
+    slog("fonts: fixed %s, proportional %s, line height %d%%", a, b, g_line_pct);
 }
 
 BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID reserved) {
@@ -394,6 +1000,8 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID reserved) {
     g_exe = GetModuleHandleA(NULL);
     IMAGE_NT_HEADERS *nt = (IMAGE_NT_HEADERS *)((unsigned char *)inst + ((IMAGE_DOS_HEADER *)inst)->e_lfanew);
     g_self_end = (unsigned char *)inst + nt->OptionalHeader.SizeOfImage;
+    nt = (IMAGE_NT_HEADERS *)((unsigned char *)g_exe + ((IMAGE_DOS_HEADER *)g_exe)->e_lfanew);
+    g_exe_end = (unsigned char *)g_exe + nt->OptionalHeader.SizeOfImage;
     InitializeCriticalSection(&g_lock);
     GetModuleFileNameA(NULL, g_dir, MAX_PATH);
     char *slash = strrchr(g_dir, '\\');
@@ -407,6 +1015,7 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID reserved) {
     slog("san6cht loaded into %s; winmm forwards missing: %d", g_dir, miss);
     g_active = 1;
     read_ini();
+    load_private_fonts();
     load_table();
     install();
     return TRUE;
