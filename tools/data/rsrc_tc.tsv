@@ -165,7 +165,7 @@ menu-274-56	~56441a208302	陷阱
 menu-274-57	~4192f126e785	陷阱數
 menu-274-58	~3ca87196d106	伏兵
 menu-274-59	~7b1bca530c67	伏兵數
-menu-274-60	~0f8e5b4de960	決定
+menu-274-60	~0f8e5b4de960	確定
 menu-274-61	~d9db02d07adb	更新
 menu-274-62	~67847e89ae19	取消
 menu-274-63	~40aad57089f0	說明
@@ -189,7 +189,7 @@ menu-274-81	~cff9552c07bf	弓箭種類
 menu-274-82	~7cda072d452b	普通
 menu-274-83	~56e61458fcf6	火箭
 menu-274-84	~5103f102e2e3	狙擊
-menu-274-86	~0f8e5b4de960	決定
+menu-274-86	~0f8e5b4de960	確定
 menu-274-87	~67847e89ae19	取消
 menu-274-88	~bb2bf17f9fad	可否輸入
 menu-274-89	~d98be84b0565	輸入完畢
@@ -349,7 +349,7 @@ dialog-121-4	~f4810f2fc7b0	版本　1.0
 dialog-127-1	~3138d950aa97	取消
 dialog-128-title	~4c11f5feca72	徵兵　(消耗氣力30)
 dialog-128-0	~0d23ef61b738	執行武將(&B)...
-dialog-128-3	~0f8e5b4de960	決定
+dialog-128-3	~0f8e5b4de960	確定
 dialog-128-4	~67847e89ae19	取消
 dialog-128-5	~16e3815ed0da	說明(&H)
 dialog-128-6	~2e59af13b988	兵數
@@ -391,7 +391,7 @@ dialog-130-2	~e209d5ec66c2	重視攻擊
 dialog-130-3	~5e734a93f0aa	絕對生擒
 dialog-130-4	~804351f2da2b	重視保命
 dialog-130-5	~72796cd16c9d	技能
-dialog-130-17	~0f8e5b4de960	決定
+dialog-130-17	~0f8e5b4de960	確定
 dialog-130-18	~16e3815ed0da	說明(&H)
 dialog-130-19	~3186c8ed7de0	武將資訊
 dialog-130-27	~3e6e1e7c9219	武力
@@ -417,7 +417,7 @@ dialog-132-title	~234e5f644ba3	內政　(消耗氣力20)
 dialog-132-0	~7b9027f67453	選擇武將(&D)...
 dialog-132-2	~bf82fb3b73dc	選擇武將(&S)...
 dialog-132-4	~0ec7e41de129	選擇武將(&C)...
-dialog-132-6	~0f8e5b4de960	決定
+dialog-132-6	~0f8e5b4de960	確定
 dialog-132-7	~67847e89ae19	取消
 dialog-132-8	~16e3815ed0da	說明(&H)
 dialog-132-12	~2dfb21e54ead	開發
@@ -426,9 +426,9 @@ dialog-132-17	~b2c2b9715a17	商業
 dialog-132-18	~fabce914aa11	／
 dialog-132-22	~b99d75a0de38	治安
 dialog-132-23	~fabce914aa11	／
-dialog-132-25	~06ae412986fa	商業擔任官
-dialog-132-26	~f811bcad2426	治安擔任官
-dialog-132-27	~b9bf46bce9f7	開發擔任官
+dialog-132-25	~06ae412986fa	商業負責人
+dialog-132-26	~f811bcad2426	治安負責人
+dialog-132-27	~b9bf46bce9f7	開發負責人
 dialog-132-28	~0fa963cec616	都市
 dialog-135-title	~5dcc279caacb	移動－移動(消耗氣力25)
 dialog-135-0	~5c1b1e379788	步兵
@@ -442,7 +442,7 @@ dialog-135-7	~eb9d53ce7f4f	能力
 dialog-135-8	~96888d9b0263	技能1
 dialog-135-9	~d94017aa1d7a	技能2
 dialog-135-10	~7c2281ce7193	其他
-dialog-135-26	~0f8e5b4de960	決定
+dialog-135-26	~0f8e5b4de960	確定
 dialog-135-27	~67847e89ae19	取消
 dialog-135-28	~0fa963cec616	都市
 dialog-135-30	~8bc8da6d4847	目的地
@@ -462,14 +462,14 @@ dialog-135-59	~a2dea25b917e	移動兵數
 dialog-135-60	~d9db02d07adb	更新
 dialog-135-61	~40aad57089f0	說明
 dialog-135-62	~620caf1b5af7	全部撤回
-dialog-136-0	~0f8e5b4de960	決定
+dialog-136-0	~0f8e5b4de960	確定
 dialog-136-1	~67847e89ae19	取消
 dialog-136-4	~846b2c68221a	選
 dialog-136-5	~06f94b7c9ee9	清
 dialog-140-title	~904875b9ad48	將士　(消耗氣力25)
 dialog-140-0	~478f93b370a3	目的地(&T)...
 dialog-140-1	~0b8c61c5ddca	武將(&B)...
-dialog-140-10	~0f8e5b4de960	決定
+dialog-140-10	~0f8e5b4de960	確定
 dialog-140-11	~67847e89ae19	取消
 dialog-140-12	~16e3815ed0da	說明(&H)
 dialog-140-14	~7e8fb627e08e	移動武將
@@ -491,7 +491,7 @@ dialog-149-2	~036eff55ff5c	寶物(&I)...
 dialog-149-3	~239024b84947	將軍位(&S)...
 dialog-149-4	~262fff8f8f8f	金(&M)...
 dialog-149-5	~6a38f14799d0	消(&C)
-dialog-149-6	~0f8e5b4de960	決定
+dialog-149-6	~0f8e5b4de960	確定
 dialog-149-7	~67847e89ae19	取消
 dialog-149-8	~16e3815ed0da	說明(&H)
 dialog-149-11	~72f1cf759c9b	條件
@@ -499,17 +499,17 @@ dialog-150-title	~c8a278f70251	搜索　(消耗氣力30)
 dialog-150-0	~538474fb2416	對象都市(&T)...
 dialog-150-1	~0d23ef61b738	執行武將(&B)...
 dialog-150-2	~40187f8423b9	長期搜索
-dialog-150-3	~0f8e5b4de960	決定
+dialog-150-3	~0f8e5b4de960	確定
 dialog-150-4	~67847e89ae19	取消
 dialog-150-5	~16e3815ed0da	說明(&H)
 dialog-152-title	~0fe8700f9baf	軍師
 dialog-152-0	~335f90af1352	軍師(&B)...
 dialog-152-1	~6a38f14799d0	消(&C)
-dialog-152-2	~0f8e5b4de960	決定
+dialog-152-2	~0f8e5b4de960	確定
 dialog-152-3	~67847e89ae19	取消
 dialog-152-4	~16e3815ed0da	說明(&H)
 dialog-153-title	~2f7769daf429	人事－任免－太守
-dialog-153-0	~0f8e5b4de960	決定
+dialog-153-0	~0f8e5b4de960	確定
 dialog-153-1	~67847e89ae19	取消
 dialog-153-2	~0fa963cec616	都市
 dialog-153-5	~40aad57089f0	說明
@@ -519,18 +519,18 @@ dialog-153-8	~338f7f995f68	技能1
 dialog-153-9	~52b245ede6fc	技能2
 dialog-153-10	~7c2281ce7193	其他
 dialog-154-title	~d747b2b2e012	人事－任免－將軍
-dialog-154-0	~0f8e5b4de960	決定
+dialog-154-0	~0f8e5b4de960	確定
 dialog-154-1	~67847e89ae19	取消
 dialog-154-2	~2cc975098a5f	說明...
 dialog-155-title	~8804dfdd4b58	諜報
 dialog-155-0	~fcf794081f5f	選擇武將(&B)...
-dialog-155-2	~0f8e5b4de960	決定
+dialog-155-2	~0f8e5b4de960	確定
 dialog-155-3	~67847e89ae19	取消
 dialog-155-4	~16e3815ed0da	說明(&H)
 dialog-155-5	~7bea6455af73	諜報官
 dialog-156-title	~6fdd788284e6	解雇
 dialog-156-0	~6c4036c68ab5	解雇武將(&B)...
-dialog-156-1	~0f8e5b4de960	決定
+dialog-156-1	~0f8e5b4de960	確定
 dialog-156-2	~67847e89ae19	取消
 dialog-156-3	~16e3815ed0da	說明(&H)
 dialog-157-title	~e9b1131f211a	寶物
@@ -538,18 +538,18 @@ dialog-157-0	~bff0b6997516	授與
 dialog-157-1	~adeaa6dba799	沒收
 dialog-157-2	~b9ae206348e3	對象武將(&B)...
 dialog-157-3	~0f23c97251e0	寶物(&I)...
-dialog-157-4	~0f8e5b4de960	決定
+dialog-157-4	~0f8e5b4de960	確定
 dialog-157-5	~67847e89ae19	取消
 dialog-157-6	~16e3815ed0da	說明(&H)
 dialog-157-7	~1eb6a34c7841	與奪
 dialog-159-title	~9a3de550f50d	埋伏　(消耗氣力40)
 dialog-159-0	~538474fb2416	對象都市(&T)...
 dialog-159-1	~0d23ef61b738	執行武將(&B)...
-dialog-159-2	~0f8e5b4de960	決定
+dialog-159-2	~0f8e5b4de960	確定
 dialog-159-3	~67847e89ae19	取消
 dialog-159-4	~16e3815ed0da	說明(&H)
 dialog-160-title	~a1816e9605f6	人事－委任－州
-dialog-160-0	~0f8e5b4de960	決定
+dialog-160-0	~0f8e5b4de960	確定
 dialog-160-1	~67847e89ae19	取消
 dialog-160-2	~fea135dac8e5	委任
 dialog-160-3	~ec7ae06b0999	解除
@@ -561,7 +561,7 @@ dialog-160-12	~d98f83b72527	資訊
 dialog-160-13	~d9db02d07adb	更新
 dialog-160-14	~40aad57089f0	說明
 dialog-161-title	~7fdfeb354cb2	人事－委任－都市
-dialog-161-0	~0f8e5b4de960	決定
+dialog-161-0	~0f8e5b4de960	確定
 dialog-161-1	~67847e89ae19	取消
 dialog-161-2	~fea135dac8e5	委任
 dialog-161-3	~ec7ae06b0999	解除
@@ -574,7 +574,7 @@ dialog-161-11	~119a928c734f	太守
 dialog-161-12	~31dba74e1aa3	總兵
 dialog-162-title	~112b020b08a2	掠奪　(消耗氣力40)
 dialog-162-0	~0d23ef61b738	執行武將(&B)...
-dialog-162-1	~0f8e5b4de960	決定
+dialog-162-1	~0f8e5b4de960	確定
 dialog-162-2	~67847e89ae19	取消
 dialog-162-3	~16e3815ed0da	說明(&H)
 dialog-163-0	~0d23ef61b738	執行武將(&B)...
@@ -583,7 +583,7 @@ dialog-163-2	~cd1a563273d4	水計
 dialog-163-3	~8f01ef7e7180	落石
 dialog-163-4	~56441a208302	陷阱
 dialog-163-5	~3ca87196d106	伏兵
-dialog-163-6	~0f8e5b4de960	決定
+dialog-163-6	~0f8e5b4de960	確定
 dialog-163-7	~bb89c967a14d	更新(&A)
 dialog-163-8	~67847e89ae19	取消
 dialog-163-9	~16e3815ed0da	說明(&H)
@@ -596,33 +596,33 @@ dialog-165-title	~fb3a3ef67179	教學
 dialog-171-title	~7e416bd87ff2	籠絡　(消耗氣力40)
 dialog-171-0	~e9c821453747	對象武將(&O)...
 dialog-171-1	~0d23ef61b738	執行武將(&B)...
-dialog-171-2	~0f8e5b4de960	決定
+dialog-171-2	~0f8e5b4de960	確定
 dialog-171-3	~67847e89ae19	取消
 dialog-171-4	~16e3815ed0da	說明(&H)
 dialog-172-title	~8e860f711899	策反　(消耗氣力40)
 dialog-172-0	~538474fb2416	對象都市(&T)...
 dialog-172-1	~0d23ef61b738	執行武將(&B)...
-dialog-172-2	~0f8e5b4de960	決定
+dialog-172-2	~0f8e5b4de960	確定
 dialog-172-3	~67847e89ae19	取消
 dialog-172-4	~16e3815ed0da	說明(&H)
 dialog-172-6	~119a928c734f	太守
 dialog-173-title	~69739009f223	煽動　(消耗氣力40)
 dialog-173-0	~538474fb2416	對象都市(&T)...
 dialog-173-1	~0d23ef61b738	執行武將(&B)...
-dialog-173-2	~0f8e5b4de960	決定
+dialog-173-2	~0f8e5b4de960	確定
 dialog-173-3	~67847e89ae19	取消
 dialog-173-4	~16e3815ed0da	說明(&H)
 dialog-176-title	~d530f08e5fdd	流言　(消耗氣力40)
 dialog-176-0	~538474fb2416	對象都市(&T)...
 dialog-176-1	~0d23ef61b738	執行武將(&B)...
-dialog-176-2	~0f8e5b4de960	決定
+dialog-176-2	~0f8e5b4de960	確定
 dialog-176-3	~67847e89ae19	取消
 dialog-176-4	~16e3815ed0da	說明(&H)
 dialog-179-title	~cca2dc4d3dfd	造謠　(消耗氣力40)
 dialog-179-0	~7c3d4a7a8d90	上陣都市(&S)...
 dialog-179-1	~f9080d339fec	目標都市(&T)...
 dialog-179-2	~0d23ef61b738	執行武將(&B)...
-dialog-179-3	~0f8e5b4de960	決定
+dialog-179-3	~0f8e5b4de960	確定
 dialog-179-4	~67847e89ae19	取消
 dialog-179-5	~16e3815ed0da	說明(&H)
 dialog-181-title	~83bf9489d037	同盟　(消耗氣力40)
@@ -633,7 +633,7 @@ dialog-181-3	~f9dd5fe95461	官爵(&K)...
 dialog-181-4	~262fff8f8f8f	金(&M)...
 dialog-181-5	~a6bbfe273d6e	軍糧(&R)...
 dialog-181-6	~6a38f14799d0	消(&C)
-dialog-181-7	~0f8e5b4de960	決定
+dialog-181-7	~0f8e5b4de960	確定
 dialog-181-8	~67847e89ae19	取消
 dialog-181-9	~16e3815ed0da	說明(&H)
 dialog-181-13	~72f1cf759c9b	條件
@@ -645,25 +645,25 @@ dialog-182-3	~f9dd5fe95461	官爵(&K)...
 dialog-182-4	~262fff8f8f8f	金(&M)...
 dialog-182-5	~a6bbfe273d6e	軍糧(&R)...
 dialog-182-6	~6a38f14799d0	消(&C)
-dialog-182-7	~0f8e5b4de960	決定
+dialog-182-7	~0f8e5b4de960	確定
 dialog-182-8	~67847e89ae19	取消
 dialog-182-9	~16e3815ed0da	說明(&H)
 dialog-182-12	~72f1cf759c9b	條件
 dialog-183-title	~bd8f887365cf	勸降　(消耗氣力40)
 dialog-183-0	~5a946e7dfdba	對象群雄(&G)...
 dialog-183-1	~0d23ef61b738	執行武將(&B)...
-dialog-183-2	~0f8e5b4de960	決定
+dialog-183-2	~0f8e5b4de960	確定
 dialog-183-3	~67847e89ae19	取消
 dialog-183-4	~16e3815ed0da	說明(&H)
 dialog-200-title	~38a3fd8141af	外交－從屬　(消耗氣力40)
-dialog-200-0	~0f8e5b4de960	決定
+dialog-200-0	~0f8e5b4de960	確定
 dialog-200-1	~67847e89ae19	取消
 dialog-200-2	~075aa95d701e	對象群雄
 dialog-200-3	~2cc975098a5f	說明...
 dialog-200-4	~9fa56c9a52db	執行武將
 dialog-201-title	~a328a2d80d00	毀約
 dialog-201-0	~5a946e7dfdba	對象群雄(&G)...
-dialog-201-1	~0f8e5b4de960	決定
+dialog-201-1	~0f8e5b4de960	確定
 dialog-201-2	~67847e89ae19	取消
 dialog-201-3	~16e3815ed0da	說明(&H)
 dialog-203-title	~f07603f8cf2c	新武將作成
@@ -695,7 +695,7 @@ dialog-203-30	~3e6e1e7c9219	武力
 dialog-203-31	~830c3fa1db6d	智力
 dialog-203-32	~7cb1e4bb0bcf	政治力
 dialog-203-33	~abe522841f24	魅力
-dialog-203-34	~0f8e5b4de960	決定
+dialog-203-34	~0f8e5b4de960	確定
 dialog-203-35	~67847e89ae19	取消
 dialog-203-36	~16e3815ed0da	說明(&H)
 dialog-203-51	~2484c7ea6ae1	※姓、名和字最多為兩個全形文字，讀音最多為十個半形片假名。
@@ -707,14 +707,14 @@ dialog-203-60	~bf3538fa10a1	劇本10 (183年) :
 dialog-204-title	~e3b2c2a5e729	登錄武將的血緣設定
 dialog-204-0	~45a6074521d9	血緣關係(&K)
 dialog-204-3	~606ba03e862e	已登錄武將(&B)
-dialog-204-8	~0f8e5b4de960	決定
+dialog-204-8	~0f8e5b4de960	確定
 dialog-204-9	~67847e89ae19	取消
 dialog-204-10	~16e3815ed0da	說明(&H)
 dialog-205-title	~0f8cb04d6fba	選擇武將臉譜
 dialog-205-0	~483462f50510	請用滑鼠選擇臉譜。
 dialog-205-1	~e6298a710446	上頁(&P)
 dialog-205-2	~81461fb19f9f	下頁(&N)
-dialog-205-3	~0f8e5b4de960	決定
+dialog-205-3	~0f8e5b4de960	確定
 dialog-205-4	~67847e89ae19	取消
 dialog-207-title	~d2859dc1ad0f	初始設定
 dialog-207-0	~a20b4ace62ed	一般劇本(&N)
@@ -723,7 +723,7 @@ dialog-207-2	~69c1aa5efcc1	上一步(&B)
 dialog-207-3	~504f2a4cecfb	想進行哪個？
 dialog-209-title	~2717f8aa7127	選擇對話框
 dialog-209-0	~9609ec5a331d	劇本(&S)
-dialog-209-2	~0f8e5b4de960	決定
+dialog-209-2	~0f8e5b4de960	確定
 dialog-209-3	~67847e89ae19	取消
 dialog-210-title	~dcfa687894d7	俘虜　(消耗氣力40)
 dialog-210-0	~0d23ef61b738	執行武將(&B)...
@@ -733,7 +733,7 @@ dialog-210-3	~f9dd5fe95461	官爵(&K)...
 dialog-210-4	~262fff8f8f8f	金(&M)...
 dialog-210-5	~a6bbfe273d6e	軍糧(&R)...
 dialog-210-6	~6a38f14799d0	消(&C)
-dialog-210-7	~0f8e5b4de960	決定
+dialog-210-7	~0f8e5b4de960	確定
 dialog-210-8	~67847e89ae19	取消
 dialog-210-9	~16e3815ed0da	說明(&H)
 dialog-210-12	~88fbae0b5208	交涉群雄
@@ -747,7 +747,7 @@ dialog-211-4	~f9dd5fe95461	官爵(&K)...
 dialog-211-5	~262fff8f8f8f	金(&M)...
 dialog-211-6	~a6bbfe273d6e	軍糧(&R)...
 dialog-211-7	~6a38f14799d0	消(&C)
-dialog-211-8	~0f8e5b4de960	決定
+dialog-211-8	~0f8e5b4de960	確定
 dialog-211-9	~67847e89ae19	取消
 dialog-211-10	~16e3815ed0da	說明(&H)
 dialog-211-14	~72f1cf759c9b	條件
@@ -769,7 +769,7 @@ dialog-216-13	~f1c98f433a78	結束(&X)
 dialog-216-14	~16e3815ed0da	說明(&H)
 dialog-217-title	~8580b8dec99b	交易　(消耗氣力20)
 dialog-217-0	~0d23ef61b738	執行武將(&B)...
-dialog-217-2	~0f8e5b4de960	決定
+dialog-217-2	~0f8e5b4de960	確定
 dialog-217-3	~67847e89ae19	取消
 dialog-217-4	~16e3815ed0da	說明(&H)
 dialog-217-6	~9a32b6bda7b7	物價(單位：1金)
@@ -782,7 +782,7 @@ dialog-217-18	~7200e032ebd8	現在值
 dialog-217-19	~0ef0cd7dca1f	軍糧
 dialog-217-20	~b59df8c44a27	金
 dialog-218-title	~a78435fe8b6f	群雄－評定(消耗氣力30)
-dialog-218-0	~0f8e5b4de960	決定
+dialog-218-0	~0f8e5b4de960	確定
 dialog-218-1	~67847e89ae19	取消
 dialog-218-2	~766d28c5cd12	評定
 dialog-218-3	~b67d8cef90bc	參加武將數
@@ -793,11 +793,11 @@ dialog-219-title	~5a3df727923f	官爵　(消耗氣力50)
 dialog-219-0	~5a946e7dfdba	對象群雄(&G)...
 dialog-219-1	~f9dd5fe95461	官爵(&K)...
 dialog-219-2	~0bf82189e77f	討伐群雄(&T)...
-dialog-219-3	~0f8e5b4de960	決定
+dialog-219-3	~0f8e5b4de960	確定
 dialog-219-4	~67847e89ae19	取消
 dialog-219-5	~16e3815ed0da	說明(&H)
 dialog-220-title	~61816e5762e0	謁見　(消耗氣力50)
-dialog-220-0	~0f8e5b4de960	決定
+dialog-220-0	~0f8e5b4de960	確定
 dialog-220-1	~67847e89ae19	取消
 dialog-220-6	~c6ef376dbc40	人德
 dialog-220-7	~c6ef376dbc40	人德
@@ -805,7 +805,7 @@ dialog-220-8	~5faa97ac091b	官爵
 dialog-220-11	~16e3815ed0da	說明(&H)
 dialog-221-title	~62163b149844	遷移
 dialog-221-0	~d863f246657a	遷移目標(&T)...
-dialog-221-1	~0f8e5b4de960	決定
+dialog-221-1	~0f8e5b4de960	確定
 dialog-221-2	~67847e89ae19	取消
 dialog-221-3	~16e3815ed0da	說明(&H)
 dialog-221-4	~d98f83b72527	資訊
@@ -815,7 +815,7 @@ dialog-221-7	~74785537a079	狀況
 dialog-230-title	~62163b149844	遷移
 dialog-230-0	~d863f246657a	遷移目標(&T)...
 dialog-230-1	~fcf794081f5f	選擇武將(&B)...
-dialog-230-3	~0f8e5b4de960	決定
+dialog-230-3	~0f8e5b4de960	確定
 dialog-230-4	~67847e89ae19	取消
 dialog-230-5	~16e3815ed0da	說明(&H)
 dialog-230-6	~d98f83b72527	資訊
@@ -826,7 +826,7 @@ dialog-230-13	~213edd2539ed	→
 dialog-230-14	~213edd2539ed	→
 dialog-230-17	~7e8fb627e08e	移動武將
 dialog-232-title	~3ff79e8addc2	人事—寶物
-dialog-232-0	~0f8e5b4de960	決定
+dialog-232-0	~0f8e5b4de960	確定
 dialog-232-1	~67847e89ae19	取消
 dialog-232-2	~bff0b6997516	授與
 dialog-232-3	~adeaa6dba799	沒收
@@ -836,12 +836,12 @@ dialog-232-8	~40aad57089f0	說明
 dialog-245-title	~c8a278f70251	搜索　(消耗氣力30)
 dialog-245-0	~0d23ef61b738	執行武將(&B)...
 dialog-245-1	~40187f8423b9	長期搜索
-dialog-245-2	~0f8e5b4de960	決定
+dialog-245-2	~0f8e5b4de960	確定
 dialog-245-3	~67847e89ae19	取消
 dialog-245-4	~16e3815ed0da	說明(&H)
 dialog-245-7	~0fa963cec616	都市
 dialog-250-title	~dd9f0e89adbf	輸入數值
-dialog-250-0	~0f8e5b4de960	決定
+dialog-250-0	~0f8e5b4de960	確定
 dialog-250-1	~67847e89ae19	取消
 dialog-251-title	~d2859dc1ad0f	初始設定
 dialog-251-0	~38854a1d6fac	請選擇進行哪個。
@@ -941,7 +941,7 @@ dialog-262-59	~036eff55ff5c	寶物(&I)...
 dialog-262-60	~16e3815ed0da	說明(&H)
 dialog-264-title	~5a0a0a041f93	都市武將資訊
 dialog-266-title	~99f23e674a03	選擇地圖
-dialog-266-0	~0f8e5b4de960	決定
+dialog-266-0	~0f8e5b4de960	確定
 dialog-266-1	~67847e89ae19	取消
 dialog-266-5	~846b2c68221a	選
 dialog-266-6	~06f94b7c9ee9	清
@@ -1044,7 +1044,7 @@ dialog-281-16	~ecc8edea5c44	結束
 dialog-283-title	~34f6df74f7f9	武將　(消耗氣力25)
 dialog-283-0	~9555ffd72341	↑
 dialog-283-1	~fc486696adf1	↓
-dialog-283-2	~0f8e5b4de960	決定
+dialog-283-2	~0f8e5b4de960	確定
 dialog-283-3	~bb89c967a14d	更新(&A)
 dialog-283-4	~67847e89ae19	取消
 dialog-283-5	~16e3815ed0da	說明(&H)
@@ -1059,7 +1059,7 @@ dialog-289-0	~f9080d339fec	目標都市(&T)...
 dialog-289-1	~0b8c61c5ddca	武將(&B)...
 dialog-289-17	~e391f4ecac8c	武將(&S)...
 dialog-289-18	~6a38f14799d0	消(&C)
-dialog-289-20	~0f8e5b4de960	決定
+dialog-289-20	~0f8e5b4de960	確定
 dialog-289-21	~67847e89ae19	取消
 dialog-289-22	~16e3815ed0da	說明(&H)
 dialog-289-23	~506359e3f246	編組軍團
@@ -1107,7 +1107,7 @@ dialog-296-13	~1b1ed2267441	返還俘虜
 dialog-296-14	~72f1cf759c9b	條件
 dialog-297-title	~2ce1e16d693c	交換俘虜
 dialog-297-0	~5a7b4381613b	交換俘虜(&B)...
-dialog-297-1	~0f8e5b4de960	決定
+dialog-297-1	~0f8e5b4de960	確定
 dialog-297-2	~67847e89ae19	取消
 dialog-297-3	~16e3815ed0da	說明(&H)
 dialog-297-4	~88fbae0b5208	交涉群雄
@@ -1164,7 +1164,7 @@ dialog-300-16	~04fb6c7d60c4	播放背景音樂
 dialog-300-17	~8df46c2edc19	播放音效
 dialog-300-18	~f62bd60a00c4	觀看劇本動畫
 dialog-300-19	~fed41ceae63f	觀看使者動畫
-dialog-300-20	~0f8e5b4de960	決定
+dialog-300-20	~0f8e5b4de960	確定
 dialog-300-21	~67847e89ae19	取消
 dialog-300-22	~16e3815ed0da	說明(&H)
 dialog-301-title	~6920fdda25f3	虛構模式詳細設定
@@ -1187,14 +1187,14 @@ dialog-301-15	~d626d6e57302	敵對度
 dialog-301-16	~f38369bda8cd	史實
 dialog-301-17	~ee20f70cb3df	虛構
 dialog-301-18	~97d717916b30	模式
-dialog-301-19	~0f8e5b4de960	決定
+dialog-301-19	~0f8e5b4de960	確定
 dialog-301-20	~67847e89ae19	取消
 dialog-301-21	~16e3815ed0da	說明(&H)
 dialog-302-title	~03c00abbc2e4	選擇群雄
 dialog-302-18	~a6063d56c380	新群雄...
 dialog-302-19	~a6063d56c380	新群雄...
 dialog-302-20	~a6063d56c380	新群雄...
-dialog-302-21	~0f8e5b4de960	決定
+dialog-302-21	~0f8e5b4de960	確定
 dialog-302-22	~67847e89ae19	取消
 dialog-302-23	~16e3815ed0da	說明(&H)
 dialog-302-50	~5faa97ac091b	官爵
@@ -1207,7 +1207,7 @@ dialog-302-62	~6fb3f900cf81	武將
 dialog-302-64	~aa2f367898ba	主營
 dialog-302-66	~00ae44941d06	群雄資訊
 dialog-303-title	~3821b7ad07a0	短劇本結束條件
-dialog-303-0	~0f8e5b4de960	決定
+dialog-303-0	~0f8e5b4de960	確定
 dialog-303-1	~67847e89ae19	取消
 dialog-303-2	~16e3815ed0da	說明(&H)
 dialog-303-6	~f0e511315f68	【群雄】
@@ -1230,7 +1230,7 @@ dialog-306-title	~a796d38ce991	新選擇群雄
 dialog-306-0	~bd2afb849be8	群雄(&G)...
 dialog-306-2	~d19eecbcf735	主營(&T)...
 dialog-306-4	~22f2a9eacf26	部下武將(&B)...
-dialog-306-6	~0f8e5b4de960	決定
+dialog-306-6	~0f8e5b4de960	確定
 dialog-306-7	~67847e89ae19	中止
 dialog-306-8	~afebf3a79e32	取消(&C)
 dialog-307-title	~11ee56ce7c71	俘虜處理
@@ -1251,19 +1251,19 @@ dialog-307-21	~995ee5a73781	內經
 dialog-307-25	~28ff5ffe95bb	健康
 dialog-308-title	~c350f65e545e	增援　(消耗氣力　40)
 dialog-308-0	~5845efd7112f	正規軍(&G)...
-dialog-308-1	~0f8e5b4de960	決定
+dialog-308-1	~0f8e5b4de960	確定
 dialog-308-2	~67847e89ae19	取消
 dialog-308-3	~16e3815ed0da	說明(&H)
 dialog-308-5	~f10c950a3f7d	所在都市
 dialog-308-9	~fff15f6b6117	目標都市
 dialog-309-title	~ce9f87ff842f	會見　(消耗氣力5)
 dialog-309-0	~fcf794081f5f	選擇武將(&B)...
-dialog-309-1	~0f8e5b4de960	決定
+dialog-309-1	~0f8e5b4de960	確定
 dialog-309-2	~67847e89ae19	取消
 dialog-309-3	~16e3815ed0da	說明(&H)
 dialog-318-title	~19d07f44a1ad	選擇武將
 dialog-318-0	~483462f50510	請用滑鼠選擇臉譜。
-dialog-318-3	~0f8e5b4de960	決定
+dialog-318-3	~0f8e5b4de960	確定
 dialog-318-4	~67847e89ae19	取消
 dialog-319-title	~7924d4dfca08	選擇防禦方行動
 dialog-319-0	~5c2c03bf7b64	迎擊(&G)
@@ -1285,18 +1285,18 @@ dialog-321-0	~a7f76fcb9db3	觀看他國戰鬥
 dialog-321-1	~fed41ceae63f	觀看使者動畫
 dialog-321-2	~04fb6c7d60c4	播放背景音樂
 dialog-321-3	~8df46c2edc19	播放音效
-dialog-321-4	~0f8e5b4de960	決定
+dialog-321-4	~0f8e5b4de960	確定
 dialog-321-5	~67847e89ae19	取消
 dialog-321-6	~16e3815ed0da	說明(&H)
 dialog-321-8	~5f413d72c0b1	短
 dialog-321-9	~4d2263f11266	長
 dialog-321-10	~48fc256ef32b	訊息顯示時間
 dialog-322-title	~377ed86c8735	將軍位
-dialog-322-2	~0f8e5b4de960	決定
+dialog-322-2	~0f8e5b4de960	確定
 dialog-322-3	~67847e89ae19	取消
 dialog-322-4	~16e3815ed0da	說明(&H)
 dialog-323-title	~af9ebafc047b	登錄新武將
-dialog-323-0	~0f8e5b4de960	決定
+dialog-323-0	~0f8e5b4de960	確定
 dialog-323-1	~67847e89ae19	取消
 dialog-323-8	~16e3815ed0da	說明(&H)
 dialog-323-9	~090e1e31adcb	已登錄武將數
@@ -1309,7 +1309,7 @@ dialog-328-0	~b9391ae1e47b	都市(&T)...
 dialog-328-1	~7b9027f67453	選擇武將(&D)...
 dialog-328-3	~bf82fb3b73dc	選擇武將(&S)...
 dialog-328-5	~0ec7e41de129	選擇武將(&C)...
-dialog-328-7	~0f8e5b4de960	決定
+dialog-328-7	~0f8e5b4de960	確定
 dialog-328-8	~bb89c967a14d	更新(&A)
 dialog-328-9	~67847e89ae19	取消
 dialog-328-10	~c473a81a1001	說明(&H)...
@@ -1319,9 +1319,9 @@ dialog-328-19	~b2c2b9715a17	商業
 dialog-328-20	~fabce914aa11	／
 dialog-328-24	~b99d75a0de38	治安
 dialog-328-25	~fabce914aa11	／
-dialog-328-27	~06ae412986fa	商業擔任官
-dialog-328-28	~f811bcad2426	治安擔任官
-dialog-328-29	~b9bf46bce9f7	開發擔任官
+dialog-328-27	~06ae412986fa	商業負責人
+dialog-328-28	~f811bcad2426	治安負責人
+dialog-328-29	~b9bf46bce9f7	開發負責人
 dialog-329-title	~dda837e8a755	教學總結
 dialog-329-1	~3138d950aa97	取消
 dialog-329-2	~5af6083ed6fd	總結
@@ -1360,7 +1360,7 @@ dialog-378-5	~3dffe4c275b3	播放(&P)
 dialog-378-6	~ecc8edea5c44	結束
 dialog-381-title	~f1289e80e931	會見　(消耗氣力50)
 dialog-381-0	~fcf794081f5f	選擇武將(&B)...
-dialog-381-2	~0f8e5b4de960	決定
+dialog-381-2	~0f8e5b4de960	確定
 dialog-381-3	~67847e89ae19	取消
 dialog-381-4	~16e3815ed0da	說明(&H)
 dialog-382-title	~754cbb69474f	測試CPhasedMessageDIB類
@@ -1392,7 +1392,7 @@ dialog-409-33	~74785537a079	狀況
 dialog-409-35	~65a158e15e32	所屬
 dialog-409-37	~a0ed0172fab7	部隊長
 dialog-409-38	~165587692443	種類
-dialog-410-0	~0f8e5b4de960	決定
+dialog-410-0	~0f8e5b4de960	確定
 dialog-410-1	~67847e89ae19	取消
 dialog-410-3	~9dcac504d3d0	對武將姓名部隊的命令
 dialog-410-4	~c2ef8ca7f847	【方針】
@@ -1414,7 +1414,7 @@ dialog-410-26	~16e3815ed0da	說明(&H)
 dialog-411-title	~6086dbeeb3ac	邀請援軍
 dialog-411-0	~5a946e7dfdba	對象群雄(&G)...
 dialog-411-1	~0d23ef61b738	執行武將(&B)...
-dialog-411-2	~0f8e5b4de960	決定
+dialog-411-2	~0f8e5b4de960	確定
 dialog-411-3	~67847e89ae19	取消
 dialog-411-4	~16e3815ed0da	說明(&H)
 dialog-422-0	~f8191cbd5359	地勢
@@ -1456,7 +1456,7 @@ dialog-426-5	~e0f90f782ec9	【勝利條件】
 dialog-426-14	~6dc29800035b	【敗北條件】
 dialog-426-19	~f1c98f433a78	結束(&X)
 dialog-427-title	~747aa746eb36	輸入文字
-dialog-427-1	~0f8e5b4de960	決定
+dialog-427-1	~0f8e5b4de960	確定
 dialog-427-2	~67847e89ae19	取消
 dialog-431-title	~e4b99f1b2f2e	統一的歷程
 dialog-431-1	~c63e03a365d9	群雄年表(&N)...
@@ -1470,11 +1470,11 @@ dialog-435-2	~e2e6404b73b9	共同軍(&C)...
 dialog-435-3	~d18239f08dd9	迎擊軍(&D)...
 dialog-435-4	~db61f604d0c9	救援軍(&E)...
 dialog-435-5	~1f18f7fb3f7e	同盟軍(&F)...
-dialog-435-6	~0f8e5b4de960	決定
+dialog-435-6	~0f8e5b4de960	確定
 dialog-435-7	~67847e89ae19	取消
 dialog-435-14	~26e64bf4c66a	開啟(&O)...
 dialog-436-title	~8bb3c2d4eb7e	戰術模擬模式軍團編輯
-dialog-436-0	~0f8e5b4de960	決定
+dialog-436-0	~0f8e5b4de960	確定
 dialog-436-1	~67847e89ae19	取消
 dialog-436-2	~f9080d339fec	目標都市(&T)...
 dialog-436-3	~0b8c61c5ddca	武將(&B)...
@@ -1504,7 +1504,7 @@ dialog-437-0	~07076a268f1a	開始新遊戲(&N)
 dialog-437-1	~50d2776d119a	載入進度(&L)
 dialog-437-2	~69c1aa5efcc1	上一步(&B)
 dialog-438-title	~49af7cb51129	戰術模擬模式
-dialog-438-1	~0f8e5b4de960	決定
+dialog-438-1	~0f8e5b4de960	確定
 dialog-438-2	~67847e89ae19	取消
 dialog-438-3	~16e3815ed0da	說明(&H)
 dialog-439-title	~49af7cb51129	戰術模擬模式
@@ -1528,7 +1528,7 @@ dialog-445-5	~62296c660c3d	電腦
 dialog-445-6	~438cb53348ce	武將2
 dialog-445-9	~80a2624f1018	玩家
 dialog-445-10	~62296c660c3d	電腦
-dialog-445-11	~0f8e5b4de960	決定
+dialog-445-11	~0f8e5b4de960	確定
 dialog-445-12	~67847e89ae19	取消
 dialog-445-13	~16e3815ed0da	說明(&H)
 dialog-447-title	~f0b17935b897	單挑模式團體戰
@@ -1545,7 +1545,7 @@ dialog-448-6	~62296c660c3d	電腦
 dialog-448-12	~7b6113bfe431	組2
 dialog-448-13	~80a2624f1018	玩家
 dialog-448-14	~62296c660c3d	電腦
-dialog-448-20	~0f8e5b4de960	決定
+dialog-448-20	~0f8e5b4de960	確定
 dialog-448-21	~67847e89ae19	取消
 dialog-448-22	~16e3815ed0da	說明(&H)
 dialog-448-23	~5bd36f213335	先鋒
@@ -1565,7 +1565,7 @@ dialog-452-title	~5f21fb4bad86	擂臺賽選擇武將
 dialog-452-1	~e4c187d5ec4f	武將1
 dialog-452-4	~80a2624f1018	玩家
 dialog-452-5	~62296c660c3d	電腦
-dialog-452-6	~0f8e5b4de960	決定
+dialog-452-6	~0f8e5b4de960	確定
 dialog-452-7	~67847e89ae19	取消
 dialog-452-8	~16e3815ed0da	說明(&H)
 dialog-453-title	~af861c034626	擂臺賽結果
@@ -1578,7 +1578,7 @@ dialog-456-13	~4f96964c48e0	略
 dialog-456-14	~4f96964c48e0	略
 dialog-456-15	~4f96964c48e0	略
 dialog-456-16	~4f96964c48e0	略
-dialog-456-17	~0f8e5b4de960	決定
+dialog-456-17	~0f8e5b4de960	確定
 dialog-456-18	~cdd1d6828aff	自動(&A)
 dialog-456-19	~67847e89ae19	取消
 dialog-456-20	~16e3815ed0da	說明(&H)
@@ -1598,7 +1598,7 @@ dialog-457-11	~4f96964c48e0	略
 dialog-457-12	~4f96964c48e0	略
 dialog-457-13	~4f96964c48e0	略
 dialog-457-14	~4f96964c48e0	略
-dialog-457-15	~0f8e5b4de960	決定
+dialog-457-15	~0f8e5b4de960	確定
 dialog-457-16	~cdd1d6828aff	自動(&A)
 dialog-457-17	~67847e89ae19	取消
 dialog-457-18	~16e3815ed0da	說明(&H)
@@ -1627,7 +1627,7 @@ dialog-458-11	~4f96964c48e0	略
 dialog-458-12	~4f96964c48e0	略
 dialog-458-13	~4f96964c48e0	略
 dialog-458-14	~4f96964c48e0	略
-dialog-458-15	~0f8e5b4de960	決定
+dialog-458-15	~0f8e5b4de960	確定
 dialog-458-16	~cdd1d6828aff	自動(&A)
 dialog-458-17	~67847e89ae19	取消
 dialog-458-18	~16e3815ed0da	說明(&H)
@@ -1645,7 +1645,7 @@ dialog-460-8	~344abd0b18b8	次鋒
 dialog-460-9	~c8423ca7bca4	中堅
 dialog-460-10	~0d3d745077bf	副將
 dialog-460-11	~23151a287af8	大將
-dialog-460-17	~0f8e5b4de960	決定
+dialog-460-17	~0f8e5b4de960	確定
 dialog-460-18	~67847e89ae19	取消
 dialog-460-19	~16e3815ed0da	說明(&H)
 dialog-461-title	~d65bb2cc6059	武將編輯
@@ -1689,7 +1689,7 @@ dialog-461-61	~a9bcbe9a925b	一擊
 dialog-461-62	~dbc5ceff8352	側面
 dialog-461-63	~9f8dc5f7059f	先弓
 dialog-461-64	~4d770c9378ba	詐敗
-dialog-461-65	~0f8e5b4de960	決定
+dialog-461-65	~0f8e5b4de960	確定
 dialog-461-66	~67847e89ae19	取消
 dialog-461-67	~16e3815ed0da	說明(&H)
 dialog-462-title	~7ad4c9262275	都市編輯
@@ -1714,12 +1714,12 @@ dialog-462-32	~bbcfcc462038	水兵
 dialog-462-33	~e727c9b88a2b	蠻兵
 dialog-462-34	~6141c8acecaf	鐵騎
 dialog-462-35	~03006ba45529	山越
-dialog-462-36	~0f8e5b4de960	決定
+dialog-462-36	~0f8e5b4de960	確定
 dialog-462-37	~67847e89ae19	取消
 dialog-462-38	~16e3815ed0da	說明(&H)
 dialog-462-39	~5c1b1e379788	步兵
 dialog-463-title	~30f339eba328	群雄編輯
-dialog-463-0	~0f8e5b4de960	決定
+dialog-463-0	~0f8e5b4de960	確定
 dialog-463-1	~67847e89ae19	取消
 dialog-463-4	~5faa97ac091b	官爵
 dialog-463-5	~16e3815ed0da	說明(&H)
@@ -1750,13 +1750,13 @@ dialog-464-25	~3e6e1e7c9219	武力
 dialog-464-27	~830c3fa1db6d	智力
 dialog-464-29	~745c0fb47b71	政治
 dialog-464-31	~abe522841f24	魅力
-dialog-464-33	~0f8e5b4de960	決定
+dialog-464-33	~0f8e5b4de960	確定
 dialog-464-34	~67847e89ae19	取消
 dialog-464-35	~16e3815ed0da	說明(&H)
 dialog-464-37	~b85282d97997	名稱最多輸入六個全形文字
 dialog-465-title	~4fc46c1c4e7d	登錄新寶物
 dialog-465-3	~407c7d994199	已登錄的寶物數
-dialog-465-7	~0f8e5b4de960	決定
+dialog-465-7	~0f8e5b4de960	確定
 dialog-465-8	~67847e89ae19	取消
 dialog-465-9	~16e3815ed0da	說明(&H)
 dialog-467-title	~4ff5ed8d0d5d	歷史事件選擇
@@ -1777,7 +1777,7 @@ dialog-30721-title	~7c26abe56cce	開啟新檔
 dialog-30721-0	~449580e76ed1	開啟新檔(&N) 
 dialog-30721-3	~3138d950aa97	取消
 dialog-30721-4	~16e3815ed0da	說明(&H)
-string-1	~0f8e5b4de960	決定
+string-1	~0f8e5b4de960	確定
 string-2	~67847e89ae19	取消
 string-6	~29035183bd9f	結束\n結束
 string-123	~65015fe20686	三國志Ⅵ威力加強版\n\n\n\n\n\n

@@ -9,7 +9,7 @@ import os, re
 DATA = os.path.join(os.path.dirname(__file__), 'data')
 FULL_DIGIT = re.compile('[０-９]')
 KANA = re.compile('[぀-ヿｦ-ﾟ]')
-NOT_CHECKED = {'夢', '情報'}
+NOT_CHECKED = {'夢', '情報', '決定'}
 SUPERSEDED = ['陷坑', '先制弓箭', '假撤退', '本據', '虛報']  # not 狀態 (狀態列) or 誘敵 (以誘敵追擊)
 
 
