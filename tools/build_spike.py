@@ -3,7 +3,7 @@ rebuild each part's offset table, and emit message.s6 plus the code table the DL
 Usage: python3 -I tools/build_spike.py <steam message.s6> <out_dir>"""
 import os, sys
 sys.path.insert(0, os.path.dirname(__file__))
-import codetable, ls11
+import codetable, ls11, tc_rules
 
 EDITS = {  # part 36 is the history-event chain: r000-r025 common opening, then one intro per ruler.
     (36, 0): ['張角因黨錮之禍（宦官排擠清流士人的運動）', '求官無門，日子過得十分貧苦。'],
@@ -56,6 +56,9 @@ def join(recs):
 
 
 def main(src, out):
+    bad = [f'{k}: {p}' for k, lines in EDITS.items() for line in lines for p in tc_rules.problems(line)]
+    if bad:
+        sys.exit('\n'.join(bad))
     os.makedirs(out, exist_ok=True)
     data = open(src, 'rb').read()
     parts = list(ls11.unpack(data))
