@@ -82,15 +82,25 @@ int codec_encode(const u16 *w, int n, unsigned char *out, int cap, unsigned *mis
     return k;
 }
 
-/* Next free run-time code, or 0 once EB, EC and EF are used up. */
+static unsigned char g_leads[16] = {0xeb, 0xec, 0xef};
+static unsigned g_nleads = 3, g_lead, g_trail = 0x40;
+
+void codec_runtime_leads(const unsigned char *leads, int n) {
+    if (n < 0) n = 0;
+    if (n > (int)sizeof g_leads) n = (int)sizeof g_leads;
+    for (int i = 0; i < n; i++) g_leads[i] = leads[i];
+    g_nleads = (unsigned)n;
+    g_lead = 0;
+    g_trail = 0x40;
+}
+
+/* Next free run-time code, or 0 once the run-time leads are used up. */
 static unsigned next_runtime_code(void) {
-    static const unsigned char leads[] = {0xeb, 0xec, 0xef};
-    static unsigned lead, trail = 0x40;
-    while (lead < sizeof leads) {
-        unsigned t = trail++;
-        if (t > 0xfc) { lead++; trail = 0x40; continue; }
+    while (g_lead < g_nleads) {
+        unsigned t = g_trail++;
+        if (t > 0xfc) { g_lead++; g_trail = 0x40; continue; }
         if (t == 0x5c || (t > 0x7e && t < 0xa1)) continue;
-        return (unsigned)leads[lead] << 8 | t;
+        return (unsigned)g_leads[g_lead] << 8 | t;
     }
     return 0;
 }
