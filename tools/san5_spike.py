@@ -36,7 +36,7 @@ MESSAGES = [
     ('p13-r008-m00', ' ' * 9 + '登錄武將資料' + ' ' * 9, True),
     # scenario list: 184年 １月 黄巾の乱 / 189年 12月 洛陽炎上
     ('p13-r020-m00', '184年 １月 黃巾之亂   ', True),
-    ('p13-r021-m00', '189年 12月 洛陽大火   ', True),
+    ('p13-r021-m00', '189年 12月 火燒洛陽   ', True),
     # それでは／ゲームスタートです: every pinned code, then plain kanji, ASCII and digits
     ('p13-r034-m00', '啟說錄黃擊戶溫嗎歲檔\n遊戲開始！ABC xyz 0123', False),
     # {01:c8}様、今月の命令を終了しますか？ (ending the month's commands): a name slot
