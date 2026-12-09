@@ -23,6 +23,12 @@ How a label is redrawn:
   of dense glyphs (擊 擒 謠 參) stay open. The 24 px strike, whose strokes are already 2 px,
   narrowed to 17-18 px gives the larger single glyphs without emboldening. The ink is centred on the old
   lettering, or on its first glyph where the style says so;
+- a style's glyph source can be switched (GLYPHS; SANGOTW_GLYPHS below). The 'songti' option draws the
+  labels in Songti TC instead of the strikes: each glyph rendered 8x larger, grown by a fraction of a
+  pixel, box-averaged down (at the sub-pixel phase whose coverage is most nearly black and white), ink
+  from a coverage level, and a pixel left clear where it is a light valley between two inked
+  neighbours, so dense glyphs keep their gaps. Sizes and weights per style are measured against the
+  originals (stems and bars as in GLYPHS);
 - a style with 'add' adds lettering where there was none (the wins board's heading), its colours
   taken from the board's own lettering;
 - rows on the same entry build on each other; a row's area column limits it to one label of a large
@@ -35,9 +41,13 @@ Everything is integer and ordered, so the output is the same on every run.
 writes the changed .S6 files and previews. With the old official Traditional Chinese release's .S6
 files, it also checks that no redrawn entry is byte for byte the old release's: those glyphs are a
 reference for weight and placement only. Without that directory the check is skipped.
-Run with the repo's .venv (Pillow). Fonts: see FONT_DIRS; SANGOTW_FONTS names one more directory."""
+Run with the repo's .venv (Pillow). Fonts: see FONT_DIRS; SANGOTW_FONTS names one more directory.
+
+SANGOTW_GLYPHS picks other glyph sources, for a preview build: 'songti' for every style that offers it,
+or style=name pairs, which win over a bare name: SANGOTW_GLYPHS=songti,city=libian (choices: GLYPHS, and
+NUMERALS for round; city also offers the clerical fonts baoli and libian). Unset, the shipped defaults are built."""
 import csv, glob, os, struct, sys
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 DATA = os.path.join(os.path.dirname(__file__), 'data', 'sprite_tc.tsv')
 PALETTE = 'mainspr.S6'
@@ -51,6 +61,9 @@ LISUNG = ('AppleLiSung-Light.ttf', 'Apple LiSung', 'Light')  # bitmap strike at 
 BIAUKAI = ('BiauKai.ttc', 'BiauKaiTC', 'Regular')  # 標楷體
 SONGTI = ('Songti.ttc', 'Songti TC', 'Regular')  # 宋體-繁
 NOTO_SERIF = ('NotoSerifTC-Regular.otf', 'Noto Serif TC', 'Regular')
+SONGTI_BOLD = ('Songti.ttc', 'Songti TC', 'Bold')
+BAOLI = ('Baoli.ttc', 'Baoli TC', 'Regular')  # 報隸-繁, clerical script
+LIBIAN = ('Libian.ttc', 'Libian TC', 'Regular')  # 隸變-繁, clerical script
 
 # The duel round numerals 壹 貳 參 stand next to the untouched originals 肆 伍, a bold Ming face about 20x19 px
 # with 2 px stems and 1 px bars. Each candidate below draws them in one font: px: size, at which the font's
@@ -63,13 +76,34 @@ NUMERALS = {
     'songti': dict(font=SONGTI, px=21, aa=96),
 }
 
+# Other glyph sources per style, chosen by SANGOTW_GLYPHS (none is the default). 'songti': Songti TC through
+# hinted(): px: em size; pitch: glyph origins this far apart; grow: the outline grown by grow/8 px; aa:
+# coverage (0-255) from which a pixel is ink; valley: a pixel under this coverage stays clear where both
+# neighbours across it (left and right, or above and below) are ink-level and darker. Fitted to each
+# style's original Japanese labels (stem: mean width of horizontal ink runs up to 4 px, bar: of vertical
+# runs; original | this):
+GLYPHS = {
+    # the map's city names are clerical-looking 1-px dots, ~14x12.5 a glyph (h: em height, squashed). Besides
+    # Songti, two clerical (隸書) fonts. City sizes are fitted to the 45 untouched names (譙 襄陽 ...) as each font
+    # draws them: overlap with the originals Songti 0.35, Baoli 0.39, Libian 0.44
+    'city': {'songti': dict(font=SONGTI, px=16, h=14, pitch=16, grow=0, aa=96, valley=192),    # 1.37 1.28 | 1.38 1.38
+             'baoli': dict(font=BAOLI, px=16, h=21, pitch=16, grow=0, aa=192, valley=192),     # 1.37 1.28 | 1.51 1.41
+             'libian': dict(font=LIBIAN, px=18, h=18, pitch=16, grow=1, aa=160, valley=192)},  # 1.37 1.28 | 1.43 1.31
+    'command': {'songti': dict(font=SONGTI, px=14, pitch=14, grow=2, aa=128, valley=192)},     # 1.56 1.46 | 1.73 1.62
+    'battle': {'songti': dict(font=SONGTI, px=15, pitch=15, grow=2, aa=128, valley=192)},      # 1.82 1.63 | 1.84 1.52
+    'key': {'songti': dict(font=SONGTI_BOLD, px=19, pitch=0, grow=1, aa=128, valley=192)},     # 2.27 1.58 | 1.88 1.63
+    'banner': {'songti': dict(font=SONGTI, px=27, pitch=27, grow=1, aa=128, valley=192)},      # 1.91 1.53 | 1.96 1.48
+    'duel': {'songti': dict(font=SONGTI, px=16, pitch=16, grow=2, aa=128, valley=192)},        # 1.92 1.65 | 1.89 1.66
+}
+
 MIN_PIECE = 5
 N8 = ((-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1))
 # px: strike size; bold: 1 widens strokes by 1px to the right; track: extra advance; font: other than GOTHIC;
 # cell (instead of bold and track): the bold small-label build, (w, h, embolden, advance): each glyph's ink
 # narrowed to at most w x h (None: as struck), emboldened along embolden ('x', 'xy' or ''), glyphs advance
 # pixels apart from ink start to ink start;
-# font, px, aa: an outline font antialiased at px, ink from coverage aa; glyphs: such a font from NUMERALS;
+# font, px, aa: an outline font antialiased at px, ink from coverage aa; glyphs: such a font from fonts
+# (NUMERALS, GLYPHS);
 # centre_on: the ink box centred on that of these entries (their mean); at: the ink centred here (twice the
 # centre); add: nothing is erased, the found lettering only lends its colours;
 # pred: which pixels of the original are lettering face; area: x0 y0 x1 y1 where it is looked for;
@@ -103,7 +137,7 @@ STYLE = {
     # duel round numerals between two wings: gold face (each entry its own colours: 壱 弐 orange, 参
     # yellow), dark outline; one glyph in the font NUMERALS[glyphs], its ink box centred on the
     # centre of 肆 and 伍 (centre_on; a half-pixel tie goes to the middle of the gap between the wings)
-    'round': dict(glyphs='songti', centre_on=(11, 12), pred='opaque-light', bg='clear', keep='common', face='rows',
+    'round': dict(glyphs='songti', fonts=NUMERALS, centre_on=(11, 12), pred='opaque-light', bg='clear', keep='common', face='rows',
                   parts=(('ring', N8, 'dark'),)),
     # 勝ち抜き戦 wins board: red Ming face lit from the left, shadow right and below, on stone. The count
     # word follows the number in the box, so it stands where the original's first glyph (人) stands
@@ -203,6 +237,40 @@ def outline(text, st):
     return {(x, y) for y in range(im.height) for x in range(im.width) if a[x, y] >= st['aa']}
 
 
+SS = 8  # hinted(): supersampling
+
+
+def hinted(text, st):
+    """Set of (x, y) ink pixels of text in an outline font at a small size (see GLYPHS)."""
+    px, ss = st['px'], SS
+    f = font(st['font'], px * ss)
+    out = set()
+    for k, c in enumerate(text):
+        n = 2 * px
+        big = Image.new('L', ((n + 1) * ss, (n + 1) * ss), 0)
+        ImageDraw.Draw(big).text((ss, ss), c, font=f, fill=255)
+        assert big.getbbox(), f'{c}: not in the font'
+        if st['grow']:
+            big = big.filter(ImageFilter.MaxFilter(2 * st['grow'] + 1))
+        best = None
+        for oy in range(ss):  # the phase with the least grey: strokes land on whole pixels
+            for ox in range(ss):
+                sm = big.resize((n, n * st.get('h', px) // px), Image.BOX, box=(ox, oy, ox + n * ss, oy + n * ss))
+                grey = sum(min(v, 255 - v) for v in sm.tobytes())
+                if best is None or grey < best[0]:
+                    best = (grey, sm)
+        a = best[1].load()
+        g = lambda x, y: a[x, y] if 0 <= x < n and 0 <= y < best[1].height else 0
+        for y in range(best[1].height):
+            for x in range(n):
+                v = g(x, y)
+                valley = v < st['valley'] and any(
+                    min(g(x - dx, y - dy), g(x + dx, y + dy)) >= max(st['aa'], v + 1) for dx, dy in ((1, 0), (0, 1)))
+                if v >= st['aa'] and not valley:
+                    out.add((k * st['pitch'] + x, y))
+    return out
+
+
 def strike(text, st, advance):
     """Set of (x, y) ink pixels of text, from the font's bitmap strike (no antialiasing)."""
     px = st['px']
@@ -259,7 +327,9 @@ def embolden(pts, axes):
 def text_mask(text, st):
     """Set of (x, y) ink pixels of text in the style's weight."""
     if 'glyphs' in st:
-        st = {**st, **NUMERALS[st['glyphs']]}
+        st = {**st, **st['fonts'][st['glyphs']]}
+    if 'pitch' in st:
+        return hinted(text, st)
     if 'aa' in st:
         return outline(text, st)
     if 'cell' not in st:
@@ -561,8 +631,26 @@ def common(data, entries, pal, i, others, clear):
             if ref[x, y] != clear and all(s[x, y] == ref[x, y] for s in sib)}
 
 
+def glyph_choice():
+    """SANGOTW_GLYPHS as {style: name}; a bare name applies to every style that offers it."""
+    spec, out = os.environ.get('SANGOTW_GLYPHS', ''), {}
+    for item in filter(None, spec.split(',')):
+        if '=' in item:
+            style, name = item.split('=', 1)
+            assert name in STYLE[style].get('fonts', GLYPHS.get(style, {})), f'SANGOTW_GLYPHS: {style} has no {name}'
+            out[style] = name
+        else:
+            for style, st in STYLE.items():
+                if item in st.get('fonts', GLYPHS.get(style, {})):
+                    out.setdefault(style, item)
+    return out
+
+
 def style_of(r):
     st = STYLE[r['style']]
+    pick = glyph_choice().get(r['style'])
+    if pick:
+        st = {**st, 'fonts': st.get('fonts', GLYPHS.get(r['style'])), 'glyphs': pick}
     if r['area']:
         st = {**st, 'area': tuple(int(v) for v in r['area'].split())}
     return st
