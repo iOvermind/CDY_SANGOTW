@@ -234,7 +234,7 @@ def dialog_layout(b):
     style = struct.unpack_from('<I', b, 12 if ex else 0)[0]
     r.skip(16 if ex else 8)
     count = r.u16()
-    at, rect = r.p, struct.unpack_from('<hhhh', b, r.p)
+    dialog_at, rect = r.p, struct.unpack_from('<hhhh', b, r.p)
     r.skip(8)
     r.sz_or_ord()
     r.sz_or_ord()
@@ -267,7 +267,7 @@ def dialog_layout(b):
             text = r.sz()
         r.skip(r.u16())
         controls.append(Control(i, cid, cls, cstyle, struct.unpack_from('<hhhh', b, at), text, at))
-    return Layout(style, rect, points, face, controls, at)
+    return Layout(style, rect, points, face, controls, dialog_at)
 
 
 def place(b, rects):

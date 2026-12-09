@@ -5,7 +5,7 @@ the exe or the official layout already has are allowed), and the
 exe imports every function the DLL hooks (names read from g_hooks in san6cht.c).
 Usage: python3 -I tools/check_rsrc.py <san6_dump.bin> <winmm.dll> <san6cht.c>
        python3 -I tools/check_rsrc.py <launcher.exe> <proxy dll> <source> <tsv>"""
-import os, re, sys
+import os, re, struct, sys
 sys.path.insert(0, os.path.dirname(__file__))
 import rsrc
 from build_rsrc import OFFICIAL_LAYOUT, TSV, load_geometry, load_tsv, placed
@@ -39,6 +39,13 @@ def main(image, dll, source, tsv=TSV):
             fitter = Fitter(rsrc.dialog_layout(expect))
             exe_layout = rsrc.dialog_layout(rsrc.build(tokens, {}))
             fitter.orig = [c.rect for c in official(name, exe_layout, base).controls]
+            built = rsrc.build(mine, {})
+            ex = built[:4] == b'\1\0\xff\xff'  # read the header rect at its fixed offset, not via dialog_layout
+            header = struct.unpack_from('<hhhh', built, 18 if ex else 10)
+            for i, (_, rect) in geometry[name].items():
+                got_rect = header if i is None else rsrc.dialog_layout(built).controls[i].rect
+                if tuple(got_rect) != tuple(rect):
+                    errors.append(f'dialog {name} {"size" if i is None else f"control {i}"}: {got_rect}, tsv {rect}')
             for i in geometry[name].keys() - {None}:
                 moved += 1
                 if not fitter.free(i, fitter.rect[i]):
