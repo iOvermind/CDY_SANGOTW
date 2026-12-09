@@ -20,7 +20,7 @@ DATA = os.path.join(os.path.dirname(__file__), 'data')
 # main program, its string data (file offsets; docs/notes/san1-survey.md, san2-survey.md), disk geometry
 # (None: the boot sector's), whether real strings use half-width katakana, and the free Shift-JIS rows
 GAMES = {
-    'san1': dict(main='SANMAIN.EXE', region=(0x57D0, 0xDC60), geometry=None, hankaku=False,
+    'san1': dict(main='SANMAIN.EXE', region=(0x57D0, 0xDC60), geometry=None, hankaku=True,
                  free=[(0x86, range(0x9F, 0xFD)), (0x87, range(0x9F, 0xFD)), (0x88, range(0x40, 0x9F)),
                        (0xEA, range(0x9F, 0xFD)), (0xEB, range(0x40, 0x9F)), (0xEC, range(0x9F, 0xFD)),
                        (0xEF, [*range(0x40, 0x7F), *range(0x80, 0xFD)])]),
@@ -86,19 +86,33 @@ def controls(s):
 
 
 def strings(game, body):
-    """[(offset, text)] of the NUL-terminated Shift-JIS strings in the region that hold full-width text."""
+    """[(offset, text)] of the NUL-terminated Shift-JIS strings in the region that hold full-width text. A
+    segment that a table's bytes run into is taken from its first ESC after which it reads as text."""
     g = GAMES[game]
     lo, hi = g['region']
+    bad = lambda c: ('\ue000' <= c <= '\uf8ff' or (c < ' ' and c not in '\n\x1b\x01\x07') or
+                     (not g['hankaku'] and '\uff61' <= c <= '\uff9f' and c != '\uff65'))
+
+    def text(b):
+        try:
+            t = b.decode('cp932')
+        except UnicodeDecodeError:
+            return None
+        ok = any('\u3000' <= c <= '\u9fff' or '\uff01' <= c <= '\uff5e' for c in t) and not any(map(bad, t))
+        return t if ok else None
+
     out = []
     for m in re.finditer(rb'[^\x00]+', body[lo:hi]):
-        try:
-            t = m.group().decode('cp932')
-        except UnicodeDecodeError:
-            continue
-        bad = lambda c: ('\ue000' <= c <= '\uf8ff' or (c < ' ' and c not in '\n\x1b\x01\x07') or
-                         (not g['hankaku'] and '\uff61' <= c <= '\uff9f'))
-        if any('\u3000' <= c <= '\u9fff' or '\uff01' <= c <= '\uff5e' for c in t) and not any(map(bad, t)):
-            out.append((lo + m.start(), t))
+        seg = m.group()
+        for k in [0] + [i for i, x in enumerate(seg) if x == 0x1B and i]:
+            t = text(seg[k:])
+            head = t.split('\x1b')[0] if t else ''
+            if k == 0 and '\x1b' in (t or '') and any('\uff61' <= c <= '\uff9f' for c in head) and \
+                    not any('\u3000' <= c <= '\u9fff' for c in head):
+                continue  # half-width kana and ASCII before the first ESC: a table's bytes
+            if t is not None:
+                out.append((lo + m.start() + k, t))
+                break
     return out
 
 
@@ -154,12 +168,17 @@ def disk(game, path):
 
 
 def extract(game, path, tsv):
+    """Write the strings to tsv, keeping the translations of rows already there (same offset and Japanese)."""
     rows = strings(game, disk(game, path).read(GAMES[game]['main']))
+    done = {}
+    if os.path.exists(tsv):
+        with open(tsv, encoding='utf-8') as f:
+            done = {(r['offset'], r['jp']): r['tc'] for r in csv.DictReader(f, delimiter='\t', quoting=csv.QUOTE_NONE)}
     with open(tsv, 'w', encoding='utf-8', newline='') as f:
         f.write('offset\tjp\ttc\n')
         for at, t in rows:
-            f.write(f'{at:#06x}\t{escape(t)}\t\n')
-    print(f'{len(rows)} strings -> {tsv}')
+            f.write(f'{at:#06x}\t{escape(t)}\t{done.get((f"{at:#06x}", escape(t)), "")}\n')
+    print(f'{len(rows)} strings ({sum(1 for v in done.values() if v)} translated kept) -> {tsv}')
 
 
 def apply(game, path, tsv, out):

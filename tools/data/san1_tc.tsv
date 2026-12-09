@@ -10,6 +10,7 @@ offset	jp	tc
 0x5917	~7699aa3b2266	在野武將%9d
 0x5923	~7618bf05e90e	\eC3\1\e=(U*委任*
 0x5932	~acf7061bd669	\eRJ\e=-J\eC6\1軍資金%10d\n軍糧%12d\n負債%12d\n利率%12d\n每金1換米   %4d
+0x59c4	~80fcef08d704	%s 公､俘虜 %s \n要如何處置？\n1:斬首 2:釋放\n
 0x59f7	~4cefeeb22922	3:錄用
 0x5a03	~d77c3fe11ca7	 被釋放了。
 0x5a30	~7883313fd3ae	\e=7I\eT已取消
@@ -21,12 +22,15 @@ offset	jp	tc
 0x8dcf	~7541e25972a8	\eC7\1\e=70亂數初始化中。請稍候再按 RETURN 鍵。
 0x8e16	~c7ff1c60e18e	\e=70請輸入 RANDOM SEED\eT
 0x8e3b	~3f73375e4e40	\e=48要選哪個劇本
+0x8eec	~a05ff516df01	\eC4\1･體力\n\eC5\1･智力\n\eC4\1･武力\n\eC5\1･魅力\n\eC4\1･運勢\eC7\1
+0x8f45	~c31be706a8cd	\eC7\1\e*\eC5\1\eR%\e=-%･年齡\n
 0x8f6c	~9df1f399528f	\e=4,幾人遊玩
 0x8f85	~898a69fc14aa	\e=5,\eT玩家 %d. 
 0x8f9e	~b1d277228476	要選哪位英雄
 0x8fe2	~a9141dd3c7d8	\e=4,決定 %s 的各項數值。請按空白鍵停止。
 0x901b	~0051efb243f2	(基本值%3d)
 0x905a	~7b008429084a	\eC7\1\e=5,\eT這樣可以嗎
+0x9097	~bb55888854d6	\eC5\1\eR%\e=-%･年齡\n
 0x90a9	~006da0d22997	\e=4*\eT請決定電腦的強度。  1:弱 --- 10:強 
 0x90e3	~5aa00da019b8	\e=5*\eT請決定電腦的性格。  1:好戰    2:理智
 0x911e	~48fcfb4e510f	\e=6*\eT電腦之間的戰鬥要顯示戰場嗎 1:顯示  2:不顯示
@@ -42,6 +46,7 @@ offset	jp	tc
 0x92b0	~bb527306e552	\e=8_。
 0x92d4	~205505a4f299	\e=8P一族
 0x92e1	~73483ac0c435	\e=8_了。
+0x934e	~6af4bdacbff1	\e=5P大人被敵軍俘虜\e=6M不幸身亡了･････
 0x9380	~5db8a0728510	\e=7M請選擇繼承人
 0x9399	~ba1aacfcd20e	\e=4J遵命。
 0x93b0	~815119285687	\e=6Q大人，\e=7J我等必同心輔佐，守護國家。
@@ -51,13 +56,18 @@ offset	jp	tc
 0x946f	~dc54bdb04ebc	\e=7I請您務必選定繼承人
 0x948e	~ba1aacfcd20e	\e=4J遵命。
 0x94a5	~753ece78ee4a	\e=6Q大人，\e=7J我等必同心輔佐，守護國家。
+0x94d8	~559abdd3e77e	\e=8J啊，%s公，%s公･･･
 0x9517	~6f85d1ea6e0f	\e=4I\eT\eC3\1%s大人
 0x9529	~7bc1ddfa86d0	\eT
 0x952e	~ff06e1c2e5ed	\e=6e了！
 0x9568	~2a3a4384b973	 公，
 0x956e	~192812d697ad	已長大成人，\e=7U成為您的部下了。
+0x95d0	~583ccb37fb30	
 0x960a	~c2044bb4ca45	
 0x9619	~f3209bf94c83	
+0x9681	~eb003b39547b	\e=2I\eC3\1再強的人也敵不過病魔･････\eT
+0x9804	~655a8cdaff66	\e=#V\eC2\1啊，是蝗蟲････
+0x9820	~9d7d9aa1a34b	\e=#V\eC2\1蝗災\e=$Y正在擴大･･･
 0x9852	~7495f797efc1	\e=#V\eC5\1河水氾濫了。\eT\e=$V\eT
 0x9886	~37bb3204e197	\e=#V\eC6\1請多加小心，\eT\e=$Y瘟疫正在流行。\eT\e=2I\eT
 0x98d4	~9ee11e915d09	\e=#V\eC3\1地震了。\eT\e=$Y切勿驚慌。\eT\e=2I\eT
@@ -65,6 +75,8 @@ offset	jp	tc
 0x993e	~01c45aef8092	\e=#V\eC4\1這都是因為\eT\e=$Y施政暴虐！！\eT\e=2I\eT
 0x9980	~c2e553f3250a	\e=3I%s 大人，因為欠發俸祿，
 0x999e	~a7689d4dc46d	離去成為在野武將。
+0x99f4	~ae025c7f6b1a	 說：\e=5Q\eRI
+0x9a04	~04f75b894d36	\eC7\1%s公，%s運送中的\e=5I金:%d與軍糧:%d已被我軍奪得。
 0x9a3e	~d27ae7b60bab	\eC2\1%s 大人\n%d 國的 %s 離開了您，\n 投靠了 %s！\eC7\1
 0x9a89	~5e3ef163d146	\eC6\1原為 %s 部下的\n %d 國的 %s\n 投靠了 %s。\eC7\1
 0x9ac5	~51799b849fbc	\eC2\1%s 被敵軍俘虜了！！
@@ -123,6 +135,7 @@ offset	jp	tc
 0xa122	~389242aabb07	\eRQ\e=0Q\eC6\1     0.\eC7\1顯示國情\n\eC6\1RETURN.\eC7\1顯示命令表
 0xa176	~6ff3edd65aaa	\eC2\1 再一次\eC7\1
 0xa188	~334d06eaee37	 請下令
+0xa1ba	~f37ccfec996e	\eC6\1> 移動武將 <\n\eC7\1
 0xa1d6	~444343965661	沒有可移動的國家
 0xa1f1	~d4bafe8b54d6	要移動到哪裡
 0xa204	~e1f9df37e243	 前往\n
@@ -225,6 +238,7 @@ offset	jp	tc
 0xae60	~3f3b51cf6718	要錄用什麼樣的人\n1:武將  2:士兵  3:整編
 0xae9e	~b5519006c48a	\n這個國家沒有君主。
 0xaebc	~7f47d141c450	\eC6\1整編士兵\n\eC7\1
+0xaed6	~286aac188485	\eRJ\e=&J年齡%6d\n體力%6d\n智力%6d\n武力%6d\n魅力%6d\n運勢%6d\n經驗%6d
 0xaf19	~62b0f2c9f81c	\eC2\1\e=/O\eC6\1\n
 0xaf2d	~f87640126611	女兒數%10d\n
 0xaf39	~0921367193a4	持有玉璽
@@ -287,6 +301,7 @@ offset	jp	tc
 0xb71b	~3327b5485a24	\e=7I要施恩嗎
 0xb731	~d20b13a23e4d	\e=8I您的魅力提升了。
 0xb754	~2d4e85616eb2	感激不盡。
+0xb76e	~3ff2a7479cfa	\eC6\1> 進行治水 <\n\eC7\1
 0xb78c	~aa71bd814446	不行。沒有預算。
 0xb7ab	~3483354d84aa	要動用多少預算\n
 0xb7c5	~ad6e704aa130	\e=6I要讓誰負責指揮
@@ -361,6 +376,7 @@ offset	jp	tc
 0xbef0	~3626c1633536	萬分抱歉。\n失敗了。
 0xbf62	~a83ee545d9c7	%s 拒絕了提議。
 0xbf7c	~c7701a440716	\eC2\1%s 被 %s\n斬殺了。
+0xbf9f	~70cb19e15c26	\eC3\1%s 留在 %s 的\n麾下了･･･
 0xbfc3	~7b9283b56efd	\eC2\1以公主為首，全員都被殺了。\n何其悲慘！
 0xbff5	~8d59de534f4f	\e=6H要提出多少
 0xc010	~957b3e8a7ba8	一定會\n順利的
@@ -483,6 +499,7 @@ offset	jp	tc
 0xcda1	~e2df589d6d96	搶到了！
 0xcdaa	~74f0c24c48c9	被搶了！
 0xcdb5	~c35f60ef99bc	\e=3Y\eC6\1得到玉璽了！\eT
+0xcde2	~d03d4cd3b6b6	\eC4\1 被\e=2a俘虜了。
 0xcdfb	~aba6dc8d2e6b	\eC3\1 \e=2a被敵軍俘虜了！
 0xce23	~707860146683	\eC1\1 的\e=2a首級到手了！
 0xce3b	~c4e27e8af305	\eC2\1 \e=2a被敵軍殺死了！
@@ -504,6 +521,7 @@ offset	jp	tc
 0xcf91	~48bb99639b8e	\eC3\1\e=,a＊總大將＊
 0xcfad	~ef3728de4f03	是英雄。
 0xcfba	~929ceaa3e82c	%s 麾下忠誠度 %3d
+0xcfcc	~0204957c2cc9	\eRY\e=.Y\eC3\1--武將---\n年齡%5d\n體力%5d\n智力%5d\n武力%5d\n魅力%5d\n運勢%5d\n---------
 0xd01b	~5139d1687e4c	\eRd\e=.d\eC4\1---士兵----\n士兵數%5d\n忠誠度%5d\n能力%7d\n武裝度%5d\n\n\n-----------
 0xd066	~e322a87ec119	\e=4d\eC5\1是水軍
 0xd079	~0cdb97ca00b2	\e=3d\eC4\1機動力%5d\e=5`
@@ -546,6 +564,7 @@ offset	jp	tc
 0xd3c6	~af0b72f380fd	\e=0Y要撤退到哪裡
 0xd3dd	~83a6fe51f5bc	投降。
 0xd3ec	~c3c7a53ab021	\e=0Y當真嗎！
+0xd3fb	~5f72af84e7b8	\e=2Z機動力變為 %d \n點。
 0xd41a	~67f5b1f507de	\eRZ\e=7Y\eC7\1要查看其他情況嗎\n
 0xd439	~acb147395810	\e=7Y\eT1:我軍 2:敵 ?
 0xd44d	~d5111e1e9349	\e=7X要看誰
@@ -560,6 +579,7 @@ offset	jp	tc
 0xd58e	~fb1a6ddc1ba9	軍糧耗盡了。
 0xd5a5	~b67a0be0caaf	軍資金用光了。
 0xd5be	~2a0d440cd6c8	\eC7\1\e=*4陷入長期戰。下一季繼續。
+0xd628	~286aac188485	\eRJ\e=&J年齡%6d\n體力%6d\n智力%6d\n武力%6d\n魅力%6d\n運勢%6d\n經驗%6d
 0xd66b	~62b0f2c9f81c	\eC2\1\e=/O\eC6\1\n
 0xd67f	~1a36441033f3	\n女兒數%8d
 0xd68a	~bb50a0cdba9e	\e=/S\eC4\1
@@ -598,6 +618,7 @@ offset	jp	tc
 0xda68	~e81a7b06dd59	\eRI\e=3I\eC7\1\eT%s大人
 0xda7d	~49b6c8e18525	\eC2\1再一次\eC7\1
 0xda8e	~001af38d6199	請下令\n 1:移動       2:起兵    3:隱遁\n 4:查看情勢   5:中斷
+0xdae0	~c7531ea44da7	\e=3I\eC7\1流浪者 (%s) 戰略\eT
 0xdafb	~dd1aff5c6098	 起兵了。
 0xdb0f	~412d69b33a30	\eC3\1義勇兵超過2萬人了。\n已經無法再繼續流浪了。\n建國吧！\n
 0xdb5f	~dd1aff5c6098	 起兵了。
