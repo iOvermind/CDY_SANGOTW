@@ -653,6 +653,35 @@ static LRESULT send_proc(void *ctx, HWND h, UINT m, WPARAM wp, LPARAM lp) { retu
 /* Translate message m carrying game text and deliver it with send. acp: the receiver is an ANSI
  * procedure and the system will not convert, so text the system converts (a == w) goes in the
  * system code page. Sets *done = 0 if m carries no game text here. */
+/* A tooltip tool added through TTM_ADDTOOLW with LPSTR_TEXTCALLBACK asks its window for text with
+ * TTN_GETDISPINFOW, which the game (an ANSI program) never answers: the tip shows blank. The tool's
+ * window is subclassed to ask the game in A and hand the tooltip the decoded text. */
+static int WINAPI hk_LoadStringA(HINSTANCE h, UINT id, LPSTR buf, int cap);
+static LRESULT CALLBACK tip_owner(HWND h, UINT m, WPARAM wp, LPARAM lp, UINT_PTR id, DWORD_PTR ref) {
+    (void)id; (void)ref;
+    if (m != WM_NOTIFY || !lp || ((NMHDR *)lp)->code != TTN_GETDISPINFOW) return DefSubclassProc(h, m, wp, lp);
+    NMTTDISPINFOW *w = (NMTTDISPINFOW *)lp;
+    NMTTDISPINFOA a;
+    memset(&a, 0, sizeof a);
+    a.hdr = w->hdr;
+    a.hdr.code = TTN_GETDISPINFOA;
+    a.uFlags = w->uFlags;
+    a.lParam = w->lParam;
+    a.lpszText = a.szText;
+    LRESULT r = DefSubclassProc(h, m, wp, (LPARAM)&a);
+    static char res[1024];
+    static wchar_t text[1024];
+    const char *t = a.lpszText;
+    if (t && IS_INTRESOURCE(t)) t = hk_LoadStringA(a.hinst, (UINT)(UINT_PTR)t, res, sizeof res) > 0 ? res : "";
+    int n = t ? decode((const unsigned char *)t, lstrlenA(t), text, 1023, NULL, NULL) : 0;
+    text[n < 0 ? 0 : n] = 0;
+    w->lpszText = text;
+    w->hinst = NULL;
+    w->uFlags = a.uFlags;
+    log_ui("TTN_GETDISPINFO", m, h, "W", text, n < 0 ? 0 : n);
+    return r;
+}
+
 static LRESULT translate(const char *fn, HWND h, UINT m, WPARAM wp, LPARAM lp, Send send, void *ctx, int acp, int *done) {
     const Msg *d = find_msg(h, m);
     *done = 0;
@@ -695,6 +724,10 @@ static LRESULT translate(const char *fn, HWND h, UINT m, WPARAM wp, LPARAM lp, S
     int has = !d->bit || (*(UINT *)s & d->bit);
     if (d->kind == STRUCT_IN) {
         if (!has || !text || text == LPSTR_TEXTCALLBACKA || IS_INTRESOURCE(text)) {
+            if (d->a == TTM_ADDTOOLA || d->a == TTM_SETTOOLINFOA) {
+                HWND owner = *(HWND *)(s + 8); /* TOOLINFO.hwnd gets TTN_GETDISPINFO */
+                if (owner && IsWindow(owner)) SetWindowSubclass(owner, tip_owner, 0x5336, 0);
+            }
             log_ui(fn, m, h, text == LPSTR_TEXTCALLBACKA ? "W callback" : "W no text", NULL, 0);
             return send(ctx, h, d->w, wp, (LPARAM)s);
         }
