@@ -804,7 +804,7 @@ dialog-220-7	~c6ef376dbc40	人德
 dialog-220-8	~5faa97ac091b	官爵
 dialog-220-11	~16e3815ed0da	說明(&H)
 dialog-221-title	~62163b149844	遷移
-dialog-221-0	~d863f246657a	遷移目標(&T)...
+dialog-221-0	~d863f246657a	遷移目標(&T)
 dialog-221-1	~0f8e5b4de960	確定
 dialog-221-2	~67847e89ae19	取消
 dialog-221-3	~16e3815ed0da	說明(&H)
@@ -813,7 +813,7 @@ dialog-221-5	~5818c0bc717c	現主營
 dialog-221-6	~c794e828dc52	城規模
 dialog-221-7	~74785537a079	狀況
 dialog-230-title	~62163b149844	遷移
-dialog-230-0	~d863f246657a	遷移目標(&T)...
+dialog-230-0	~d863f246657a	遷移目標(&T)
 dialog-230-1	~fcf794081f5f	選擇武將(&B)...
 dialog-230-3	~0f8e5b4de960	確定
 dialog-230-4	~67847e89ae19	取消

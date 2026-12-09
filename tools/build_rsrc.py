@@ -15,6 +15,8 @@ GEOMETRY = os.path.join(os.path.dirname(__file__), 'data', 'dialog_geometry.tsv'
 GEOMETRY_HEADER = 'dialog\tindex\tid\tx\ty\tcx\tcy\treason'
 LANG = 'LANGUAGE 0x04, 0x01'  # zh-TW; the only language in the DLL, so FindResource always picks it
 KANA = re.compile('[぀-ヿｦ-ﾟ]')
+# Buttons that drop the exe's trailing "...": the official translation's label, which fits the official layout.
+NO_ELLIPSIS = {'dialog-221-0', 'dialog-230-0'}
 
 
 def load_tsv(path=TSV):
@@ -42,15 +44,15 @@ def load_geometry(path=GEOMETRY):
     return out
 
 
-def problems(jp, tc):
-    """Why tc cannot replace jp, or []."""
+def problems(jp, tc, key=None):
+    """Why tc, the text of key, cannot replace jp, or []."""
     out = []
     if KANA.search(tc):
         out.append('kana left')
     for tag in re.findall(r'\(&\w\)|&\w', jp):
         if tag not in tc:
             out.append('lost accelerator ' + tag)
-    if jp.endswith('...') != tc.endswith('...'):
+    if jp.endswith('...') != tc.endswith('...') and key not in NO_ELLIPSIS:
         out.append('trailing ... differs')
     if '\t' in jp and jp.split('\t')[1:] != tc.split('\t')[1:]:
         out.append('accelerator key text after tab differs')
@@ -93,7 +95,7 @@ def main(image, outdir, tsv=TSV, rc_name='san6cht.rc'):
             jp, tc = table[t.key]
             if jp != t.text:
                 errors.append(f'{t.key}: tsv jp {jp!r} != exe {t.text!r}')
-            errors += [f'{t.key}: {p}: {tc!r}' for p in problems(jp, tc)]
+            errors += [f'{t.key}: {p}: {tc!r}' for p in problems(jp, tc, t.key)]
             if not_big5(tc):
                 print(f'warning {t.key}: not Big5: {"".join(not_big5(tc))}', file=sys.stderr)
             replace[t.key] = tc
