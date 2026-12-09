@@ -29,6 +29,11 @@ SCENARIO = [('surname', 0x17D04, 650, 650, 6), ('given', 0x17D0A, 650, 650, 6),
 SAVE_HEADER = 0x4A
 SAVE = [(k, off + SAVE_HEADER, stride, n, w) for k, off, stride, n, w in SCENARIO]
 REGISTERED = [('surname', 0, 650, 100, 6), ('given', 6, 650, 100, 6), ('courtesy', 12, 650, 100, 6)]
+# Records whose 16-bit check word sums the first byte of the name (mod 0xFFFF): kind -> offset of the
+# word from the field. Sites (港・關): 0x6383C8 adds id + two shorts + name[0]; the loader 0x63842E
+# rejects the scenario (「劇本資料」資料中發現錯誤) when it differs. Other tables' checks don't read names
+# (the official CD's SNDATA differs from the Japanese only here outside the name fields).
+CHECKED = {'site': 0x1C}
 
 
 def layout(name):
@@ -82,13 +87,19 @@ def patch(data, tables, names, table, enc):
         if tc == jp:
             continue
         new = enc(tc)
-        if len(new) == len(raw):
-            out[at:at + len(new)] = new
-        elif len(new) < width:
-            out[at:at + width] = new + bytes(width - len(new))
-        else:
+        if len(new) > len(raw) and len(new) >= width:
             errors.append(f'{at:06X} {kind} {jp}→{tc}: {len(new)} bytes, field holds {width - 1}')
             continue
+        out[at:at + len(new)] = new
+        if len(new) < len(raw):  # the game pads names with spaces after the NUL
+            out[at + len(new):at + len(raw) + 1] = b'\0' + b' ' * (len(raw) - len(new))
+        elif len(new) > len(raw):
+            out[at + len(new)] = 0
+        if kind in CHECKED:
+            ck = at + CHECKED[kind]
+            word = int.from_bytes(out[ck:ck + 2], 'little')
+            word = (word - raw[0] + new[0]) % 0xFFFF
+            out[ck:ck + 2] = word.to_bytes(2, 'little')
         changes.append((at, kind, jp, tc))
     return bytes(out), changes, errors
 
@@ -98,8 +109,16 @@ def verify(data, new, tables, changes, table):
     got = {at: codetable.decode(raw, table) for _, at, _, raw in fields(new, tables)}
     errors = [f'{at:06X}: reads back {got[at]!r}, not {tc!r}' for at, _, _, tc in changes if got[at] != tc]
     inside = bytearray(len(data))
-    for _, at, width, _ in fields(data, tables):
+    for kind, at, width, _ in fields(data, tables):
         inside[at:at + width] = b'\1' * width
+        if kind in CHECKED:
+            inside[at + CHECKED[kind]:at + CHECKED[kind] + 2] = b'\1\1'
+    for kind, at, _, raw in fields(new, tables):
+        if kind in CHECKED and raw:
+            ck = at + CHECKED[kind]
+            want = (int.from_bytes(data[ck:ck + 2], 'little') - data[at] + raw[0]) % 0xFFFF
+            if int.from_bytes(new[ck:ck + 2], 'little') != want:
+                errors.append(f'{at:06X} {kind}: check word not updated')
     outside = [i for i in range(len(data)) if data[i] != new[i] and not inside[i]]
     return errors + [f'byte {i:06X} outside the name fields changed' for i in outside[:1]]
 
