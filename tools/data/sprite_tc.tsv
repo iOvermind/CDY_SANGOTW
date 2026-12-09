@@ -1,11 +1,11 @@
 file	entries	jp	tc	style	siblings	notes
-TOSHI.S6	7		晉陽	city		地圖城市名；同 names_tc.tsv
+TOSHI.S6	7		晉陽	city		地圖城市名；同 names_tc.tsv。原圖即 1 px 細筆，不加粗
 TOSHI.S6	15		河內	city		
 TOSHI.S6	38		吳	city		
 TOSHI.S6	39		會稽	city		
 TOSHI.S6	40		壽春	city		
 TOSHI.S6	49		南蠻	city		
-TOSHI.S6	210 211 212		內政	command		指令面板；menu-274-3 內政
+TOSHI.S6	210 211 212		內政	command		指令面板；menu-274-3 內政。小字標籤（指令、戰鬥、單挑、鍵）一律自繪粗體：儷黑 16 點陣去冗餘欄、右下加粗 1 px 但不封 1 px 間隙，筆畫約 2 px，對齊原版與舊官方中文版的粗細；不取用舊官方版的點陣
 TOSHI.S6	225 226		計謀	command		menu-274-8、menu-123-78 計謀
 TOSHI.S6	227 228		特殊	command		menu-123-84 特殊(&T)
 TOSHI.S6	235 236 237		追擊	battle		戰鬥按鈕；menu-274-69 追擊按鈕
@@ -17,7 +17,7 @@ TOSHI.S6	259 260 261		將	key		dialog-277-11、dialog-299-10 將
 TOSHI.S6	357		國政	banner		階段標題
 TOSHI.S6	358		戰爭	banner	359	
 TOSHI.S6	359		戰鬥	banner	358	dialog-300-15 戰鬥
-ikbkgnd.s6	8		壹	round	9 10 11 12	單挑回合；dialog-130-44 壹
+ikbkgnd.s6	8		壹	round	9 10 11 12	單挑回合；dialog-130-44 壹。各字沿用原圖自己的配色（壱弐橙、参黃）
 ikbkgnd.s6	9		貳	round	8 10 11 12	dialog-130-45 貳
 ikbkgnd.s6	10		參	round	8 9 11 12	dialog-130-46 參
 ikbkgnd.s6	14		生擒	duel		單挑技能；dialog-262-42 生擒
@@ -29,5 +29,5 @@ ikbkgnd.s6	19		一擊必殺	duel		dialog-262-37
 ikbkgnd.s6	20		側面攻擊	duel		dialog-262-50
 ikbkgnd.s6	22		先發弓箭	duel		dialog-262-48 先發弓箭
 ikbkgnd.s6	23		詐敗	duel		dialog-262-49 詐敗；term_decisions
-IKMODE.S6	23		連勝	wall		擂臺賽（勝ち抜き戦）戰績板：左框填數字，「N人抜き」＝連勝 N 人；介面無現成譯詞，取「N連勝」
-TOSHI.S6	229 230 231		清	key		選將列表的「選／消」按鈕；dialog-283-12、dialog-283-14、dialog-266-6 清
+IKMODE.S6	23		人	wall		擂臺賽（勝ち抜き戦）戰績板：左框填數字，「N人抜き」＝連勝 N 人。照舊官方中文版只留「人」（N人），擺在原「人」的位置，抜き擦去
+#TOSHI.S6	229 230 231		消	key		選將列表的「選／消」按鈕：舊官方中文版保留「消」，介面用語從官方，故不改（原檔原樣）

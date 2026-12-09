@@ -221,12 +221,14 @@ p21 從 17 變成 25（代入以前不算）。p15、p16、p21、p22、p48、p51
 標題畫面：`python3 -I tools/title_image.py original/San6WPK <out>` 寫出 setup.S6（副標パワーアップキット改成威力加強版，
 文字與字型記在 `tools/data/image_tc.tsv`），連同 before/after 預覽 PNG；只有 setup.S6 要放進 game 資料夾。
 
-圖片裡的日文：`python3 -I tools/sprite_images.py original/San6WPK <out>` 依 `tools/data/sprite_tc.tsv` 寫出
-TOSHI.S6（地圖城市名、指令與戰鬥按鈕、將／清按鍵、階段標題）、ikbkgnd.s6（單挑回合數與技能名）、IKMODE.S6
-（擂臺賽「連勝」），連同 `preview_*.png`（左原圖右新圖，3 倍）。字用 Apple LiGothic／LiSung 內建的 16、24 點陣，
-顏色全取自原圖同部位的像素；容器大小與每個 entry 的位址、尺寸都不變，只改像素。三個檔都要放進 game 資料夾。
-按鈕用詞照介面譯文：計略→計謀、待機→待命、特別→特殊、退却→撤退、消→清（dialog-283）、誘引→引誘、交替→換人、
-先制弓矢→先發弓箭、偽退却→詐敗、虚報→造謠。
+圖片裡的日文：`python3 -I tools/sprite_images.py original/San6WPK <out> [<舊官方中文版 .S6 目錄>]` 依
+`tools/data/sprite_tc.tsv` 寫出 TOSHI.S6（地圖城市名、指令與戰鬥按鈕、將按鍵、階段標題）、ikbkgnd.s6（單挑回合數與
+技能名）、IKMODE.S6（擂臺賽「N人」），連同 `preview_*.png`（左原圖右新圖，3 倍）。字用 Apple LiGothic／LiSung 內建的
+16、24 點陣；小字標籤（指令、戰鬥、單挑、將鍵、回合數）照原版與舊官方中文版的粗體，自繪成約 2 px 筆畫（去冗餘欄、
+不封 1–2 px 間隙的加粗）。顏色全取自原圖同部位的像素；容器大小與每個 entry 的位址、尺寸都不變，只改像素。給了舊官方版
+目錄時會檢查沒有任何 entry 與舊官方版逐位元組相同（舊版字形只作粗細、位置參考）。三個檔都要放進 game 資料夾。
+按鈕用詞照介面譯文：計略→計謀、待機→待命、特別→特殊、退却→撤退、誘引→引誘、交替→換人、先制弓矢→先發弓箭、
+偽退却→詐敗、虚報→造謠；選將列表的「消」與舊官方版一樣不改，擂臺賽 人抜き 照舊官方版只留「人」。
 
 啟動器背景（BITMAP 200）：`src/launcher/build.sh` 經 `tools/launcher_bitmaps.py` 一起產生 200.bmp 並編進
 winspool.drv。歴史シミュレーションゲーム、with、パワーアップキット 擦掉，底下的放射光芒沿光芒方向補回、藍色劍身沿直行
