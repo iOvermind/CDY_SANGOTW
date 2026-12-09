@@ -143,8 +143,13 @@ def native(game, c):
         return None
     if b.decode('cp932') != c:
         return None
-    if GAMES[game].get('level1') and len(b) == 2 and b >= b'\x98\x9f':
-        return None
+    if GAMES[game].get('level1') and len(b) == 2:
+        if b >= b'\x98\x9f':
+            return None
+        try:
+            c.encode('cp950')
+        except UnicodeEncodeError:
+            return None  # its code is a slot, redrawn as another character
     return b
 
 

@@ -72,6 +72,13 @@ def build(out, codes_tsv):
                 except UnicodeDecodeError:
                     continue
             draw(ch, (hi - 0x20) * 16, lo * 16, 16)
+    # the ROM's half-width rows: JIS 29xx is ASCII, 2Axx the katakana from A1, 2Bxx ASCII again, each in the
+    # left half of its cell (San2 draws its digits from here)
+    for hi, base in ((0x29, 0), (0x2A, 0x80), (0x2B, 0)):
+        for lo in range(0x21, 0x7F):
+            code = base + lo
+            if 0x21 <= code < 0x7F or 0xA1 <= code < 0xE0:
+                im.paste(im.crop((code * 8, 0, code * 8 + 8, 16)), ((hi - 0x20) * 16, lo * 16))
     im.save(out)
 
 
