@@ -583,6 +583,8 @@ static const Msg g_msgs[] = {
     {"SysListView32", LVM_GETITEMTEXTA, LVM_GETITEMTEXTW, STRUCT_OUT, 20, 24, 0, 0},
     {"SysListView32", LVM_GETITEMA, LVM_GETITEMW, STRUCT_OUT, 20, 24, 36, LVIF_TEXT},
     {"SysListView32", LVM_GETCOLUMNA, LVM_GETCOLUMNW, STRUCT_OUT, 12, 16, 24, LVCF_TEXT},
+    /* Column widths are measured as n+1 copies of 驪: passed as A, Big5 reads half of them. */
+    {"SysListView32", LVM_GETSTRINGWIDTHA, LVM_GETSTRINGWIDTHW, STR_IN, 0, 0, 0, 0},
     {"SysHeader32", HDM_INSERTITEMA, HDM_INSERTITEMW, STRUCT_IN, 8, 0, 0, HDI_TEXT},
     {"SysHeader32", HDM_SETITEMA, HDM_SETITEMW, STRUCT_IN, 8, 0, 0, HDI_TEXT},
     {"SysTabControl32", TCM_INSERTITEMA, TCM_INSERTITEMW, STRUCT_IN, 12, 0, 0, TCIF_TEXT},
