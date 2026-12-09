@@ -1,6 +1,7 @@
 """Rebuild San6WPK.exe's MENU, DIALOG and STRINGTABLE resources with the text of tools/data/rsrc_tc.tsv
 and write a .rc that links them into winmm.dll. Each template keeps the exe's bytes (geometry, styles,
-fonts, control ids); only its strings change. Fails if a translatable string has no translation or a
+fonts, control ids); only its strings change, and the control rects of tools/data/dialog_geometry.tsv
+(dialog_fit.py). Fails if a translatable string has no translation or a
 translation breaks a rule below.
 Usage: python3 -I tools/build_rsrc.py <san6_dump.bin> <out dir>   (writes <out dir>/san6cht.rc and *.bin)
        python3 -I tools/build_rsrc.py <launcher.exe> <out dir> <tsv> <rc name>"""
@@ -10,6 +11,8 @@ import rsrc, tc_rules
 from extract_rsrc import translatable
 
 TSV = os.path.join(os.path.dirname(__file__), 'data', 'rsrc_tc.tsv')
+GEOMETRY = os.path.join(os.path.dirname(__file__), 'data', 'dialog_geometry.tsv')
+GEOMETRY_HEADER = 'dialog\tindex\tid\tx\ty\tcx\tcy\treason'
 LANG = 'LANGUAGE 0x04, 0x01'  # zh-TW; the only language in the DLL, so FindResource always picks it
 KANA = re.compile('[぀-ヿｦ-ﾟ]')
 
@@ -23,6 +26,19 @@ def load_tsv(path=TSV):
         key, jp, tc = line.split('\t')
         assert key not in out, f'line {n}: duplicate {key}'
         out[key] = (jp.replace('\\n', '\n'), tc.replace('\\n', '\n'))
+    return out
+
+
+def load_geometry(path=GEOMETRY):
+    """{dialog name: {control index: (id, (x, y, cx, cy))}}."""
+    out = {}
+    lines = open(path, encoding='utf-8').read().splitlines()
+    assert lines[0] == GEOMETRY_HEADER, lines[0]
+    for n, line in enumerate(lines[1:], 2):
+        d, i, cid, x, y, cx, cy, _ = line.split('\t')
+        key = int(d) if d.isdigit() else d
+        assert int(i) not in out.get(key, {}), f'line {n}: duplicate'
+        out.setdefault(key, {})[int(i)] = (int(cid), tuple(map(int, (x, y, cx, cy))))
     return out
 
 
@@ -52,10 +68,19 @@ def not_big5(tc):
     return [ch for ch in tc if ch >= '\x80' and ch.encode('cp950', 'replace') == b'?']
 
 
+def placed(template, moves):
+    """(template with the rects of moves {index: (id, rect)}, [problems]); the build stops on a problem."""
+    controls = rsrc.dialog_layout(template).controls
+    ok = {i: r for i, (cid, r) in moves.items() if i < len(controls) and controls[i].id == cid}
+    return rsrc.place(template, ok), [f'control {i}: not in the dialog, or its id is not {cid}'
+                                      for i, (cid, _) in moves.items() if i not in ok]
+
+
 def main(image, outdir, tsv=TSV, rc_name='san6cht.rc'):
     pe = rsrc.open_image(image)
     table = load_tsv(tsv)
     os.makedirs(outdir, exist_ok=True)
+    geometry = load_geometry() if tsv == TSV else {}
     rc, errors, used = [LANG], [], set()
     for rtype, name, _, tokens in rsrc.parsed(pe):
         replace = {}
@@ -74,11 +99,16 @@ def main(image, outdir, tsv=TSV, rc_name='san6cht.rc'):
             replace[t.key] = tc
             used.add(t.key)
         replace.update(rsrc.fonts(tokens))
+        built = rsrc.build(tokens, replace)
+        if rtype == rsrc.RT_DIALOG and name in geometry:
+            built, wrong = placed(built, geometry.pop(name))
+            errors += [f'dialog {name}: {w}' for w in wrong]
         fname = f'{rsrc.KINDS[rtype]}_{name}.bin'
         with open(os.path.join(outdir, fname), 'wb') as f:
-            f.write(rsrc.build(tokens, replace))
+            f.write(built)
         rc.append(f'{name} {rtype} "{fname}"')
     errors += [f'{k}: not in the exe' for k in table.keys() - used]
+    errors += [f'dialog_geometry.tsv: dialog {k} not in the exe' for k in geometry]
     if errors:
         sys.exit('\n'.join(errors[:60]) + f'\n{len(errors)} problems')
     with open(os.path.join(outdir, rc_name), 'w') as f:

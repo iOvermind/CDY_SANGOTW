@@ -1,0 +1,168 @@
+dialog	index	id	x	y	cx	cy	reason
+128	0	1110	4	28	56	16	56 wide needed; was 52, grows left
+132	0	1771	184	48	56	16	56 wide needed; one of 3 aligned buttons growing to 56; was 52, grows right
+132	2	1773	184	100	56	16	54 wide needed; one of 3 aligned buttons growing to 56; was 52, grows right
+132	4	1775	184	152	56	16	56 wide needed; one of 3 aligned buttons growing to 56; was 52, grows right
+135	37	1495	97	16	39	16	39 wide needed; was 32, grows left
+135	58	10008	224	28	32	8	32 wide needed; was 29, grows right
+135	59	10009	264	28	32	8	32 wide needed; was 31, grows right
+135	62	1506	141	16	39	16	39 wide needed; was 32, grows both sides
+136	4	1601	161	4	15	16	15 wide needed; one of 2 aligned buttons growing to 15; was 12, grows left
+136	5	1602	180	4	15	16	15 wide needed; one of 2 aligned buttons growing to 15; was 12, grows right
+140	0	1497	5	8	47	16	47 wide needed; was 44, grows left
+140	25	10008	109	48	32	8	32 wide needed; was 29, grows left
+140	40	10010	272	48	40	8	40 wide needed; was 39, grows right
+149	0	1533	4	8	56	16	56 wide needed; one of 2 aligned buttons growing to 56; was 52, grows left
+149	1	1535	4	28	56	16	56 wide needed; one of 2 aligned buttons growing to 56; was 52, grows left
+149	2	1539	16	88	46	16	no need; one of 3 aligned buttons growing to 46; was 44, grows right
+149	3	1542	64	88	46	16	46 wide needed; one of 3 aligned buttons growing to 46; was 44, grows right
+149	4	1544	112	88	46	16	no need; one of 3 aligned buttons growing to 46; was 44, grows right
+149	5	1485	132	64	26	16	26 wide needed; was 24, grows right
+150	0	1517	4	8	56	16	55 wide needed; one of 2 aligned buttons growing to 56; was 52, grows left
+150	1	1522	4	32	56	16	56 wide needed; one of 2 aligned buttons growing to 56; was 52, grows left
+152	1	1482	112	8	26	16	26 wide needed; was 24, grows right
+155	0	1644	72	24	56	16	56 wide needed; was 52, grows right
+156	0	32123	4	8	56	16	56 wide needed; was 52, grows left
+157	2	1583	4	36	56	16	56 wide needed; one of 2 aligned buttons growing to 56; was 52, grows left
+157	3	1584	4	56	56	16	no need; one of 2 aligned buttons growing to 56; was 52, grows left
+159	0	1637	4	8	56	16	55 wide needed; one of 2 aligned buttons growing to 56; was 52, grows left
+159	1	1639	4	28	56	16	56 wide needed; one of 2 aligned buttons growing to 56; was 52, grows left
+160	10	10003	8	81	32	8	32 wide needed; was 31, grows right
+162	0	1371	4	8	56	16	56 wide needed; was 52, grows left
+163	0	122	4	8	56	16	56 wide needed; was 52, grows left
+171	0	1101	4	8	56	16	56 wide needed; one of 2 aligned buttons growing to 56; was 52, grows left
+171	1	1106	4	28	56	16	56 wide needed; one of 2 aligned buttons growing to 56; was 52, grows left
+172	0	1099	4	8	56	16	55 wide needed; one of 2 aligned buttons growing to 56; was 52, grows left
+172	1	1096	4	48	56	16	56 wide needed; one of 2 aligned buttons growing to 56; was 52, grows left
+173	0	1614	4	8	56	16	55 wide needed; one of 2 aligned buttons growing to 56; was 52, grows left
+173	1	1616	4	28	56	16	56 wide needed; one of 2 aligned buttons growing to 56; was 52, grows left
+176	0	1626	4	8	56	16	55 wide needed; one of 2 aligned buttons growing to 56; was 52, grows left
+176	1	1628	4	28	56	16	56 wide needed; one of 2 aligned buttons growing to 56; was 52, grows left
+179	0	1620	4	8	56	16	54 wide needed; one of 3 aligned buttons growing to 56; was 52, grows left
+179	1	1129	4	28	56	16	55 wide needed; one of 3 aligned buttons growing to 56; was 52, grows left
+179	2	32146	4	48	56	16	56 wide needed; one of 3 aligned buttons growing to 56; was 52, grows left
+181	0	1707	4	8	56	16	54 wide needed; one of 2 aligned buttons growing to 56; was 52, grows left
+181	1	1711	4	28	56	16	56 wide needed; one of 2 aligned buttons growing to 56; was 52, grows left
+181	6	1734	84	64	26	16	26 wide needed; was 24, grows right
+182	0	1665	4	8	56	16	56 wide needed; one of 2 aligned buttons growing to 56; was 52, grows left
+182	1	1669	4	28	56	16	56 wide needed; one of 2 aligned buttons growing to 56; was 52, grows left
+182	6	1485	84	64	26	16	26 wide needed; was 24, grows right
+183	0	1729	4	8	56	16	56 wide needed; one of 2 aligned buttons growing to 56; was 52, grows left
+183	1	1731	4	28	56	16	56 wide needed; one of 2 aligned buttons growing to 56; was 52, grows left
+201	0	1748	4	8	56	16	56 wide needed; was 52, grows left
+203	7	4294967295	85	46	27	14	27 wide needed; was 24, grows left
+203	12	1109	88	80	56	16	56 wide needed; was 48, grows right
+203	16	20173	106	252	54	8	54 wide needed; was 52, grows left
+203	17	20174	106	260	54	8	54 wide needed; was 52, grows left
+203	18	20175	106	268	54	8	54 wide needed; was 52, grows left
+203	19	20176	106	276	54	8	54 wide needed; was 52, grows left
+203	20	20177	106	284	54	8	54 wide needed; was 52, grows left
+203	26	1120	68	148	58	16	58 wide needed; was 48, grows right
+203	55	4294967295	16	120	27	10	27 wide needed; was 20, grows right
+203	60	20182	182	284	58	8	58 wide needed; was 56, grows left
+210	0	1681	4	8	56	16	56 wide needed; one of 2 aligned buttons growing to 56; was 52, grows left
+210	1	1660	4	28	56	16	54 wide needed; one of 2 aligned buttons growing to 56; was 52, grows left
+210	6	1483	84	84	26	16	26 wide needed; was 24, grows right
+211	0	1647	4	8	56	16	55 wide needed; one of 3 aligned buttons growing to 56; was 52, grows left
+211	1	1510	4	28	56	16	56 wide needed; one of 3 aligned buttons growing to 56; was 52, grows left
+211	2	1521	4	48	56	16	56 wide needed; one of 3 aligned buttons growing to 56; was 52, grows left
+211	7	1484	84	84	26	16	26 wide needed; was 24, grows right
+217	0	1708	4	8	56	16	56 wide needed; was 52, grows left
+218	3	1617	20	24	40	8	40 wide needed; was 39, grows right
+218	4	1618	20	40	32	8	32 wide needed; was 31, grows right
+219	0	1736	4	8	56	16	56 wide needed; one of 3 aligned buttons growing to 56; was 52, grows left
+219	1	1738	4	28	56	16	no need; one of 3 aligned buttons growing to 56; was 52, grows left
+219	2	1740	4	48	56	16	55 wide needed; one of 3 aligned buttons growing to 56; was 52, grows left
+230	1	1751	124	20	56	16	56 wide needed; was 52, grows right
+245	0	1522	4	32	56	16	56 wide needed; was 52, grows left
+256	6	10002	39	44	27	8	27 wide needed; was 26, grows left
+257	6	10002	55	24	27	8	27 wide needed; was 26, grows left
+258	6	10002	27	40	27	8	27 wide needed; was 26, grows left
+266	5	1601	268	8	15	16	15 wide needed; one of 2 aligned buttons growing to 15; was 12, grows left
+266	6	1602	287	8	15	16	15 wide needed; one of 2 aligned buttons growing to 15; was 12, grows right
+269	0	1	132	96	45	16	no need; one of 3 aligned buttons growing to 45; was 44, grows right
+269	10	1237	84	96	45	16	45 wide needed; one of 3 aligned buttons growing to 45; was 44, grows right
+269	11	1240	36	96	45	16	no need; one of 3 aligned buttons growing to 45; was 44, grows right
+270	21	1180	7	365	47	14	47 wide needed; was 46, grows right
+270	42	1540	118	85	51	10	51 wide needed; was 50, grows right
+270	45	1543	118	117	82	10	82 wide needed; was 81, grows right
+272	10	1225	136	20	50	16	no need; one of 5 aligned buttons growing to 50; was 48, grows right
+272	11	4	136	48	50	16	no need; one of 5 aligned buttons growing to 50; was 48, grows right
+272	12	3	136	68	50	16	no need; one of 5 aligned buttons growing to 50; was 48, grows right
+272	13	5	136	88	50	16	50 wide needed; one of 5 aligned buttons growing to 50; was 48, grows right
+272	14	1	136	120	50	16	no need; one of 5 aligned buttons growing to 50; was 48, grows right
+277	5	1264	160	54	15	6	15 wide needed; one of 2 aligned buttons growing to 15; was 6, grows right
+277	11	1267	160	92	15	6	15 wide needed; one of 2 aligned buttons growing to 15; was 6, grows right
+281	0	1321	6	10	54	14	54 wide needed; was 50, grows left
+281	9	4294967295	21	115	21	8	21 wide needed; was 19, grows right
+283	11	1611	355	4	15	16	15 wide needed; one of 2 aligned buttons growing to 15; was 12, grows both sides
+283	12	1612	372	4	15	16	15 wide needed; one of 2 aligned buttons growing to 15; was 12, grows right
+283	13	1613	355	132	15	16	15 wide needed; one of 2 aligned buttons growing to 15; was 12, grows both sides
+283	14	1614	372	132	15	16	15 wide needed; one of 2 aligned buttons growing to 15; was 12, grows right
+289	0	32329	5	8	55	16	55 wide needed; was 52, grows left
+289	18	1418	104	225	26	16	26 wide needed; was 24, grows right
+297	0	32276	4	8	56	16	56 wide needed; was 52, grows left
+297	5	10002	15	60	27	8	27 wide needed; was 26, grows left
+298	6	10002	23	84	27	8	27 wide needed; was 26, grows left
+299	10	1407	152	92	15	12	15 wide needed; one of 2 aligned buttons growing to 15; was 12, grows right
+299	60	1408	152	54	15	12	15 wide needed; one of 2 aligned buttons growing to 15; was 12, grows right
+302	0	1351	216	28	37	16	no need; one of 7 aligned buttons growing to 37; was 36, grows right
+302	1	1354	272	28	37	16	no need; one of 7 aligned buttons growing to 37; was 36, grows right
+302	2	1356	328	28	37	16	no need; one of 7 aligned buttons growing to 37; was 36, grows right
+302	3	1358	216	48	37	16	no need; one of 7 aligned buttons growing to 37; was 36, grows right
+302	4	1360	272	48	37	16	no need; one of 7 aligned buttons growing to 37; was 36, grows right
+302	5	1362	328	48	37	16	no need; one of 7 aligned buttons growing to 37; was 36, grows right
+302	6	1364	216	68	37	16	no need; one of 7 aligned buttons growing to 37; was 36, grows right
+302	7	1366	272	68	37	16	no need; one of 7 aligned buttons growing to 37; was 36, grows right
+302	8	1368	328	68	37	16	no need; one of 7 aligned buttons growing to 37; was 36, grows right
+302	9	1370	216	88	37	16	no need; one of 7 aligned buttons growing to 37; was 36, grows right
+302	10	1372	272	88	37	16	no need; one of 7 aligned buttons growing to 37; was 36, grows right
+302	11	1374	328	88	37	16	no need; one of 7 aligned buttons growing to 37; was 36, grows right
+302	12	1376	216	108	37	16	no need; one of 7 aligned buttons growing to 37; was 36, grows right
+302	13	1378	272	108	37	16	no need; one of 7 aligned buttons growing to 37; was 36, grows right
+302	14	1380	328	108	37	16	no need; one of 7 aligned buttons growing to 37; was 36, grows right
+302	15	1382	216	128	37	16	no need; one of 7 aligned buttons growing to 37; was 36, grows right
+302	16	1384	272	128	37	16	no need; one of 7 aligned buttons growing to 37; was 36, grows right
+302	17	1386	328	128	37	16	no need; one of 7 aligned buttons growing to 37; was 36, grows right
+302	18	1388	216	148	37	16	37 wide needed; one of 7 aligned buttons growing to 37; was 36, grows right
+302	19	1390	272	148	37	16	37 wide needed; one of 7 aligned buttons growing to 37; was 36, grows right
+302	20	1392	328	148	37	16	37 wide needed; one of 7 aligned buttons growing to 37; was 36, grows right
+303	6	10019	196	28	32	8	32 wide needed; was 28, grows left
+303	8	10016	196	40	32	8	32 wide needed; was 28, grows left
+303	10	10017	201	52	48	8	48 wide needed; was 39, grows right
+303	19	10018	200	116	48	8	48 wide needed; was 40, grows right
+309	0	1493	4	8	56	16	56 wide needed; was 52, grows left
+319	0	1466	118	8	53	16	no need; one of 6 aligned buttons growing to 53; was 40, grows both sides
+319	1	1467	118	28	53	16	no need; one of 6 aligned buttons growing to 53; was 40, grows both sides
+319	2	1468	118	48	53	16	no need; one of 6 aligned buttons growing to 53; was 40, grows both sides
+319	3	1469	118	68	53	16	no need; one of 6 aligned buttons growing to 53; was 40, grows both sides
+319	4	1473	118	108	53	16	53 wide needed; one of 6 aligned buttons growing to 53; was 40, grows both sides
+319	5	1470	118	88	53	16	no need; one of 6 aligned buttons growing to 53; was 40, grows both sides
+328	1	1515	184	48	56	16	56 wide needed; one of 3 aligned buttons growing to 56; was 52, grows right
+328	3	1517	184	100	56	16	54 wide needed; one of 3 aligned buttons growing to 56; was 52, grows right
+328	5	1519	184	152	56	16	56 wide needed; one of 3 aligned buttons growing to 56; was 52, grows right
+378	0	1577	6	12	56	14	56 wide needed; one of 2 aligned buttons growing to 56; was 50, grows left
+378	5	1581	134	12	56	14	no need; one of 2 aligned buttons growing to 56; was 50, grows left
+381	0	1493	8	8	56	16	56 wide needed; was 52, grows right
+382	5	65535	8	124	16	8	16 wide needed; was 15, grows right
+411	0	1594	4	8	56	16	56 wide needed; one of 2 aligned buttons growing to 56; was 52, grows left
+411	1	1595	4	28	56	16	56 wide needed; one of 2 aligned buttons growing to 56; was 52, grows left
+425	0	1618	4	12	56	28	56 wide needed; one of 2 aligned buttons growing to 56; was 52, grows left
+425	3	1592	108	20	31	12	31 wide needed; was 28, grows right
+425	12	1620	156	12	56	28	no need; one of 2 aligned buttons growing to 56; was 52, grows left
+426	5	10017	8	45	48	8	48 wide needed; was 41, grows right
+426	14	10018	8	97	48	8	48 wide needed; was 41, grows right
+431	2	1635	80	164	64	16	64 wide needed; was 60, grows right
+435	0	1693	8	12	48	16	48 wide needed; one of 6 aligned buttons growing to 48; was 44, grows left
+435	1	1694	8	32	48	16	48 wide needed; one of 6 aligned buttons growing to 48; was 44, grows left
+435	2	1695	8	52	48	16	48 wide needed; one of 6 aligned buttons growing to 48; was 44, grows left
+435	3	1696	8	88	48	16	48 wide needed; one of 6 aligned buttons growing to 48; was 44, grows left
+435	4	1697	8	108	48	16	47 wide needed; one of 6 aligned buttons growing to 48; was 44, grows left
+435	5	1698	8	128	48	16	46 wide needed; one of 6 aligned buttons growing to 48; was 44, grows left
+436	2	1705	5	8	55	16	55 wide needed; was 52, grows left
+436	20	1728	104	225	26	16	26 wide needed; was 24, grows right
+461	2	1976	16	128	48	16	48 wide needed; one of 2 aligned buttons growing to 48; was 44, grows right
+461	3	1977	16	148	48	16	no need; one of 2 aligned buttons growing to 48; was 44, grows right
+461	43	4294967295	8	196	27	8	27 wide needed; was 24, grows right
+461	45	4294967295	8	224	26	8	26 wide needed; was 24, grows right
+463	4	2009	208	104	23	16	23 wide needed; was 20, grows right
