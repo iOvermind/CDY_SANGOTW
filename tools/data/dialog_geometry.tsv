@@ -1,16 +1,27 @@
 dialog	index	id	x	y	cx	cy	reason
 128	0	1110	4	28	56	16	56 wide needed; was 52, grows left
+130	43	32318	6	196	88	63	official
 132	0	1771	184	48	56	16	56 wide needed; one of 3 aligned buttons growing to 56; was 52, grows right
 132	2	1773	184	100	56	16	54 wide needed; one of 3 aligned buttons growing to 56; was 52, grows right
 132	4	1775	184	152	56	16	56 wide needed; one of 3 aligned buttons growing to 56; was 52, grows right
-135	37	1495	97	16	39	16	39 wide needed; was 32, grows left
+132	12	1722	4	32	112	44	official
+132	17	4294967295	4	84	112	44	official
+132	22	4294967295	4	136	112	44	official
+132	28	32161	4	8	24	16	official
+132	29	5654	135	0	114	30	official
+135	0	1473	188	44	36	10	official
+135	1	1474	188	64	35	10	official
+135	32	1471	315	107	24	16	official
+135	37	1495	100	16	39	16	official 35 wide, then: 39 wide needed; one of 2 aligned buttons growing to 39; was 35, grows left
+135	44	10001	320	128	25	8	official
+135	45	10002	320	140	24	8	official
 135	58	10008	224	28	32	8	32 wide needed; was 29, grows right
 135	59	10009	264	28	32	8	32 wide needed; was 31, grows right
-135	62	1506	141	16	39	16	39 wide needed; was 32, grows both sides
+135	62	1506	143	16	39	16	official 35 wide, then: 39 wide needed; one of 2 aligned buttons growing to 39; was 35, grows right
 136	4	1601	161	4	15	16	15 wide needed; one of 2 aligned buttons growing to 15; was 12, grows left
 136	5	1602	180	4	15	16	15 wide needed; one of 2 aligned buttons growing to 15; was 12, grows right
 140	0	1497	5	8	47	16	47 wide needed; was 44, grows left
-140	25	10008	109	48	32	8	32 wide needed; was 29, grows left
+140	25	10008	109	48	34	8	official
 140	40	10010	272	48	40	8	40 wide needed; was 39, grows right
 149	0	1533	4	8	56	16	56 wide needed; one of 2 aligned buttons growing to 56; was 52, grows left
 149	1	1535	4	28	56	16	56 wide needed; one of 2 aligned buttons growing to 56; was 52, grows left
@@ -27,7 +38,7 @@ dialog	index	id	x	y	cx	cy	reason
 157	3	1584	4	56	56	16	no need; one of 2 aligned buttons growing to 56; was 52, grows left
 159	0	1637	4	8	56	16	55 wide needed; one of 2 aligned buttons growing to 56; was 52, grows left
 159	1	1639	4	28	56	16	56 wide needed; one of 2 aligned buttons growing to 56; was 52, grows left
-160	10	10003	8	81	32	8	32 wide needed; was 31, grows right
+160	10	10003	8	81	33	8	official
 162	0	1371	4	8	56	16	56 wide needed; was 52, grows left
 163	0	122	4	8	56	16	56 wide needed; was 52, grows left
 171	0	1101	4	8	56	16	56 wide needed; one of 2 aligned buttons growing to 56; was 52, grows left
@@ -51,14 +62,17 @@ dialog	index	id	x	y	cx	cy	reason
 183	1	1731	4	28	56	16	56 wide needed; one of 2 aligned buttons growing to 56; was 52, grows left
 201	0	1748	4	8	56	16	56 wide needed; was 52, grows left
 203	7	4294967295	85	46	27	14	27 wide needed; was 24, grows left
+203	10	1116	180	84	40	12	official
+203	11	1112	220	84	38	12	official
 203	12	1109	88	80	56	16	56 wide needed; was 48, grows right
 203	16	20173	106	252	54	8	54 wide needed; was 52, grows left
 203	17	20174	106	260	54	8	54 wide needed; was 52, grows left
 203	18	20175	106	268	54	8	54 wide needed; was 52, grows left
 203	19	20176	106	276	54	8	54 wide needed; was 52, grows left
 203	20	20177	106	284	54	8	54 wide needed; was 52, grows left
-203	26	1120	68	148	58	16	58 wide needed; was 48, grows right
-203	55	4294967295	16	120	27	10	27 wide needed; was 20, grows right
+203	26	1120	68	148	58	16	official 53 wide, then: 58 wide needed; was 53, grows right
+203	28	4294967295	65	192	56	16	official
+203	55	4294967295	16	120	29	10	official
 203	60	20182	182	284	58	8	58 wide needed; was 56, grows left
 210	0	1681	4	8	56	16	56 wide needed; one of 2 aligned buttons growing to 56; was 52, grows left
 210	1	1660	4	28	56	16	54 wide needed; one of 2 aligned buttons growing to 56; was 52, grows left
@@ -73,26 +87,95 @@ dialog	index	id	x	y	cx	cy	reason
 219	0	1736	4	8	56	16	56 wide needed; one of 3 aligned buttons growing to 56; was 52, grows left
 219	1	1738	4	28	56	16	no need; one of 3 aligned buttons growing to 56; was 52, grows left
 219	2	1740	4	48	56	16	55 wide needed; one of 3 aligned buttons growing to 56; was 52, grows left
+221	0	1749	5	8	49	16	official 46 wide, then: 49 wide needed; was 46, grows left
+230	0	1749	3	8	49	16	49 wide needed; was 44, grows left
 230	1	1751	124	20	56	16	56 wide needed; was 52, grows right
 245	0	1522	4	32	56	16	56 wide needed; was 52, grows left
+250	0	1	23	33	40	16	official
+250	1	2	66	33	40	16	official
 256	6	10002	39	44	27	8	27 wide needed; was 26, grows left
 257	6	10002	55	24	27	8	27 wide needed; was 26, grows left
 258	6	10002	27	40	27	8	27 wide needed; was 26, grows left
-266	5	1601	268	8	15	16	15 wide needed; one of 2 aligned buttons growing to 15; was 12, grows left
-266	6	1602	287	8	15	16	15 wide needed; one of 2 aligned buttons growing to 15; was 12, grows right
+266	0	1	312	3	40	16	official
+266	1	2	357	3	40	16	official
+266	2	1000	204	45	194	252	official
+266	5	1601	268	3	15	16	official 12 wide, then: 15 wide needed; one of 2 aligned buttons growing to 15; was 12, grows left
+266	6	1602	287	3	15	16	official 12 wide, then: 15 wide needed; one of 2 aligned buttons growing to 15; was 12, grows right
 269	0	1	132	96	45	16	no need; one of 3 aligned buttons growing to 45; was 44, grows right
+269	2	1218	76	16	35	8	official
 269	10	1237	84	96	45	16	45 wide needed; one of 3 aligned buttons growing to 45; was 44, grows right
 269	11	1240	36	96	45	16	no need; one of 3 aligned buttons growing to 45; was 44, grows right
 270	21	1180	7	365	47	14	47 wide needed; was 46, grows right
 270	42	1540	118	85	51	10	51 wide needed; was 50, grows right
 270	45	1543	118	117	82	10	82 wide needed; was 81, grows right
-272	10	1225	136	20	50	16	no need; one of 5 aligned buttons growing to 50; was 48, grows right
-272	11	4	136	48	50	16	no need; one of 5 aligned buttons growing to 50; was 48, grows right
-272	12	3	136	68	50	16	no need; one of 5 aligned buttons growing to 50; was 48, grows right
-272	13	5	136	88	50	16	50 wide needed; one of 5 aligned buttons growing to 50; was 48, grows right
-272	14	1	136	120	50	16	no need; one of 5 aligned buttons growing to 50; was 48, grows right
-277	5	1264	160	54	15	6	15 wide needed; one of 2 aligned buttons growing to 15; was 6, grows right
-277	11	1267	160	92	15	6	15 wide needed; one of 2 aligned buttons growing to 15; was 6, grows right
+272	10	1225	133	23	50	16	official 48 wide, then: no need; one of 5 aligned buttons growing to 50; was 48, grows right
+272	11	4	133	45	50	16	official 48 wide, then: no need; one of 5 aligned buttons growing to 50; was 48, grows right
+272	12	3	133	68	50	16	official 48 wide, then: no need; one of 5 aligned buttons growing to 50; was 48, grows right
+272	13	5	133	91	50	16	official 48 wide, then: 50 wide needed; one of 5 aligned buttons growing to 50; was 48, grows right
+272	14	1	133	115	50	16	official 48 wide, then: no need; one of 5 aligned buttons growing to 50; was 48, grows right
+277	-	-	0	0	207	182	official
+277	0	1122	0	156	207	26	official
+277	1	5621	142	54	16	16	official
+277	2	5626	142	71	8	8	official
+277	3	5630	153	71	8	8	official
+277	4	5622	163	71	8	8	official
+277	5	1264	165	54	6	6	official
+277	11	1267	165	92	6	6	official
+277	12	5100	3	5	65	84	official
+277	13	10008	28	100	16	8	official
+277	14	20135	63	100	21	8	official
+277	15	10013	92	100	16	8	official
+277	16	20126	119	100	13	8	official
+277	17	10007	28	111	16	8	official
+277	18	20130	49	111	13	8	official
+277	19	20133	71	111	13	8	official
+277	20	10014	92	112	16	8	official
+277	21	20136	115	111	17	8	official
+277	22	10017	139	111	16	8	official
+277	23	20171	163	112	17	8	official
+277	24	10009	28	122	16	8	official
+277	25	20131	49	122	13	8	official
+277	26	10026	63	122	8	8	official
+277	27	20134	71	122	13	8	official
+277	28	10015	92	123	16	8	official
+277	29	20137	115	122	17	8	official
+277	30	10019	139	122	16	8	official
+277	31	20143	163	122	17	8	official
+277	32	10010	28	133	16	8	official
+277	33	20132	49	133	13	8	official
+277	34	10027	63	133	8	8	official
+277	35	10028	71	133	13	8	official
+277	36	10018	92	134	16	8	official
+277	37	20140	115	133	17	8	official
+277	38	10020	139	133	16	8	official
+277	39	20144	163	133	17	8	official
+277	40	10011	28	144	16	8	official
+277	41	20117	49	144	13	8	official
+277	42	20121	70	144	13	8	official
+277	43	10016	92	144	16	8	official
+277	44	20142	115	143	17	8	official
+277	45	10024	140	144	16	8	official
+277	46	20139	159	144	21	8	official
+277	47	10001	82	19	18	8	official
+277	48	20170	115	20	18	8	official
+277	49	10002	142	20	16	8	official
+277	50	20113	159	20	32	8	official
+277	51	10004	85	31	13	8	official
+277	52	20114	104	32	29	8	official
+277	53	10005	82	44	20	8	official
+277	54	20115	104	44	29	8	official
+277	55	10022	80	56	24	8	official
+277	56	20112	104	56	29	8	official
+277	57	10023	80	68	24	8	official
+277	58	20118	104	69	29	8	official
+277	59	20110	77	5	121	76	official
+277	60	10006	142	32	16	8	official
+277	61	10012	142	44	16	8	official
+277	62	20124	176	44	13	8	official
+277	63	20125	176	32	13	8	official
+277	64	10025	63	111	8	8	official
+277	65	10029	63	144	8	8	official
+277	66	1367	4	90	68	8	official
 281	0	1321	6	10	54	14	54 wide needed; was 50, grows left
 281	9	4294967295	21	115	21	8	21 wide needed; was 19, grows right
 283	11	1611	355	4	15	16	15 wide needed; one of 2 aligned buttons growing to 15; was 12, grows both sides
@@ -101,11 +184,98 @@ dialog	index	id	x	y	cx	cy	reason
 283	14	1614	372	132	15	16	15 wide needed; one of 2 aligned buttons growing to 15; was 12, grows right
 289	0	32329	5	8	55	16	55 wide needed; was 52, grows left
 289	18	1418	104	225	26	16	26 wide needed; was 24, grows right
+289	34	10034	134	39	24	8	official
+289	35	10025	134	50	24	8	official
+289	38	10028	194	39	24	8	official
+289	39	10029	194	49	24	8	official
+289	44	20029	160	39	17	8	official
+289	45	20030	160	51	17	8	official
+289	46	20034	221	17	17	8	official
+289	47	20035	222	28	17	8	official
+289	48	20036	222	40	17	8	official
+289	49	20037	222	50	21	8	official
+296	-	-	0	0	167	122	widened by 1 for its text
+296	0	32257	117	12	40	16	moved right
+296	1	32258	117	32	40	16	moved right
+296	2	32259	117	52	40	16	moved right
+296	3	32260	117	72	40	16	moved right
+296	4	32261	117	92	40	16	moved right
+296	5	1722	8	8	101	28	grows with the dialog
+296	6	10002	52	20	27	8	27 wide needed; no free space, the dialog widens by 1; was 26, grows right
+296	8	32263	81	20	13	8	moved right
+296	11	10004	97	20	8	8	moved right
+296	13	1724	8	44	101	28	grows with the dialog
+296	14	1726	8	80	101	32	grows with the dialog
 297	0	32276	4	8	56	16	56 wide needed; was 52, grows left
 297	5	10002	15	60	27	8	27 wide needed; was 26, grows left
 298	6	10002	23	84	27	8	27 wide needed; was 26, grows left
-299	10	1407	152	92	15	12	15 wide needed; one of 2 aligned buttons growing to 15; was 12, grows right
-299	60	1408	152	54	15	12	15 wide needed; one of 2 aligned buttons growing to 15; was 12, grows right
+299	-	-	0	0	207	159	official
+299	0	5605	3	5	65	84	official
+299	1	5604	142	54	16	16	official
+299	2	5600	142	71	8	8	official
+299	3	5602	153	71	8	8	official
+299	4	5599	163	71	8	8	official
+299	5	5591	104	88	8	8	official
+299	6	5589	114	88	8	8	official
+299	7	5596	124	88	8	8	official
+299	8	5595	134	88	8	8	official
+299	9	5592	144	88	8	8	official
+299	10	1407	165	92	6	6	official
+299	11	10001	82	19	18	8	official
+299	12	10002	142	20	16	8	official
+299	13	10004	85	31	13	8	official
+299	14	10005	82	44	20	8	official
+299	15	10006	142	32	16	8	official
+299	16	10007	28	111	16	8	official
+299	17	10008	28	100	16	8	official
+299	18	10009	28	122	16	8	official
+299	19	10010	28	133	16	8	official
+299	20	10011	28	144	16	8	official
+299	21	10012	142	44	16	8	official
+299	22	10013	92	100	16	8	official
+299	23	10014	92	112	16	8	official
+299	24	10015	92	123	16	8	official
+299	25	10016	92	144	16	8	official
+299	26	10017	139	111	16	8	official
+299	27	10018	92	134	16	8	official
+299	28	10019	139	122	16	8	official
+299	29	10020	139	133	16	8	official
+299	30	20110	77	5	121	76	official
+299	31	20170	115	20	18	8	official
+299	32	20113	159	20	32	8	official
+299	33	20114	104	32	29	8	official
+299	34	20115	104	44	29	8	official
+299	35	20124	176	44	13	8	official
+299	36	20125	176	32	13	8	official
+299	37	20126	119	100	13	8	official
+299	38	20121	70	144	13	8	official
+299	39	20130	49	111	13	8	official
+299	40	20131	49	122	13	8	official
+299	41	20132	49	133	13	8	official
+299	42	20133	71	111	13	8	official
+299	43	10025	63	111	8	8	official
+299	44	10026	63	122	8	8	official
+299	45	10027	63	133	8	8	official
+299	46	10028	71	133	13	8	official
+299	47	20134	71	122	13	8	official
+299	48	20135	63	100	21	8	official
+299	49	20136	115	111	17	8	official
+299	50	20137	115	122	17	8	official
+299	51	20140	115	133	17	8	official
+299	52	20142	115	143	17	8	official
+299	53	20171	163	112	17	8	official
+299	54	20143	163	122	17	8	official
+299	55	20144	163	133	17	8	official
+299	56	20117	49	144	13	8	official
+299	57	10029	63	144	8	8	official
+299	58	20139	159	144	21	8	official
+299	59	10024	140	144	16	8	official
+299	60	1408	165	54	6	6	official
+299	61	1367	4	90	70	8	official
+299	62	10022	80	56	24	8	official
+299	63	20112	104	56	29	8	official
+299	64	10023	80	68	24	8	official
+299	65	20118	104	69	29	8	official
 302	0	1351	216	28	37	16	no need; one of 7 aligned buttons growing to 37; was 36, grows right
 302	1	1354	272	28	37	16	no need; one of 7 aligned buttons growing to 37; was 36, grows right
 302	2	1356	328	28	37	16	no need; one of 7 aligned buttons growing to 37; was 36, grows right
@@ -131,6 +301,9 @@ dialog	index	id	x	y	cx	cy	reason
 303	8	10016	196	40	32	8	32 wide needed; was 28, grows left
 303	10	10017	201	52	48	8	48 wide needed; was 39, grows right
 303	19	10018	200	116	48	8	48 wide needed; was 40, grows right
+305	1	1437	8	15	42	10	official
+305	3	1438	71	15	39	10	official
+305	4	10001	51	15	15	10	official
 309	0	1493	4	8	56	16	56 wide needed; was 52, grows left
 319	0	1466	118	8	53	16	no need; one of 6 aligned buttons growing to 53; was 40, grows both sides
 319	1	1467	118	28	53	16	no need; one of 6 aligned buttons growing to 53; was 40, grows both sides
@@ -138,20 +311,65 @@ dialog	index	id	x	y	cx	cy	reason
 319	3	1469	118	68	53	16	no need; one of 6 aligned buttons growing to 53; was 40, grows both sides
 319	4	1473	118	108	53	16	53 wide needed; one of 6 aligned buttons growing to 53; was 40, grows both sides
 319	5	1470	118	88	53	16	no need; one of 6 aligned buttons growing to 53; was 40, grows both sides
+323	9	4294967295	8	156	29	16	official
 328	1	1515	184	48	56	16	56 wide needed; one of 3 aligned buttons growing to 56; was 52, grows right
 328	3	1517	184	100	56	16	54 wide needed; one of 3 aligned buttons growing to 56; was 52, grows right
 328	5	1519	184	152	56	16	56 wide needed; one of 3 aligned buttons growing to 56; was 52, grows right
+328	16	1508	37	45	13	8	official
+328	21	1511	38	97	13	8	official
+328	26	10046	38	149	13	8	official
+354	1	10002	48	11	140	8	official
+354	2	10003	36	54	163	8	official
+354	4	65535	80	32	84	8	official
 378	0	1577	6	12	56	14	56 wide needed; one of 2 aligned buttons growing to 56; was 50, grows left
 378	5	1581	134	12	56	14	no need; one of 2 aligned buttons growing to 56; was 50, grows left
 381	0	1493	8	8	56	16	56 wide needed; was 52, grows right
 382	5	65535	8	124	16	8	16 wide needed; was 15, grows right
+409	-	-	0	0	163	146	widened by 2 for its text
+409	1	1465	64	8	90	72	grows with the dialog
+409	4	1468	92	31	13	8	moved right
+409	6	1470	92	42	13	8	moved right
+409	8	1472	89	53	16	8	moved right
+409	10	1474	92	64	13	8	moved right
+409	11	1475	116	20	16	8	moved right
+409	12	1476	135	20	13	8	moved right
+409	13	1477	116	31	16	8	moved right
+409	14	1478	135	31	13	8	moved right
+409	15	1479	116	42	16	8	moved right
+409	16	1480	135	42	13	8	moved right
+409	17	1481	116	53	16	8	moved right
+409	18	1482	135	53	13	8	moved right
+409	19	1483	116	64	16	8	moved right
+409	20	1484	135	64	13	8	moved right
+409	21	1485	7	83	149	56	grows with the dialog
+409	22	1486	118	96	32	8	moved right
+409	23	1487	118	107	32	8	moved right
+409	24	1489	90	118	24	8	moved right
+409	25	1490	118	118	32	8	moved right
+409	26	1491	90	128	24	8	moved right
+409	27	1493	118	128	32	8	moved right
+409	31	1499	56	118	32	8	official 28 wide, then: 32 wide needed; no free space, the dialog widens by 2; was 28, grows right
+409	32	1501	42	108	32	8	official
+409	35	1504	90	96	24	8	moved right
+409	36	1492	42	96	32	8	official
+409	38	1505	90	107	24	8	moved right
+410	7	1551	13	72	127	24	official
 411	0	1594	4	8	56	16	56 wide needed; one of 2 aligned buttons growing to 56; was 52, grows left
 411	1	1595	4	28	56	16	56 wide needed; one of 2 aligned buttons growing to 56; was 52, grows left
-425	0	1618	4	12	56	28	56 wide needed; one of 2 aligned buttons growing to 56; was 52, grows left
-425	3	1592	108	20	31	12	31 wide needed; was 28, grows right
-425	12	1620	156	12	56	28	no need; one of 2 aligned buttons growing to 56; was 52, grows left
-426	5	10017	8	45	48	8	48 wide needed; was 41, grows right
-426	14	10018	8	97	48	8	48 wide needed; was 41, grows right
+422	0	1605	7	7	18	9	official
+422	1	1606	31	7	168	8	official
+422	2	1607	7	21	18	10	official
+422	4	1609	7	37	18	10	official
+425	0	1618	4	12	56	28	56 wide needed; was 52, grows left
+425	3	1592	108	20	33	12	official
+425	12	1620	159	17	49	16	official
+425	13	1	159	41	50	14	official
+426	1	1435	39	23	122	8	official
+426	2	10019	4	23	32	8	official 28 wide, then: 32 wide needed; was 28, grows left
+426	3	1437	39	34	134	8	official
+426	4	10016	4	34	32	8	official 28 wide, then: 32 wide needed; was 28, grows left
+426	5	10017	8	45	48	8	official 43 wide, then: 48 wide needed; was 43, grows right
+426	14	10018	8	97	48	8	official 44 wide, then: 48 wide needed; was 44, grows right
 431	2	1635	80	164	64	16	64 wide needed; was 60, grows right
 435	0	1693	8	12	48	16	48 wide needed; one of 6 aligned buttons growing to 48; was 44, grows left
 435	1	1694	8	32	48	16	48 wide needed; one of 6 aligned buttons growing to 48; was 44, grows left
@@ -161,8 +379,13 @@ dialog	index	id	x	y	cx	cy	reason
 435	5	1698	8	128	48	16	46 wide needed; one of 6 aligned buttons growing to 48; was 44, grows left
 436	2	1705	5	8	55	16	55 wide needed; was 52, grows left
 436	20	1728	104	225	26	16	26 wide needed; was 24, grows right
+452	1	65535	167	7	92	60	official
 461	2	1976	16	128	48	16	48 wide needed; one of 2 aligned buttons growing to 48; was 44, grows right
 461	3	1977	16	148	48	16	no need; one of 2 aligned buttons growing to 48; was 44, grows right
-461	43	4294967295	8	196	27	8	27 wide needed; was 24, grows right
-461	45	4294967295	8	224	26	8	26 wide needed; was 24, grows right
+461	43	4294967295	8	196	27	8	official
+461	45	4294967295	8	224	26	8	official 25 wide, then: 26 wide needed; was 25, grows right
 463	4	2009	208	104	23	16	23 wide needed; was 20, grows right
+464	1	65535	69	8	24	8	official
+464	2	2016	69	16	72	14	official
+464	3	2017	69	52	72	16	official
+464	37	65535	69	32	72	16	official

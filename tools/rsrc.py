@@ -224,6 +224,7 @@ class Layout:
     points: int     # font point size; 0 without DS_SETFONT
     face: str
     controls: list
+    at: int         # byte offset of the dialog's x
 
 
 def dialog_layout(b):
@@ -233,7 +234,7 @@ def dialog_layout(b):
     style = struct.unpack_from('<I', b, 12 if ex else 0)[0]
     r.skip(16 if ex else 8)
     count = r.u16()
-    rect = struct.unpack_from('<hhhh', b, r.p)
+    at, rect = r.p, struct.unpack_from('<hhhh', b, r.p)
     r.skip(8)
     r.sz_or_ord()
     r.sz_or_ord()
@@ -266,14 +267,14 @@ def dialog_layout(b):
             text = r.sz()
         r.skip(r.u16())
         controls.append(Control(i, cid, cls, cstyle, struct.unpack_from('<hhhh', b, at), text, at))
-    return Layout(style, rect, points, face, controls)
+    return Layout(style, rect, points, face, controls, at)
 
 
 def place(b, rects):
-    """b with control rects replaced; rects maps control index -> (x, y, cx, cy)."""
-    out, controls = bytearray(b), dialog_layout(b).controls
+    """b with rects replaced; rects maps control index -> (x, y, cx, cy), and None -> the dialog's."""
+    out, layout = bytearray(b), dialog_layout(b)
     for i, rect in rects.items():
-        struct.pack_into('<hhhh', out, controls[i].at, *rect)
+        struct.pack_into('<hhhh', out, layout.at if i is None else layout.controls[i].at, *rect)
     return bytes(out)
 
 

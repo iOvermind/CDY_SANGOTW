@@ -1,8 +1,9 @@
-"""Draw dialogs before and after tools/data/dialog_geometry.tsv, side by side, at 144 DPI: control frames,
+"""Draw dialogs before and after tools/data/dialog_geometry.tsv (the exe's layout, then the official one
+with our fixes), side by side, at 144 DPI: control frames,
 and text laid out with dialog_fit's 新細明體 metrics and clipped the way Windows clips it. Glyph shapes come
-from Songti TC (macOS has no 新細明體), so only the widths are faithful. Grown controls are outlined in red.
+from Songti TC (macOS has no 新細明體), so only the widths are faithful. Moved controls are outlined in red.
 Usage: python3 tools/dialog_fit.py <san6_dump.bin> --render <out dir> <dialog>...   (needs Pillow)"""
-import os
+import dataclasses, os
 from PIL import Image, ImageDraw, ImageFont
 import dialog_fit as fit
 
@@ -80,8 +81,9 @@ def main(image, outdir, names):
             continue
         moves = {i: r for i, (_, r) in geometry.get(name, {}).items()}
         orig = [c.rect for c in layout.controls]
-        before = draw(layout, texts, orig, moves)
-        after = draw(layout, texts, [moves.get(i, r) for i, r in enumerate(orig)], moves)
+        before = draw(layout, texts, orig, {})
+        after = draw(dataclasses.replace(layout, rect=moves.pop(None, layout.rect)), texts,
+                     [moves.get(i, r) for i, r in enumerate(orig)], moves)
         out = Image.new('RGB', (before.width + after.width + 24, max(before.height, after.height) + 28), LIGHT)
         ImageDraw.Draw(out).text((4, 4), f'dialog {name}: before | after (144 DPI)', fill=(0, 0, 0),
                                  font=ImageFont.truetype(GLYPHS, 16, index=5))

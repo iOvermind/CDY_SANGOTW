@@ -1,18 +1,25 @@
-"""Widen dialog controls whose 繁中 text does not fit, and write the new rects to tools/data/dialog_geometry.tsv,
-which build_rsrc.py applies. Measures each translated push button, checkbox, radio button and static label with the
-font the DLL's dialogs use (新細明體/細明體, rsrc.FONTS) at 96 and 144 DPI and keeps the larger need.
-A control that is too narrow grows into free space: to the right, else to the left, else both. It never
-overlaps another control (except one it already overlapped in the exe), stays inside its group box and
-the dialog. Buttons stacked in a column (same x and width) or a row (same y and size) grow together when
-they all can. Controls that cannot grow are listed, not moved.
+"""Lay out each dialog for its 繁中 text and write the rects to tools/data/dialog_geometry.tsv, which
+build_rsrc.py applies. Starts from the official Taiwan layout where rsrc_official.py imported one
+(tools/data/dialog_official_layout.tsv), else the exe's. Measures each translated push button, checkbox,
+radio button and static label with the font the DLL's dialogs use (新細明體/細明體, rsrc.FONTS) at 96 and
+144 DPI and keeps the larger need. A control that is too narrow grows into free space: to the right, else
+to the left, else both. It never overlaps another control (except one it already overlapped in that
+base layout), stays inside its group box and the dialog. Buttons stacked in a column (same x and width) or a row (same y and size) grow together when
+they all can. A control with no free space widens the dialog instead: every control right of it moves
+right, group boxes and frames across it grow, and so does the dialog; dialogs whose controls the game
+moves itself (PLACED_BY_CODE) never grow, and what still does not fit is listed.
 Usage: python3 -I tools/dialog_fit.py <san6_dump.bin>             (writes the tsv, prints the report)
        python3 tools/dialog_fit.py <san6_dump.bin> --render <dir> <dialog>...   (before/after PNGs; Pillow)"""
-import math, os, sys
+import dataclasses, math, os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 import rsrc
-from build_rsrc import GEOMETRY, GEOMETRY_HEADER, load_geometry, load_tsv
+from build_rsrc import GEOMETRY, GEOMETRY_HEADER, OFFICIAL_LAYOUT, geometry_row, load_geometry, load_tsv
 from extract_rsrc import translatable
 
+# Dialogs whose controls San6WPK.exe moves itself (MoveWindow on GetDlgItem, fixed pixel rects): their
+# template rects do not last, so they are neither imported nor widened.
+PLACED_BY_CODE = {143, 165, 270, 302, 303, 377, 421, 438, 442, 446, 449, 450, 451, 453, 467, 468,
+                  472, 473, 474, 475, 476}
 DPIS = (96, 144)  # 144: the 150% scaling the game is tested at
 
 # Advance widths of ' '..'~' in 1/1024 em: PMingLiU's proportional Latin as in PMingLiU-ExtB (mingliub.ttc,
@@ -32,6 +39,7 @@ GAP = 2  # dialog units kept between a grown control and its neighbors, or the e
 
 BS_TYPE, BS_PUSHLIKE, BS_MULTILINE, BS_BITMAP_ICON = 0xf, 0x1000, 0x2000, 0xc0
 SS_TYPE, SS_NOPREFIX, SS_CENTERIMAGE = 0x1f, 0x80, 0x200
+SS_FRAMES = {4, 5, 6, 7, 8, 9, 0x10, 0x11, 0x12}  # rectangles and frames, black, gray, white, etched
 
 
 class Font:
@@ -77,7 +85,7 @@ def shown(text, style, cls):
 def need(c, text, fonts):
     """The width in dialog units c needs for text, or None if it fits already or cannot be measured."""
     k = kind(c)
-    if not k or not text.strip():
+    if not k or not text.strip() or k == 'push' and c.rect[3] < 8:  # a button that small is a hidden handle
         return None
     lines = shown(text, c.style, c.cls).split('\n')
     wrap = k == 'static' and not c.style & SS_CENTERIMAGE and c.style & SS_TYPE in (0, 1, 2)
@@ -124,7 +132,8 @@ class Fitter:
     def bounds(self, i):
         """(left, right) the control may span: its smallest group box's inside, else the dialog."""
         o = self.orig[i]
-        groups = [g.rect for g in self.controls if g.index != i and is_group(g) and inside(o, g.rect)]
+        groups = [self.rect[g.index] for g in self.controls
+                  if g.index != i and is_group(g) and inside(o, g.rect)]
         if groups:
             g = min(groups, key=lambda r: r[2] * r[3])
             lo, hi = g[0] + 2, g[0] + g[2] - 2
@@ -159,6 +168,27 @@ class Fitter:
             self.rect[i] = r
         return False
 
+    def spread(self, members, width):
+        """Widen members to width in place by moving every control right of them right, growing the group
+        boxes and frames across that line and the dialog with them, by as little as frees the room. The
+        amount moved, or None (all rects as before)."""
+        cut = max(self.rect[i][0] + self.rect[i][2] for i in members)
+        old, dialog = list(self.rect), self.dialog
+        for by in range(1, width - min(self.rect[i][2] for i in members) + GAP + 1):
+            for j, (x, y, cx, cy) in enumerate(old):
+                c = self.controls[j]
+                if j in members:
+                    self.rect[j] = (x, y, width, cy)
+                elif x >= cut:
+                    self.rect[j] = (x + by, y, cx, cy)
+                elif x + cx > cut and (is_group(c) or c.cls == 'static' and c.style & SS_TYPE in SS_FRAMES):
+                    self.rect[j] = (x, y, cx + by, cy)
+            self.dialog = dialog[:2] + (dialog[2] + by, dialog[3])
+            if all(self.free(j, self.rect[j]) for j in range(len(self.rect)) if self.rect[j] != old[j]):
+                return by
+        self.rect, self.dialog = old, dialog
+        return None
+
 
 def stack(controls, i):
     """The push buttons aligned with control i, in a column (same x and width) or else a row (same y and
@@ -170,8 +200,9 @@ def stack(controls, i):
     return column if len(column) > 1 else row if len(row) > 1 else [i]
 
 
-def fit(layout, texts, fonts):
-    """({index: (rect, reason)}, [(index, reason)] unfixable, controls measured, controls too narrow)."""
+def fit(layout, texts, fonts, spread=True):
+    """({index: (rect, reason)}, dialog rect, [(index, reason)] unfixable, controls measured, controls too
+    narrow). Rects that change only because the dialog widened have reason 'moved right'."""
     f = Fitter(layout)
     wants = {}
     measured = 0
@@ -195,6 +226,10 @@ def fit(layout, texts, fonts):
             continue
         if f.grow([i], wants[i]):
             moved[i] = f'{wants[i]} wide needed'
+        elif spread and (by := f.spread(group, width)):
+            for j in group:
+                moved[j] = f'{wants.get(j, width)} wide needed; no free space, the dialog widens by {by}'
+            done.update(group)
         else:
             unfixable.append((i, f'needs {wants[i]} wide, has {f.orig[i][2]}; no free space'))
         done.add(i)
@@ -203,7 +238,10 @@ def fit(layout, texts, fonts):
         r, o = f.rect[i], f.orig[i]
         side = 'right' if r[0] == o[0] else 'left' if r[0] + r[2] == o[0] + o[2] else 'both sides'
         out[i] = (r, f'{why}; was {o[2]}, grows {side}')
-    return out, unfixable, measured, len(wants)
+    for i, (r, o) in enumerate(zip(f.rect, f.orig)):
+        if i not in out and r != o:
+            out[i] = (r, 'moved right' if r[2] == o[2] else 'grows with the dialog')
+    return out, f.dialog, unfixable, measured, len(wants)
 
 
 def dialogs(image):
@@ -219,19 +257,41 @@ def dialogs(image):
     return out
 
 
+def official(name, layout, base):
+    """layout with the rects of base {dialog: {index or None: (id, rect)}} (dialog_official_layout.tsv)."""
+    rects = base.get(name, {})
+    controls = [dataclasses.replace(c, rect=rects[c.index][1]) if c.index in rects else c
+                for c in layout.controls]
+    return dataclasses.replace(layout, controls=controls, rect=rects.get(None, (None, layout.rect))[1])
+
+
 def main(image):
-    rows, unfixable, measured, cramped = [GEOMETRY_HEADER], [], 0, 0
+    rows, unfixable, measured, cramped, grown = [GEOMETRY_HEADER], [], 0, 0, []
+    base = load_geometry(OFFICIAL_LAYOUT)
     for name, layout, texts in dialogs(image):
         fonts = [Font(layout.face, layout.points, dpi) for dpi in DPIS]
-        moved, bad, n, narrow = fit(layout, texts, fonts)
+        start = official(name, layout, base)
+        moved, dialog, bad, n, narrow = fit(start, texts, fonts, name not in PLACED_BY_CODE)
         measured += n
         cramped += narrow
-        for i, (r, why) in sorted(moved.items()):
-            rows.append('\t'.join(map(str, (name, i, layout.controls[i].id, *r, why))))
+        if dialog != layout.rect:
+            why = 'official' if dialog == start.rect else f'widened by {dialog[2] - start.rect[2]} for its text'
+            rows.append(geometry_row(name, None, None, dialog, why))
+            if dialog != start.rect:
+                grown.append((name, start.rect[2], dialog[2]))
+        for c, s in zip(layout.controls, start.controls):
+            r, why = moved.get(c.index, (s.rect, 'official'))
+            if c.index in moved and s.rect != c.rect:
+                why = f'official {s.rect[2]} wide, then: {why}'
+            if r != c.rect:
+                rows.append(geometry_row(name, c.index, c.id, r, why))
         unfixable += [(name, i, texts[i], why) for i, why in bad]
     with open(GEOMETRY, 'w', encoding='utf-8') as f:
         f.write('\n'.join(rows) + '\n')
-    print(f'{measured} controls measured, {cramped} too narrow, {len(rows) - 1} rects written to {GEOMETRY}')
+    print(f'{measured} controls measured, {cramped} too narrow on their base layout, '
+          f'{len(rows) - 1} rects written to {GEOMETRY}')
+    for name, was, now in grown:
+        print(f'dialog {name} widened {was} -> {now}')
     for name, i, text, why in unfixable:
         print(f'unfixable dialog {name} control {i} {text!r}: {why}')
 

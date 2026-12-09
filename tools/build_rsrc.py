@@ -12,6 +12,7 @@ from extract_rsrc import translatable
 
 TSV = os.path.join(os.path.dirname(__file__), 'data', 'rsrc_tc.tsv')
 GEOMETRY = os.path.join(os.path.dirname(__file__), 'data', 'dialog_geometry.tsv')
+OFFICIAL_LAYOUT = os.path.join(os.path.dirname(__file__), 'data', 'dialog_official_layout.tsv')
 GEOMETRY_HEADER = 'dialog\tindex\tid\tx\ty\tcx\tcy\treason'
 LANG = 'LANGUAGE 0x04, 0x01'  # zh-TW; the only language in the DLL, so FindResource always picks it
 KANA = re.compile('[぀-ヿｦ-ﾟ]')
@@ -32,16 +33,20 @@ def load_tsv(path=TSV):
 
 
 def load_geometry(path=GEOMETRY):
-    """{dialog name: {control index: (id, (x, y, cx, cy))}}."""
+    """{dialog name: {control index: (id, (x, y, cx, cy))}}; index '-' (key None, id None) is the dialog's rect."""
     out = {}
     lines = open(path, encoding='utf-8').read().splitlines()
     assert lines[0] == GEOMETRY_HEADER, lines[0]
     for n, line in enumerate(lines[1:], 2):
         d, i, cid, x, y, cx, cy, _ = line.split('\t')
-        key = int(d) if d.isdigit() else d
-        assert int(i) not in out.get(key, {}), f'line {n}: duplicate'
-        out.setdefault(key, {})[int(i)] = (int(cid), tuple(map(int, (x, y, cx, cy))))
+        key, i = int(d) if d.isdigit() else d, None if i == '-' else int(i)
+        assert i not in out.get(key, {}), f'line {n}: duplicate'
+        out.setdefault(key, {})[i] = (None if cid == '-' else int(cid), tuple(map(int, (x, y, cx, cy))))
     return out
+
+
+def geometry_row(name, i, cid, rect, why):
+    return '\t'.join(map(str, (name, '-' if i is None else i, '-' if cid is None else cid, *rect, why)))
 
 
 def problems(jp, tc, key=None):
@@ -73,7 +78,8 @@ def not_big5(tc):
 def placed(template, moves):
     """(template with the rects of moves {index: (id, rect)}, [problems]); the build stops on a problem."""
     controls = rsrc.dialog_layout(template).controls
-    ok = {i: r for i, (cid, r) in moves.items() if i < len(controls) and controls[i].id == cid}
+    ok = {i: r for i, (cid, r) in moves.items()
+          if i is None and cid is None or i is not None and i < len(controls) and controls[i].id == cid}
     return rsrc.place(template, ok), [f'control {i}: not in the dialog, or its id is not {cid}'
                                       for i, (cid, _) in moves.items() if i not in ok]
 

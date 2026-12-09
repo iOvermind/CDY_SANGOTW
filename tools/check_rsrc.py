@@ -1,14 +1,15 @@
 """Check a built winmm.dll: every translatable string of the exe is in the DLL's resources with the text
-of rsrc_tc.tsv, every dialog control has the rect of dialog_geometry.tsv or else the exe's, every other
-byte of each template matches the exe, no grown control overlaps another or leaves its group box, and the
+of rsrc_tc.tsv, every dialog and control has the rect of dialog_geometry.tsv or else the exe's, every other
+byte of each template matches the exe, no moved control overlaps another or leaves its group box (overlaps
+the exe or the official layout already has are allowed), and the
 exe imports every function the DLL hooks (names read from g_hooks in san6cht.c).
 Usage: python3 -I tools/check_rsrc.py <san6_dump.bin> <winmm.dll> <san6cht.c>
        python3 -I tools/check_rsrc.py <launcher.exe> <proxy dll> <source> <tsv>"""
 import os, re, sys
 sys.path.insert(0, os.path.dirname(__file__))
 import rsrc
-from build_rsrc import TSV, load_geometry, load_tsv, placed
-from dialog_fit import Fitter
+from build_rsrc import OFFICIAL_LAYOUT, TSV, load_geometry, load_tsv, placed
+from dialog_fit import Fitter, official
 from extract_rsrc import translatable
 
 
@@ -17,6 +18,7 @@ def main(image, dll, source, tsv=TSV):
     ours = {(t, n): tokens for t, n, _, tokens in rsrc.parsed(rsrc.PE(open(dll, 'rb').read(), mapped=False))}
     table, errors, checked, moved = load_tsv(tsv), [], 0, 0
     geometry = load_geometry() if tsv == TSV else {}
+    base = load_geometry(OFFICIAL_LAYOUT)
     for rtype, name, _, tokens in rsrc.parsed(exe):
         mine = ours.get((rtype, name))
         if mine is None:
@@ -35,8 +37,9 @@ def main(image, dll, source, tsv=TSV):
         if rtype == rsrc.RT_DIALOG and name in geometry:
             expect = placed(expect, geometry[name])[0]
             fitter = Fitter(rsrc.dialog_layout(expect))
-            fitter.orig = [c.rect for c in rsrc.dialog_layout(rsrc.build(tokens, {})).controls]
-            for i in geometry[name]:
+            exe_layout = rsrc.dialog_layout(rsrc.build(tokens, {}))
+            fitter.orig = [c.rect for c in official(name, exe_layout, base).controls]
+            for i in geometry[name].keys() - {None}:
                 moved += 1
                 if not fitter.free(i, fitter.rect[i]):
                     errors.append(f'dialog {name} control {i}: {fitter.rect[i]} overlaps a control or leaves its box')

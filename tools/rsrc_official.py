@@ -8,16 +8,26 @@ Anything still unaligned (a control id missing on one side, a different item cou
 no official text.
 The reviewed result is tools/data/rsrc_review.tsv (id, jp, official, ours_before, decision, tc, note;
 decision: official = as is, edited = official with a fix the note gives, ours = official missing or wrong).
+The official exe also lays many dialogs out anew for its longer text. --layout writes those rects to
+tools/data/dialog_official_layout.tsv, the base dialog_fit.py fits our text on (see layout() for what it skips).
 Usage: python3 -I tools/rsrc_official.py <san6_dump.bin> <official exe> <out.tsv>
            writes id, jp, official, ours (the current rsrc_tc.tsv) for every rsrc_tc.tsv row
        python3 -I tools/rsrc_official.py --apply
-           writes rsrc_review.tsv's tc column into rsrc_tc.tsv"""
+           writes rsrc_review.tsv's tc column into rsrc_tc.tsv
+       python3 -I tools/rsrc_official.py --layout <san6_dump.bin> <official exe>
+           writes tools/data/dialog_official_layout.tsv and lists the dialogs it skips"""
 import os, struct, sys
 sys.path.insert(0, os.path.dirname(__file__))
 import rsrc
-from build_rsrc import TSV, load_tsv
+from build_rsrc import GEOMETRY_HEADER, OFFICIAL_LAYOUT as LAYOUT, TSV, geometry_row, load_tsv
+from dialog_fit import PLACED_BY_CODE, kind
 
 REVIEW = os.path.join(os.path.dirname(TSV), 'rsrc_review.tsv')
+
+# Controls that keep the exe's rect though the official one differs. 203: we keep the 讀音 field the
+# official hid, and the official moved 姓/名/字 into its place.
+KEEP = {203: set(range(1, 9)) | {51}}
+VISIBLE = 0x10000000
 
 MENU_SHIFT = {275: (155, 1)}  # from item 155 on, official item n + 1 is our item n
 
@@ -87,6 +97,76 @@ def official(image, exe):
     return out, problems
 
 
+def matched(b, ob):
+    """{our control index: official control} by control id, or None if the controls differ."""
+    a, o = rsrc.dialog_layout(b).controls, rsrc.dialog_layout(ob).controls
+    where, out = {}, {}
+    for i, cid in enumerate(control_ids(ob)):
+        where.setdefault(cid, []).append(i)
+    for i, cid in enumerate(control_ids(b)):
+        if not where.get(cid):
+            return None
+        out[i] = o[where[cid].pop(0)]
+    return out if len(a) == len(o) and all(out[i].cls == c.cls for i, c in enumerate(a)) else None
+
+
+def layout(image, exe):
+    """({dialog: {index or None: (id, rect, why)}}, {dialog: why skipped}): the official rects that differ
+    from ours. The official exe hides the ﾍﾙﾌﾟ button and fills its gap with the buttons beside it; we
+    show it, so a control the official hides keeps our rect, and so do the push buttons in its row or
+    column. A label whose official rect is narrower keeps ours unless we use the official text."""
+    ours = {n: b for t, n, _, b in image.resources() if t == rsrc.RT_DIALOG}
+    theirs = {n: b for t, n, _, b in exe.resources() if t == rsrc.RT_DIALOG}
+    table, out, skipped = load_tsv(), {}, {}
+    for name, b in ours.items():
+        mine, ob = rsrc.dialog_layout(b), theirs.get(name)
+        m = matched(b, ob) if ob else None
+        if m is None:
+            skipped[name] = 'its controls differ from the official dialog\'s'
+            continue
+        orect = rsrc.dialog_layout(ob).rect
+        moved = [c for c in mine.controls if m[c.index].rect != c.rect]
+        if not moved and orect == mine.rect:
+            continue
+        if not any(kind(c) and c.text for c in moved):
+            skipped[name] = 'nothing with text moved (only pictures, lists, video or the bare frame)'
+            continue
+        if name in PLACED_BY_CODE:
+            skipped[name] = 'the game moves its controls itself'
+            continue
+        keep = set(KEEP.get(name, ()))
+        for c in mine.controls:
+            if (c.style ^ m[c.index].style) & VISIBLE:
+                keep.add(c.index)
+                if kind(c) == 'push':
+                    keep.update(d.index for d in mine.controls if kind(d) == 'push' and (
+                        abs(d.rect[1] - c.rect[1]) <= 2 and d.rect[3] == c.rect[3] or
+                        d.rect[0] == c.rect[0] and d.rect[2] == c.rect[2]))
+            text = table.get(f'dialog-{name}-{c.index}', (None, c.text))[1]
+            if kind(c) and text != m[c.index].text and m[c.index].rect[2] < c.rect[2]:
+                keep.add(c.index)
+        rows = {i: (c.id, m[i].rect, 'official') for i, c in enumerate(mine.controls)
+                if i not in keep and m[i].rect != c.rect}
+        if orect != mine.rect:
+            rows[None] = (None, orect, 'official')
+        if rows:
+            out[name] = rows
+    return out, skipped
+
+
+def write_layout(dump, exe):
+    image = rsrc.open_image(dump)
+    rows, skipped = layout(image, rsrc.open_image(exe))
+    order = lambda kv: -1 if kv[0] is None else kv[0]  # the dialog's own rect first
+    lines = [GEOMETRY_HEADER] + [geometry_row(name, i, cid, r, why) for name in sorted(rows)
+                                 for i, (cid, r, why) in sorted(rows[name].items(), key=order)]
+    with open(LAYOUT, 'w', encoding='utf-8') as f:
+        f.write('\n'.join(lines) + '\n')
+    print(f'{len(lines) - 1} rects in {len(rows)} dialogs -> {LAYOUT}', file=sys.stderr)
+    for name, why in sorted(skipped.items(), key=lambda kv: str(kv[0])):
+        print(f'skipped dialog {name}: {why}', file=sys.stderr)
+
+
 def main(dump, exe, path):
     found, problems = official(rsrc.open_image(dump), rsrc.open_image(exe))
     table = load_tsv()
@@ -108,4 +188,9 @@ def apply():
 
 
 if __name__ == '__main__':
-    apply() if sys.argv[1:] == ['--apply'] else main(*sys.argv[1:])
+    if sys.argv[1:] == ['--apply']:
+        apply()
+    elif sys.argv[1:2] == ['--layout']:
+        write_layout(*sys.argv[2:])
+    else:
+        main(*sys.argv[1:])
