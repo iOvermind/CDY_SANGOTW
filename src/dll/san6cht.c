@@ -637,6 +637,22 @@ static LRESULT CALLBACK tip_owner(HWND h, UINT m, WPARAM wp, LPARAM lp, UINT_PTR
     }
     if (m == WM_NOTIFY && lp && (int)((NMHDR *)lp)->code <= (int)TTN_FIRST && (int)((NMHDR *)lp)->code >= (int)TTN_LAST)
         slog("tooltip notify %d to %p", (int)((NMHDR *)lp)->code, (void *)h);
+    if (m == WM_NOTIFY && lp && ((NMHDR *)lp)->code == TTN_SHOW) { /* above the cursor, not under it */
+        HWND tip = ((NMHDR *)lp)->hwndFrom;
+        DefSubclassProc(h, m, wp, lp);
+        RECT r;
+        POINT pt;
+        if (!GetWindowRect(tip, &r) || !GetCursorPos(&pt)) return 0;
+        int w = r.right - r.left, ht = r.bottom - r.top;
+        MONITORINFO mi = {sizeof mi};
+        GetMonitorInfoW(MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST), &mi);
+        int x = pt.x, y = pt.y - ht - 2;
+        if (y < mi.rcWork.top) y = pt.y + GetSystemMetrics(SM_CYCURSOR);
+        if (x + w > mi.rcWork.right) x = mi.rcWork.right - w;
+        if (x < mi.rcWork.left) x = mi.rcWork.left;
+        SetWindowPos(tip, NULL, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        return TRUE;
+    }
     if (m != WM_NOTIFY || !lp || ((NMHDR *)lp)->code != TTN_GETDISPINFOW) return DefSubclassProc(h, m, wp, lp);
     NMTTDISPINFOW *w = (NMTTDISPINFOW *)lp;
     NMTTDISPINFOA a;
