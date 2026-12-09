@@ -81,3 +81,36 @@ int codec_encode(const u16 *w, int n, unsigned char *out, int cap, unsigned *mis
     }
     return k;
 }
+
+/* Next free run-time code, or 0 once EB, EC and EF are used up. */
+static unsigned next_runtime_code(void) {
+    static const unsigned char leads[] = {0xeb, 0xec, 0xef};
+    static unsigned lead, trail = 0x40;
+    while (lead < sizeof leads) {
+        unsigned t = trail++;
+        if (t > 0xfc) { lead++; trail = 0x40; continue; }
+        if (t == 0x5c || (t > 0x7e && t < 0xa1)) continue;
+        return (unsigned)leads[lead] << 8 | t;
+    }
+    return 0;
+}
+
+int codec_reserve(const u16 *w, int n) {
+    int added = 0;
+    for (int i = 0; i < n; i++) {
+        unsigned cp = w[i], have;
+        unsigned char b[2];
+        if (cp >= 0xd800 && cp < 0xdc00 && i + 1 < n && w[i + 1] >= 0xdc00 && w[i + 1] < 0xe000) {
+            cp = 0x10000 + ((cp - 0xd800) << 10) + (w[++i] - 0xdc00);
+            have = astral_code(cp);
+        } else {
+            have = g_rev[cp] || cp932_encode((u16)cp, b);
+        }
+        if (have) continue;
+        unsigned code = next_runtime_code();
+        if (!code) return -1;
+        codec_add(code, cp);
+        added++;
+    }
+    return added;
+}

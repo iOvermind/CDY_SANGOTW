@@ -23,4 +23,10 @@ int codec_decode(const unsigned char *s, int n, u16 *out, int cap, const int *dx
 #define CODEC_FALLBACK 0x8148
 int codec_encode(const u16 *w, int n, unsigned char *out, int cap, unsigned *missing);
 
+/* Gives every character of w that has no inside code a code of its own for this run, so a path from
+ * Windows (say a user name outside cp932 and the 字碼表) comes back unchanged through the A file
+ * functions. Codes come from lead bytes EB, EC and EF, which cp932 leaves empty, with trail bytes that
+ * cp950 also accepts and never 5C ('\\'). Returns how many it added, or -1 once the range is full. */
+int codec_reserve(const u16 *w, int n);
+
 #endif

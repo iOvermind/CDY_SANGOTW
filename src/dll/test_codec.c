@@ -188,6 +188,52 @@ int main(int argc, char **argv) {
         check(k == 2 && dxo[0] == 16 && dxo[1] == 4, "spacing merges both bytes of a char");
     }
 
+    /* the game's save folder: the format string's bytes decode to the folder a Japanese Windows makes */
+    {
+        const char *folder = "\\KOEI\\35th\\\x8e\x4f\x9a\xa0\x8e\x75\x87\x59 with "
+                             "\x83\x70\x83\x8f\x81\x5b\x83\x41\x83\x62\x83\x76\x83\x4c\x83\x62\x83\x67\\NBDATA.S6";
+        u16 want[64], got[64];
+        int wn = utf8_to_u16("\\KOEI\\35th\\三國志Ⅵ with パワーアップキット\\NBDATA.S6", want);
+        int gn = codec_decode((const unsigned char *)folder, (int)strlen(folder), got, 64, NULL, NULL);
+        check(gn == wn && !memcmp(got, want, 2 * wn), "save folder decodes to the Unicode name");
+    }
+
+    /* paths from Windows come back unchanged: cp932, 字碼表, and run-time codes for the rest */
+    {
+        static const char *const paths[] = {
+            "C:\\Users\\王小明\\Documents", /* all in cp932 */
+            "C:\\Users\\陳說\\Documents",   /* 說 from the 字碼表 */
+            "D:\\使用者\\ㄅㄆ\xf0\xa0\xae\xb7\\Documents\\KOEI\\35th\\三國志Ⅵ with パワーアップキット\\SAVEDA01.S6",
+        };
+        for (unsigned i = 0; i < sizeof paths / sizeof paths[0]; i++) {
+            u16 w[128], got[128];
+            unsigned char b[256];
+            unsigned missing;
+            int wn = utf8_to_u16(paths[i], w);
+            int added = codec_reserve(w, wn);
+            int bn = codec_encode(w, wn, b, sizeof b, &missing);
+            int gn = codec_decode(b, bn, got, 128, NULL, NULL);
+            char what[160];
+            snprintf(what, sizeof what, "path %s round trip", paths[i]);
+            check(added >= 0 && !missing && gn == wn && !memcmp(got, w, 2 * wn), what);
+            int slash_ok = 1;
+            for (int j = 0; j < bn; j++)
+                if (b[j] >= 0x80) { j++; if (b[j] == 0x5c && (b[j - 1] == 0xeb || b[j - 1] == 0xec || b[j - 1] == 0xef)) slash_ok = 0; }
+            check(slash_ok, "run-time codes never end in 5C");
+        }
+        u16 w[8];
+        unsigned char b[16];
+        int wn = utf8_to_u16("ㄅ", w);
+        check(codec_reserve(w, wn) == 0, "a reserved char keeps its code");
+        check(codec_encode(w, wn, b, sizeof b, NULL) == 2 && b[0] == 0xeb && b[1] == 0x40, "first run-time code is EB40");
+        wn = utf8_to_u16("王A", w);
+        check(codec_reserve(w, wn) == 0, "cp932 chars get no run-time code");
+        int total = 0, r = 0;
+        for (u16 c = 0xa000; c < 0xa400 && r >= 0; c++) { r = codec_reserve(&c, 1); if (r > 0) total += r; }
+        check(r == -1, "the run-time range ends");
+        printf("run-time codes: %d more after the paths\n", total);
+    }
+
     printf("%d passed, %d failed\n", g_pass, g_fail);
     return g_fail != 0;
 }
