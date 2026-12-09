@@ -82,7 +82,7 @@
 這是 clean-room 翻譯：譯文只能根據 Steam 版的日文和專名表寫，不能看過繁中光碟版的對話。
 
 - 可以讀：你的批次檔、這份須知、`docs/translation-style.md`、`GLOSSARY.md`、`tools/data/` 底下的
-  `proper_nouns.tsv`、`names_tc.tsv`、`term_decisions.tsv`、`line_caps.tsv`、`message_parts.tsv`、`message_tc/*.jsonl`（已經翻好的譯文，用來統一寫法）。
+  `proper_nouns.tsv`、`names_tc.tsv`、`term_decisions.tsv`、`line_caps.tsv`、`message_parts.tsv`、`message_tc/*.jsonl`（已經翻好的譯文，用來統一寫法）、`rsrc_tc.tsv`、`exe_tc.tsv`（選單和對話框的介面用詞，指令名稱照這裡）。
 - 不能開、讀、搜尋或印出：`work/sealed/`、`work/x_san6/`、`work/x_san6pk/`、`work/cd_san6*/`、`work/cdx/`、
   `work/trial2/compare3.html`、`original/` 底下的光碟映像（.ISO、.CUE），以及任何從光碟版訊息產生的檔案。
   也不要上網找官方譯文。
@@ -95,3 +95,6 @@
 - 我が君→我家主公（說自己的主公）／主公；〜殿、〜様→〜大人；おぬし→你。
 - 剛の者→猛士；知者→智者；驍将／宿将→驍將／宿將；この大陸に敵なし→天下無敵（「大陸」不直譯）。
 - 自稱、稱呼都用 p00 的詞類代入（{p00-r000} 我／在下／老夫…），語尾片段一律拿掉、把語氣寫進句子。
+- 指令名稱照選單：作敵→籠絡、駆虎→策反、扇動→煽動、偽報→造謠、進物→送禮、勧告→勸降、破棄→毀約、本拠移転→遷移主營、略奪→掠奪、罠→陷阱。
+- 報告行文裡：謠言類的偽報／噂→假消息／謠言；調略／策→計策；情報力→耳目；報告裡的出陣→出兵；中国全土を統一→統一天下；異民族→異族。
+- 稱呼：〜様（玩家君主）→〜大人；我が君→主公；面目ない→實在沒臉見主公；申し訳ございません→萬分抱歉。
