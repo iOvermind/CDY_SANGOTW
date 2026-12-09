@@ -17,9 +17,11 @@
 #define _WIN32_IE 0x0600
 #include <windows.h>
 #include <commctrl.h>
+#include <shlobj.h>
 #include <mmsystem.h>
 #include <stdio.h>
 #include <stdarg.h>
+#include <stddef.h>
 #include <string.h>
 #include <wchar.h>
 #include "codec.h"
@@ -945,6 +947,214 @@ static int WINAPI hk_LoadStringA(HINSTANCE h, UINT id, LPSTR buf, int cap) {
     return narrow(w, n, buf, cap, "LoadStringA");
 }
 
+/* ---- file paths ----------------------------------------------------------------------------- */
+
+/* Paths are game text too: the save folder 三國志Ⅵ with パワーアップキット sits in the exe as Shift-JIS,
+ * which cp950 cannot read. Paths the game hands to an A file function are decoded and go to the W
+ * function; paths Windows hands back are encoded, with run-time codes for characters that have no
+ * inside code (codec_reserve), so they go out again unchanged. docs/notes/save-path.md. */
+
+#define WPATH 1024
+static LONG g_path_logs;
+
+static void log_path(const char *fn, const wchar_t *w, int n) {
+    if (InterlockedIncrement(&g_path_logs) > 300) return;
+    char u[WPATH * 3];
+    utf8(w, n, u, sizeof u);
+    slog("path %s %s", fn, u);
+}
+
+static wchar_t *wide_or_null(Wide *w, const char *s) {
+    if (!s) return w->p = NULL;
+    return widen(w, s, -1);
+}
+
+/* A path from the game as UTF-16; NULL stays NULL. */
+static wchar_t *path_in(Wide *w, const char *fn, const char *s) {
+    if (wide_or_null(w, s)) log_path(fn, w->p, w->n);
+    return w->p;
+}
+
+/* Frees and keeps the W call's last error for the game. */
+static void path_free(Wide *w) {
+    DWORD e = GetLastError();
+    if (w->p) wfree(w);
+    SetLastError(e);
+}
+
+/* A path from Windows into a game buffer of cap bytes, written only if it fits with its NUL. Returns
+ * its length in bytes without the NUL. */
+static int path_out(const char *fn, const wchar_t *w, int n, char *out, int cap) {
+    DWORD e = GetLastError();
+    EnterCriticalSection(&g_lock);
+    int full = codec_reserve((const u16 *)w, n) < 0;
+    LeaveCriticalSection(&g_lock);
+    if (full) slog("%s: run-time codes used up", fn);
+    int need = narrow_len(w, n);
+    if (out && cap > need) narrow(w, n, out, cap, fn);
+    log_path(fn, w, n);
+    SetLastError(e);
+    return need;
+}
+
+/* The answer of a function that returns the length on success and, when the buffer is short, the
+ * size it needs with the NUL. */
+static DWORD path_answer(const char *fn, const wchar_t *w, DWORD n, char *buf, DWORD cap) {
+    if (!n || n >= WPATH) return 0;
+    DWORD need = (DWORD)path_out(fn, w, (int)n, buf, (int)cap);
+    return need < cap ? need : need + 1;
+}
+
+static HANDLE WINAPI hk_CreateFileA(LPCSTR name, DWORD acc, DWORD share, LPSECURITY_ATTRIBUTES sa, DWORD disp, DWORD fl,
+                                   HANDLE tmpl) {
+    Wide w;
+    HANDLE h = CreateFileW(path_in(&w, "CreateFileA", name), acc, share, sa, disp, fl, tmpl);
+    path_free(&w);
+    return h;
+}
+
+static BOOL WINAPI hk_CreateDirectoryA(LPCSTR name, LPSECURITY_ATTRIBUTES sa) {
+    Wide w;
+    BOOL ok = CreateDirectoryW(path_in(&w, "CreateDirectoryA", name), sa);
+    path_free(&w);
+    return ok;
+}
+
+static DWORD WINAPI hk_GetFileAttributesA(LPCSTR name) {
+    Wide w;
+    DWORD r = GetFileAttributesW(path_in(&w, "GetFileAttributesA", name));
+    path_free(&w);
+    return r;
+}
+
+static BOOL WINAPI hk_DeleteFileA(LPCSTR name) {
+    Wide w;
+    BOOL ok = DeleteFileW(path_in(&w, "DeleteFileA", name));
+    path_free(&w);
+    return ok;
+}
+
+static BOOL WINAPI hk_MoveFileA(LPCSTR from, LPCSTR to) {
+    Wide f, t;
+    path_in(&f, "MoveFileA", from);
+    BOOL ok = MoveFileW(f.p, path_in(&t, "MoveFileA", to));
+    path_free(&f);
+    path_free(&t);
+    return ok;
+}
+
+static BOOL WINAPI hk_GetDiskFreeSpaceA(LPCSTR root, LPDWORD spc, LPDWORD bps, LPDWORD nfree, LPDWORD total) {
+    Wide w;
+    BOOL ok = GetDiskFreeSpaceW(path_in(&w, "GetDiskFreeSpaceA", root), spc, bps, nfree, total);
+    path_free(&w);
+    return ok;
+}
+
+static BOOL WINAPI hk_GetVolumeInformationA(LPCSTR root, LPSTR vol, DWORD nvol, LPDWORD serial, LPDWORD maxlen,
+                                            LPDWORD flags, LPSTR fs, DWORD nfs) {
+    Wide w;
+    wchar_t wvol[MAX_PATH + 1], wfs[MAX_PATH + 1];
+    BOOL ok = GetVolumeInformationW(path_in(&w, "GetVolumeInformationA", root), vol ? wvol : NULL, vol ? MAX_PATH + 1 : 0,
+                                    serial, maxlen, flags, fs ? wfs : NULL, fs ? MAX_PATH + 1 : 0);
+    path_free(&w);
+    if (ok && ((vol && path_out("GetVolumeInformationA", wvol, lstrlenW(wvol), vol, (int)nvol) >= (int)nvol) ||
+               (fs && path_out("GetVolumeInformationA", wfs, lstrlenW(wfs), fs, (int)nfs) >= (int)nfs))) {
+        SetLastError(ERROR_BAD_LENGTH);
+        ok = FALSE;
+    }
+    return ok;
+}
+
+/* The game has no FindNextFileA: only the first match comes back through here. */
+static HANDLE WINAPI hk_FindFirstFileA(LPCSTR name, LPWIN32_FIND_DATAA fd) {
+    Wide w;
+    WIN32_FIND_DATAW fw;
+    HANDLE h = FindFirstFileW(path_in(&w, "FindFirstFileA", name), &fw);
+    path_free(&w);
+    if (h == INVALID_HANDLE_VALUE) return h;
+    memcpy(fd, &fw, offsetof(WIN32_FIND_DATAA, cFileName));
+    fd->cAlternateFileName[0] = 0;
+    path_out("FindFirstFileA", fw.cAlternateFileName, lstrlenW(fw.cAlternateFileName), fd->cAlternateFileName,
+             sizeof fd->cAlternateFileName);
+    if (path_out("FindFirstFileA", fw.cFileName, lstrlenW(fw.cFileName), fd->cFileName, MAX_PATH) >= MAX_PATH)
+        lstrcpyA(fd->cFileName, fd->cAlternateFileName);
+    return h;
+}
+
+static DWORD WINAPI hk_GetFullPathNameA(LPCSTR name, DWORD cap, LPSTR buf, LPSTR *part) {
+    Wide in;
+    wchar_t w[WPATH], *wpart = NULL;
+    DWORD n = GetFullPathNameW(path_in(&in, "GetFullPathNameA", name), WPATH, w, &wpart);
+    path_free(&in);
+    DWORD r = path_answer("GetFullPathNameA", w, n, buf, cap);
+    if (part && r && r < cap) *part = wpart ? buf + narrow_len(w, (int)(wpart - w)) : NULL;
+    return r;
+}
+
+static DWORD WINAPI hk_GetShortPathNameA(LPCSTR name, LPSTR buf, DWORD cap) {
+    Wide in;
+    wchar_t w[WPATH];
+    DWORD n = GetShortPathNameW(path_in(&in, "GetShortPathNameA", name), w, WPATH);
+    path_free(&in);
+    return path_answer("GetShortPathNameA", w, n, buf, cap);
+}
+
+static DWORD WINAPI hk_GetCurrentDirectoryA(DWORD cap, LPSTR buf) {
+    wchar_t w[WPATH];
+    return path_answer("GetCurrentDirectoryA", w, GetCurrentDirectoryW(WPATH, w), buf, cap);
+}
+
+static DWORD WINAPI hk_GetModuleFileNameA(HMODULE h, LPSTR buf, DWORD cap) {
+    wchar_t w[WPATH];
+    DWORD n = GetModuleFileNameW(h, w, WPATH);
+    if (!n || n >= WPATH) return 0;
+    DWORD need = (DWORD)path_out("GetModuleFileNameA", w, (int)n, buf, (int)cap);
+    if (need < cap) return need;
+    narrow(w, (int)n, buf, (int)cap, "GetModuleFileNameA"); /* truncated, as the A function does */
+    SetLastError(ERROR_INSUFFICIENT_BUFFER);
+    return cap;
+}
+
+static UINT WINAPI hk_GetTempFileNameA(LPCSTR dir, LPCSTR prefix, UINT unique, LPSTR buf) {
+    Wide d, p;
+    wchar_t w[MAX_PATH];
+    path_in(&d, "GetTempFileNameA", dir);
+    UINT r = GetTempFileNameW(d.p, wide_or_null(&p, prefix), unique, w);
+    path_free(&d);
+    path_free(&p);
+    if (r) path_out("GetTempFileNameA", w, lstrlenW(w), buf, MAX_PATH);
+    return r;
+}
+
+/* The game's 文件 (My Documents) folder; the save folder is built on it. */
+static BOOL WINAPI hk_SHGetPathFromIDListA(PCIDLIST_ABSOLUTE id, LPSTR buf) {
+    wchar_t w[MAX_PATH];
+    if (!SHGetPathFromIDListW(id, w)) return FALSE;
+    return path_out("SHGetPathFromIDListA", w, lstrlenW(w), buf, MAX_PATH) < MAX_PATH;
+}
+
+/* The CRT's system(): the game makes its save folder with mkdir "<文件>\KOEI\35th\三國志Ⅵ with ...\". */
+static BOOL WINAPI hk_CreateProcessA(LPCSTR app, LPSTR cmd, LPSECURITY_ATTRIBUTES pa, LPSECURITY_ATTRIBUTES ta,
+                                     BOOL inherit, DWORD fl, LPVOID env, LPCSTR dir, LPSTARTUPINFOA si,
+                                     LPPROCESS_INFORMATION pi) {
+    Wide a, c, d, desk, title;
+    STARTUPINFOW sw;
+    memcpy(&sw, si, sizeof sw); /* the same layout: only the string pointers differ */
+    sw.cb = sizeof sw;
+    sw.lpReserved = NULL;
+    sw.lpDesktop = wide_or_null(&desk, si->lpDesktop);
+    sw.lpTitle = wide_or_null(&title, si->lpTitle);
+    path_in(&a, "CreateProcessA", app);
+    path_in(&c, "CreateProcessA", cmd);
+    BOOL ok = CreateProcessW(a.p, c.p, pa, ta, inherit, fl, env, path_in(&d, "CreateProcessA", dir), &sw, pi);
+    path_free(&a);
+    path_free(&c);
+    path_free(&d);
+    path_free(&desk);
+    path_free(&title);
+    return ok;
+}
+
 /* ---- import table patch --------------------------------------------------------------------- */
 
 typedef struct { const char *dll, *name; void *hook; void *orig; } Hook;
@@ -979,6 +1189,21 @@ static Hook g_hooks[] = {
     {"kernel32.dll", "SizeofResource", hk_SizeofResource},
     {"user32.dll", "LoadMenuA", hk_LoadMenuA},
     {"user32.dll", "LoadStringA", hk_LoadStringA},
+    {"kernel32.dll", "CreateFileA", hk_CreateFileA},
+    {"kernel32.dll", "CreateDirectoryA", hk_CreateDirectoryA},
+    {"kernel32.dll", "GetFileAttributesA", hk_GetFileAttributesA},
+    {"kernel32.dll", "DeleteFileA", hk_DeleteFileA},
+    {"kernel32.dll", "MoveFileA", hk_MoveFileA},
+    {"kernel32.dll", "GetDiskFreeSpaceA", hk_GetDiskFreeSpaceA},
+    {"kernel32.dll", "GetVolumeInformationA", hk_GetVolumeInformationA},
+    {"kernel32.dll", "FindFirstFileA", hk_FindFirstFileA},
+    {"kernel32.dll", "GetFullPathNameA", hk_GetFullPathNameA},
+    {"kernel32.dll", "GetShortPathNameA", hk_GetShortPathNameA},
+    {"kernel32.dll", "GetCurrentDirectoryA", hk_GetCurrentDirectoryA},
+    {"kernel32.dll", "GetModuleFileNameA", hk_GetModuleFileNameA},
+    {"kernel32.dll", "GetTempFileNameA", hk_GetTempFileNameA},
+    {"kernel32.dll", "CreateProcessA", hk_CreateProcessA},
+    {"shell32.dll", "SHGetPathFromIDListA", hk_SHGetPathFromIDListA},
 };
 #define NHOOKS (sizeof g_hooks / sizeof g_hooks[0])
 

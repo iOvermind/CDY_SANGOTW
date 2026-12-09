@@ -15,4 +15,4 @@ cat build/rsrc/san6cht.rc build/bmp/bitmaps.rc > build/all.rc
 i686-w64-mingw32-windres -c 65001 -I build/rsrc -I build/bmp build/all.rc -O coff -o build/rsrc.o
 i686-w64-mingw32-gcc -O2 -Wall -Wextra -Wno-missing-field-initializers -Ibuild -shared -static-libgcc -o build/winmm.dll \
   san6cht.c codec.c forwards.S winmm.def build/rsrc.o \
-  -lgdi32 -luser32 -lcomctl32 -Wl,--kill-at -Wl,--enable-stdcall-fixup
+  -lgdi32 -luser32 -lcomctl32 -lshell32 -Wl,--kill-at -Wl,--enable-stdcall-fixup
