@@ -198,7 +198,7 @@ STYLE = {
                      add=1, at=(431, 94), parts=(('hilite', ((-1, 0),), 'light'), ('shadow', ((1, 0), (2, 0), (0, 1), (1, 1)), 'dark'))),
     # duel status panel (ikbkgnd 7) 体力 label, twice: blue Ming lettering with a dark outline on a stone plate;
     # only 体 is redrawn (the row's area), 力 stays
-    'stat': dict(glyphs='songti', fonts=GLYPHS['stat'], pred='blue', bg='plate', erase=1, parts=(('ring', N8, 'dark'),)),
+    'stat': dict(glyphs='songti', fonts=GLYPHS['stat'], face='bevel', pred='blue', bg='plate', erase=1, parts=(('ring', N8, 'dark'),)),
 }
 
 
@@ -611,6 +611,26 @@ def row_colour(cands, y):
     return min(set(ks), key=lambda k: (-ks.count(k), k))
 
 
+def edge_key(face, p):
+    """Which of p's four neighbours (left, right, up, down) lie outside the face: the side of the stroke p is on."""
+    x, y = p
+    return tuple(q not in face for q in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)))
+
+
+def bevel_colours(face, cands):
+    """{edge_key: commonest index} over the old face: a stroke's lit and shaded sides, as the original paints them."""
+    by = {}
+    for x, y, k in cands:
+        by.setdefault(edge_key(face, (x, y)), []).append(k)
+    return {key: min(set(ks), key=lambda k: (-ks.count(k), k)) for key, ks in by.items()}
+
+
+def bevel_colour(table, key, fallback):
+    """The colour of the nearest edge key the old face has (fewest differing sides; ties: lowest index)."""
+    return table[key] if key in table else min(table.items(), key=lambda kv: (sum(a != b for a, b in zip(kv[0], key)), kv[1]),
+                                 default=(None, fallback))[1]
+
+
 def flat_colour(cands):
     """The commonest index (lowest on a tie) of the old lettering face: one colour for the whole face."""
     ks = [c[2] for c in cands]
@@ -666,11 +686,14 @@ def redraw(orig, st, text, face0, clear, keep, place, donors=(), base=None, quar
             hole &= sib_hole
         inpaint(out, hole, st.get('window', 2), st.get('reach', 12))
 
+    bevel = bevel_colours(face0, samples['face']) if st.get('face') == 'bevel' else None
     parts = parts_of(new, st['parts'])
     for name in [n for n, _, _ in reversed(st['parts'])] + ['face']:
         for p in sorted(parts[name], key=lambda p: (p[1], p[0])):
             if out.inside(p) and p not in keep:
-                if name == 'face' and st.get('face') == 'rows':
+                if name == 'face' and st.get('face') == 'bevel':
+                    out[p] = bevel_colour(bevel, edge_key(new, p), flat_colour(samples['face']))
+                elif name == 'face' and st.get('face') == 'rows':
                     out[p] = row_colour(samples['face'], p[1])
                 elif name == 'face' and 'grey' in gst:
                     out[p] = flat_colour(samples['face'])
