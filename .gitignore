@@ -2,3 +2,4 @@ original/
 work/
 *.iso
 .venv/
+__pycache__/
