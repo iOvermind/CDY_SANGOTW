@@ -82,6 +82,7 @@ NUMERALS = {
     'biaukai': dict(font=BIAUKAI, px=24, aa=128),
     'noto': dict(font=NOTO_SERIF, px=20, aa=128),
     'songti': dict(font=SONGTI, px=21, aa=96),
+    'lisong': dict(font=LISONG, px=20, adv=0, grow=2, aa=160, grey=256),  # hard edges: transparent sprite
 }
 
 # Other glyph sources per style, chosen by SANGOTW_GLYPHS (a STYLE's own 'glyphs' is its default: the
@@ -168,12 +169,13 @@ STYLE = {
     'battle': dict(px=16, cell=(13, None, 'xy', 15), glyphs='lisong', fonts=GLYPHS['battle'], pred='light', area=(1, 4, 31, 28), bg='plate', erase=1,
                    parts=(('shadow', ((1, 1),), 'dark'),)),
     # 24x24 beige key with one dark 17 px glyph
-    'key': dict(px=24, cell=(17, 17, '', 0), pred='darkface', area=(3, 3, 21, 22), bg='plate', erase=0, parts=()),
-    # 64x32 mode banners (軍議 国政 戦争 戦闘): white 24-dot face, dark outline, drop shadow
-    'banner': dict(px=24, bold=0, pred='light', area=(2, 0, 63, 31), bg='plate', erase=2, reach=40,
+    'key': dict(px=24, cell=(17, 17, '', 0), glyphs='lisong', fonts=GLYPHS['key'], pred='darkface', area=(3, 3, 21, 22), bg='plate', erase=0, parts=()),
+    # 64x32 mode banners (軍議 国政 戦争 戦闘): white 24-dot face, dark outline, drop shadow; all three ink
+    # boxes centred at (31.5, 14.5), the bottom on the originals' (26), not each original's own face centre
+    'banner': dict(px=24, bold=0, glyphs='lisong', fonts=GLYPHS['banner'], at=(63, 29), pred='light', area=(2, 0, 63, 31), bg='plate', erase=2, reach=40,
                    parts=(('ring', N8, 'dark'), ('shadow', ((2, 2), (1, 2), (2, 1)), 'dark'))),
     # duel command captions: white face, black outline; 15 px glyphs with 2 px strokes, 1 px apart
-    'duel': dict(px=16, cell=(None, None, 'xy', 16), pred='opaque-light', bg='clear',
+    'duel': dict(px=16, cell=(None, None, 'xy', 16), glyphs='lisong', fonts=GLYPHS['duel'], pred='opaque-light', bg='clear',
                  parts=(('ring', N8, 'dark'),)),
     # duel round numerals between two wings: gold face (each entry its own colours: 壱 弐 orange, 参
     # yellow), dark outline; one glyph in the font NUMERALS[glyphs], its ink box centred on the
