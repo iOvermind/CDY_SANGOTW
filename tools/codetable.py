@@ -6,7 +6,8 @@ character gets the next free custom code, first in lead bytes 0x85-0x86 (unassig
 the user-defined area F0A2-F9FC. Codes are handed out in the order the sources list their text, so
 adding text at the end never moves an existing code.
 
-Sources, in order: the spike's message.s6 edits, the resource translations, the exe string patches.
+Sources, in order: the spike's message.s6 edits, the resource translations, the exe string patches,
+the names of the data files (tools/data/names_tc.tsv).
 The DLL reads the table as san6cht.tbl (CODE=char per line, CRLF).
 
 Usage: python3 -I tools/codetable.py <out.tbl>"""
@@ -60,10 +61,11 @@ def build(texts):
 
 def sources():
     """The text of every source, in assignment order."""
-    import build_spike, build_rsrc, exe_tc
+    import build_spike, build_rsrc, exe_tc, build_names
     yield from (''.join(lines) for lines in build_spike.EDITS.values())
     yield from (tc for _, tc in build_rsrc.load_tsv().values())
     yield from (tc for _, _, tc in exe_tc.load())
+    yield from build_names.texts()
 
 
 def table():

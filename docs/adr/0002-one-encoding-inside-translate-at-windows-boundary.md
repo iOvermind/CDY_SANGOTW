@@ -4,7 +4,7 @@
 
 文字離開遊戲、交給 Windows 的 A 函式時，DLL 把內部編碼解成 UTF-16，再改呼叫 W 函式；Windows 透過 A 函式把文字交回遊戲時，DLL 把 UTF-16 編回內部編碼。起因是製作新武將畫面的「敷嫣1 (184 ):」：exe 用 A 函式把 Shift-JIS 的「ｼﾅﾘｵ%d (%3d年) :」交給控制項，Windows 以 cp950 解讀，就變成亂碼。
 
-- **字碼表**：cp932 有的字用 cp932 原本的碼，遊戲自己的**外字**沿用 F040–F0A1（`tools/data/gaiji.tsv`），其他字才分配自訂碼，先用 0x85–0x86，再用使用者定義區 F0A2–F9FC，共 2159 個。message.s6、字串資源和 exe 字串都由 `tools/codetable.py` 統一產生字碼表，所以碼不會衝突。
+- **字碼表**：cp932 有的字用 cp932 原本的碼，遊戲自己的**外字**沿用 F040–F0A1（`tools/data/gaiji.tsv`），其他字才分配自訂碼，先用 0x85–0x86，再用使用者定義區 F0A2–F9FC，共 2159 個。message.s6、字串資源、exe 字串和資料檔的專名（`tools/build_names.py`）都由 `tools/codetable.py` 統一產生字碼表，所以碼不會衝突。
 - **送出文字**：畫字、視窗文字、對話框項目、下拉選單與清單項目、狀態列、清單檢視、標題列、頁籤、工具提示、選單、訊息框。
 - **讀回文字**：GetWindowTextA、GetWindowTextLengthA、WM_GETTEXT、CB_GETLBTEXT、LB_GETTEXT、LVM_GETITEM(TEXT)、GetMenuStringA、LoadStringA。長度以位元組計算，一律以呼叫端緩衝區的大小為上限，不會切開一個字。內部編碼和字碼表都沒有的字，寫成「？」並記錄在 log 裡。
 - **遊戲自己的視窗程序**：MFC 會把視窗子類別化。訊息送給遊戲自己的視窗程序時原樣傳遞，讓遊戲讀到自己的編碼；等遊戲把訊息轉交給 CallWindowProcA 或 DefWindowProcA 時才轉換。
