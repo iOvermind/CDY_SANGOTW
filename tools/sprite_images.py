@@ -138,9 +138,9 @@ GLYPHS = {
              'fusion': dict(font=FUSION, px=12, cell=(None, None, 'xy', 14)),
              'cubic': dict(font=CUBIC, px=12, cell=(None, None, 'xy', 14))},
     # 體力 on the duel panel: blue face, dark ring, on stone
-    'stat': {'songti': dict(font=SONGTI, px=21, aa=96),
-             **{f'{k}{g}': dict(v, grow=g) for g in (0, 1, 2, 3) for k, v in ming(21, 21, 0, grey=256).items()
-                if k in ('songti_aa', 'lisong')}},
+    'stat': {'songti': dict(font=SONGTI, px=21, aa=96, thick='xy'),
+             **{f'{k}{g}': dict(v, grow=g, thick='xy') for g in (0, 1, 2) for k, v in ming(21, 21, 0, grey=256).items()
+                if k in ('songti_aa', 'lisong', 'biaukai')}},
 }
 
 MIN_PIECE = 5
@@ -397,6 +397,8 @@ def coverage(text, st):
 def text_mask(text, st):
     """Set of (x, y) ink pixels of text in the style's weight."""
     st = glyph_style(st)
+    if 'thick' in st:  # strokes widened to 2 px, so a bevelled face has a lit and a shaded side
+        return embolden(text_mask(text, {k: v for k, v in st.items() if k not in ('thick', 'glyphs')}), st['thick'])
     if 'grey' in st:
         return {p for p, v in coverage(text, st).items() if v >= st['aa']}
     if 'pitch' in st:
