@@ -8,6 +8,7 @@ base layout), stays inside its group box and the dialog. Buttons stacked in a co
 they all can. A control with no free space widens the dialog instead: every control right of it moves
 right, group boxes and frames across it grow, and so does the dialog; dialogs whose controls the game
 moves itself (PLACED_BY_CODE) never grow, and what still does not fit is listed.
+Even margins are not decided here: the DLL measures them at run time (docs/notes/dialog-margins.md).
 Usage: python3 -I tools/dialog_fit.py <san6_dump.bin>             (writes the tsv, prints the report)
        python3 tools/dialog_fit.py <san6_dump.bin> --render <dir> <dialog>...   (before/after PNGs; Pillow)"""
 import dataclasses, math, os, sys

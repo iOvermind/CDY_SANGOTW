@@ -619,6 +619,7 @@ typedef LRESULT (*Send)(void *ctx, HWND h, UINT m, WPARAM wp, LPARAM lp);
 static LRESULT send_w(void *ctx, HWND h, UINT m, WPARAM wp, LPARAM lp) { (void)ctx; return SendMessageW(h, m, wp, lp); }
 
 static LRESULT (WINAPI *g_real_cwp)(WNDPROC, HWND, UINT, WPARAM, LPARAM);
+static void watch(HWND h, UINT m);
 static LRESULT send_proc(void *ctx, HWND h, UINT m, WPARAM wp, LPARAM lp) { return g_real_cwp((WNDPROC)ctx, h, m, wp, lp); }
 
 /* Translate message m carrying game text and deliver it with send. acp: the receiver is an ANSI
@@ -785,6 +786,7 @@ static LRESULT WINAPI hk_SendDlgItemMessageA(HWND dlg, int id, UINT m, WPARAM wp
 /* The game's procedure hands a message to the procedure it subclassed. MFC registers its classes
  * with the DefWindowProcA it imports, which is hk_DefWindowProcA: that one translates by itself. */
 static LRESULT WINAPI hk_CallWindowProcA(WNDPROC proc, HWND h, UINT m, WPARAM wp, LPARAM lp) {
+    watch(h, m);
     if (!in_exe((void *)proc) && !in_self((void *)proc) && h && lp) {
         if (m == WM_SETTEXT) {
             Wide w;
@@ -805,6 +807,7 @@ static LRESULT WINAPI hk_CallWindowProcA(WNDPROC proc, HWND h, UINT m, WPARAM wp
 }
 
 static LRESULT WINAPI hk_DefWindowProcA(HWND h, UINT m, WPARAM wp, LPARAM lp) {
+    watch(h, m);
     if (m == WM_SETTEXT && lp) {
         Wide w;
         widen(&w, (const char *)lp, -1);
@@ -817,6 +820,7 @@ static LRESULT WINAPI hk_DefWindowProcA(HWND h, UINT m, WPARAM wp, LPARAM lp) {
 }
 
 static LRESULT WINAPI hk_DefDlgProcA(HWND h, UINT m, WPARAM wp, LPARAM lp) {
+    watch(h, m);
     if (m == WM_SETTEXT && lp) {
         Wide w;
         widen(&w, (const char *)lp, -1);
@@ -910,11 +914,35 @@ static int ours(HMODULE h, LPCSTR name, LPCSTR type) {
     return (!h || h == g_exe) && FindResourceA(g_self, name, type);
 }
 
-static HRSRC WINAPI hk_FindResourceA(HMODULE h, LPCSTR name, LPCSTR type) {
-    return FindResourceA(ours(h, name, type) ? g_self : h, name, type);
+/* Which dialog a template is: FindResource gives the id for its HRSRC, LoadResource its bytes. */
+static struct { const void *key; int id; } g_tpl[32];
+static LONG g_ntpl;
+
+static void tpl_note(const void *key, int id) {
+    if (!key) return;
+    LONG i = InterlockedIncrement(&g_ntpl) - 1;
+    g_tpl[i % 32].key = key;
+    g_tpl[i % 32].id = id;
 }
 
-static HGLOBAL WINAPI hk_LoadResource(HMODULE h, HRSRC r) { return LoadResource(in_self(r) ? g_self : h, r); }
+static int tpl_id(const void *key) {
+    for (int i = 0; i < 32; i++)
+        if (g_tpl[i].key == key) return g_tpl[i].id;
+    return 0;
+}
+
+static HRSRC WINAPI hk_FindResourceA(HMODULE h, LPCSTR name, LPCSTR type) {
+    HRSRC r = FindResourceA(ours(h, name, type) ? g_self : h, name, type);
+    if (type == (LPCSTR)RT_DIALOG && IS_INTRESOURCE(name)) tpl_note(r, (int)(UINT_PTR)name);
+    return r;
+}
+
+static HGLOBAL WINAPI hk_LoadResource(HMODULE h, HRSRC r) {
+    HGLOBAL g = LoadResource(in_self(r) ? g_self : h, r);
+    int id = tpl_id(r);
+    if (id) tpl_note(g, id);
+    return g;
+}
 
 static DWORD WINAPI hk_SizeofResource(HMODULE h, HRSRC r) { return SizeofResource(in_self(r) ? g_self : h, r); }
 
@@ -930,6 +958,139 @@ static int WINAPI hk_LoadStringA(HINSTANCE h, UINT id, LPSTR buf, int cap) {
     int n = LoadStringW(g_self, id, (LPWSTR)&w, 0);
     if (n <= 0) return LoadStringA(h, id, buf, cap);
     return narrow(w, n, buf, cap, "LoadStringA");
+}
+
+/* ---- dialog margins ------------------------------------------------------------------------- */
+
+/* The width a dialog shows is Windows' and MFC's to decide, not the template's: a dialog bar floats in a
+ * frame that hides some of its right edge. So once a dialog has been laid out, its margins are measured
+ * as drawn: from the left of the area it shows to its leftmost control, and from its rightmost control to
+ * the right of that area (controls at x <= 1 or reaching the right edge are pictures and frames, not
+ * content). A dialog bar of ours whose right margin comes out narrower grows by the difference, through
+ * MFC's own size for it, so every later layout keeps it. Every dialog's margins go to the log.
+ * docs/notes/dialog-margins.md. */
+
+typedef struct {
+    HWND h;
+    int id;      /* template resource id; 0 if not looked up through FindResource */
+    int ours;    /* template served from this DLL */
+    SIZE made;   /* window size at creation: what CDialogBar::Create keeps as m_sizeDefault */
+    int pending; /* laid out since last measured */
+    int grown;   /* grown once already */
+    int logged[3]; /* client width and margins last logged */
+} Dlg;
+static Dlg g_dlgs[64];
+static UINT_PTR g_fit_timer;
+static VOID CALLBACK fit_all(HWND w, UINT m, UINT_PTR id, DWORD t);
+
+/* San6WPK.exe's MFC 4.2: CWnd::FromHandlePermanent, and CControlBar's m_hWnd and m_sizeDefault. */
+#define FROM_HANDLE_PERMANENT 0x2dd13e
+static const unsigned char k_from_handle[] = {0x6a, 0x00, 0xe8, 0x60, 0xff, 0xff, 0xff, 0x8b, 0xc8, 0x33, 0xc0,
+                                              0x85, 0xc9, 0x74, 0x0c, 0xff, 0x74, 0x24, 0x04, 0x83, 0xc1, 0x04};
+#define CWND_HWND 0x1c
+#define BAR_SIZE_DEFAULT 0x78
+
+static HWND WINAPI hk_CreateDialogIndirectParamA(HINSTANCE inst, LPCDLGTEMPLATEA t, HWND parent, DLGPROC proc, LPARAM lp) {
+    HWND h = CreateDialogIndirectParamA(inst, t, parent, proc, lp);
+    if (!h) return h;
+    Dlg *d = NULL;
+    for (int i = 0; i < 64 && !d; i++)
+        if (!g_dlgs[i].h || !IsWindow(g_dlgs[i].h)) d = &g_dlgs[i];
+    if (!d) return h;
+    RECT r;
+    GetWindowRect(h, &r);
+    *d = (Dlg){h, tpl_id(t), in_self(t), {r.right - r.left, r.bottom - r.top}, 1, 0, {-1}};
+    if (!g_fit_timer) g_fit_timer = SetTimer(NULL, 0, 0, fit_all);
+    return h;
+}
+
+/* A CDialogBar in a dock bar, floating or docked, grows by dx: its m_sizeDefault, then the frame lays
+ * its bars out again. 0 if h is not one (code or object not as expected). */
+static int grow_bar(Dlg *d, int dx) {
+    HWND dock = GetParent(d->h), frame = dock ? GetParent(dock) : NULL;
+    unsigned char *f = (unsigned char *)g_exe + FROM_HANDLE_PERMANENT;
+    if (!frame || !class_is(dock, "AfxControlBar42s") || !readable(f, sizeof k_from_handle) ||
+        memcmp(f, k_from_handle, sizeof k_from_handle))
+        return 0;
+    unsigned char *bar = ((void *(WINAPI *)(HWND))f)(d->h);
+    if (!bar || !readable(bar, BAR_SIZE_DEFAULT + 8) || *(HWND *)(bar + CWND_HWND) != d->h) return 0;
+    SIZE *size = (SIZE *)(bar + BAR_SIZE_DEFAULT);
+    if (size->cx != d->made.cx || size->cy != d->made.cy) return 0;
+    size->cx += dx;
+    RECT c;
+    GetClientRect(frame, &c);
+    SendMessageA(frame, WM_SIZE, SIZE_RESTORED, MAKELPARAM(c.right, c.bottom)); /* CFrameWnd::OnSize: RecalcLayout */
+    return 1;
+}
+
+static void fit(Dlg *d) {
+    HWND h = d->h;
+    LONG st = GetWindowLongA(h, GWL_STYLE);
+    RECT c;
+    if (!(st & WS_VISIBLE) || !GetClientRect(h, &c) || c.right <= 0) return;
+    RECT shown = c; /* in h's client coordinates: what its ancestors leave visible */
+    for (HWND w = h; GetWindowLongA(w, GWL_STYLE) & WS_CHILD;) {
+        HWND p = GetParent(w);
+        if (!p) break;
+        RECT pc;
+        GetClientRect(p, &pc);
+        MapWindowPoints(p, h, (POINT *)&pc, 2);
+        IntersectRect(&shown, &shown, &pc);
+        w = p;
+    }
+    int left = c.right, right = 0;
+    for (HWND k = GetWindow(h, GW_CHILD); k; k = GetWindow(k, GW_HWNDNEXT)) {
+        RECT r;
+        if (!(GetWindowLongA(k, GWL_STYLE) & WS_VISIBLE) || !GetWindowRect(k, &r)) continue;
+        MapWindowPoints(NULL, h, (POINT *)&r, 2);
+        if (r.left <= 1 || r.right >= c.right - 1 || r.right <= r.left) continue;
+        if (r.left < left) left = r.left;
+        if (r.right > right) right = r.right;
+    }
+    if (left >= right) return;
+    int ml = left - shown.left, mr = shown.right - right, dx = ml - mr;
+    char parent[64] = "";
+    if (st & WS_CHILD) GetClassNameA(GetParent(h), parent, sizeof parent);
+    const char *what = "";
+    if (dx > 0 && d->ours && (st & WS_CHILD) && !d->grown) {
+        d->grown = 1;
+        what = grow_bar(d, dx) ? "; grows" : "; not a dialog bar in a dock bar, left as is";
+    }
+    int now[3] = {c.right, ml, mr};
+    static int logs;
+    if (memcmp(now, d->logged, sizeof now) && logs++ < 400)
+        slog("dialog %d%s%s%s: client %ld wide, shows %ld..%ld, controls %d..%d, margins %d/%d%s", d->id,
+             d->ours ? "" : " (template not from the DLL)", *parent ? " in " : "", parent, c.right, shown.left,
+             shown.right, left, right, ml, mr, what);
+    memcpy(d->logged, now, sizeof now);
+}
+
+static VOID CALLBACK fit_all(HWND w, UINT m, UINT_PTR id, DWORD t) {
+    (void)w; (void)m; (void)t;
+    KillTimer(NULL, id);
+    g_fit_timer = 0;
+    for (int i = 0; i < 64; i++) {
+        Dlg *d = &g_dlgs[i];
+        if (!d->h || !d->pending) continue;
+        d->pending = 0;
+        if (IsWindow(d->h)) fit(d);
+        else d->h = NULL;
+    }
+}
+
+/* Every message a game dialog hands on passes here: measure once the layout has settled. */
+static void watch(HWND h, UINT m) {
+    if (m != WM_WINDOWPOSCHANGED && m != WM_NCDESTROY) return;
+    for (int i = 0; i < 64; i++) {
+        if (g_dlgs[i].h != h) continue;
+        if (m == WM_NCDESTROY) {
+            g_dlgs[i].h = NULL;
+            return;
+        }
+        g_dlgs[i].pending = 1;
+        if (!g_fit_timer) g_fit_timer = SetTimer(NULL, 0, 0, fit_all);
+        return;
+    }
 }
 
 /* ---- file paths ----------------------------------------------------------------------------- */
@@ -1164,6 +1325,7 @@ static Hook g_hooks[] = {
     {"user32.dll", "DefWindowProcA", hk_DefWindowProcA},
     {"user32.dll", "DefDlgProcA", hk_DefDlgProcA},
     {"user32.dll", "CreateWindowExA", hk_CreateWindowExA},
+    {"user32.dll", "CreateDialogIndirectParamA", hk_CreateDialogIndirectParamA},
     {"user32.dll", "MessageBoxA", hk_MessageBoxA},
     {"user32.dll", "AppendMenuA", hk_AppendMenuA},
     {"user32.dll", "InsertMenuA", hk_InsertMenuA},
