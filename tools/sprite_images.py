@@ -23,6 +23,8 @@ How a label is redrawn:
   of dense glyphs (擊 擒 謠 參) stay open. The 24 px strike, whose strokes are already 2 px,
   narrowed to 17-18 px gives the larger single glyphs without emboldening. The ink is centred on the old
   lettering, or on its first glyph where the style says so;
+- the command and battle buttons are Ming lettering, 儷宋 (LiSong Pro), antialiased: a one-colour face
+  and soft edges blended into the plate (GLYPHS, entries with grey);
 - a style's glyph source can be switched (GLYPHS; SANGOTW_GLYPHS below). The 'songti' option draws the
   labels in Songti TC instead of the strikes: each glyph rendered 8x larger, grown by a fraction of a
   pixel, box-averaged down (at the sub-pixel phase whose coverage is most nearly black and white), ink
@@ -64,6 +66,12 @@ NOTO_SERIF = ('NotoSerifTC-Regular.otf', 'Noto Serif TC', 'Regular')
 SONGTI_BOLD = ('Songti.ttc', 'Songti TC', 'Bold')
 BAOLI = ('Baoli.ttc', 'Baoli TC', 'Regular')  # 報隸-繁, clerical script
 LIBIAN = ('Libian.ttc', 'Libian TC', 'Regular')  # 隸變-繁, clerical script
+# pixel fonts drawn on a 12 px grid, no outline smoothing: Fusion Pixel 12px (TakWolf, SIL OFL 1.1) and Cubic 11
+# (ACh-K, free to use, modify and distribute); not on macOS, so name their directory in SANGOTW_FONTS
+FUSION = ('FusionPixel12_zh_tw.ttf', 'Fusion Pixel 12px Prop zh-TW', 'Regular')
+CUBIC = ('Cubic_11.ttf', 'Cubic 11', 'Regular')
+LISONG = ('LiSongPro.ttf', 'LiSong Pro', 'Light')  # 儷宋 Pro, Ming
+MINGLIU = ('mingliu.ttc', 'PMingLiU', 'Regular')  # 新細明體: a Windows font, name its directory in SANGOTW_FONTS
 
 # The duel round numerals 壹 貳 參 stand next to the untouched originals 肆 伍, a bold Ming face about 20x19 px
 # with 2 px stems and 1 px bars. Each candidate below draws them in one font: px: size, at which the font's
@@ -76,7 +84,11 @@ NUMERALS = {
     'songti': dict(font=SONGTI, px=21, aa=96),
 }
 
-# Other glyph sources per style, chosen by SANGOTW_GLYPHS (none is the default). 'songti': Songti TC through
+# Other glyph sources per style, chosen by SANGOTW_GLYPHS (a STYLE's own 'glyphs' is its default: the
+# buttons use 'lisong', 儷宋, user's choice 2026-12-09). Entries with grey: coverage(), px: em size, adv:
+# glyph origins this far apart, grow: outline grown by grow/8 px, aa: coverage from which a pixel is face (one
+# colour, the old face's commonest), grey: coverage from which an edge pixel blends the face colour into what
+# lies under it, in the nearest palette colour. 'songti': Songti TC through
 # hinted(): px: em size; pitch: glyph origins this far apart; grow: the outline grown by grow/8 px; aa:
 # coverage (0-255) from which a pixel is ink; valley: a pixel under this coverage stays clear where both
 # neighbours across it (left and right, or above and below) are ink-level and darker. Fitted to each
@@ -88,12 +100,29 @@ GLYPHS = {
     # draws them: overlap with the originals Songti 0.35, Baoli 0.39, Libian 0.44
     'city': {'songti': dict(font=SONGTI, px=16, h=14, pitch=16, grow=0, aa=96, valley=192),    # 1.37 1.28 | 1.38 1.38
              'baoli': dict(font=BAOLI, px=16, h=21, pitch=16, grow=0, aa=192, valley=192),     # 1.37 1.28 | 1.51 1.41
-             'libian': dict(font=LIBIAN, px=18, h=18, pitch=16, grow=1, aa=160, valley=192)},  # 1.37 1.28 | 1.43 1.31
-    'command': {'songti': dict(font=SONGTI, px=14, pitch=14, grow=2, aa=128, valley=192)},     # 1.56 1.46 | 1.73 1.62
-    'battle': {'songti': dict(font=SONGTI, px=15, pitch=15, grow=2, aa=128, valley=192)},      # 1.82 1.63 | 1.84 1.52
+             'libian': dict(font=LIBIAN, px=18, h=18, pitch=16, grow=1, aa=160, valley=192),   # 1.37 1.28 | 1.43 1.31
+             'fusion': dict(font=FUSION, px=12, track=2), 'cubic': dict(font=CUBIC, px=12, track=2)},
+    'command': {'songti': dict(font=SONGTI, px=14, pitch=14, grow=2, aa=128, valley=192),      # 1.56 1.46 | 1.73 1.62
+                'fusion': dict(font=FUSION, px=12, cell=(12, None, 'x', 14)),
+                'cubic': dict(font=CUBIC, px=12, cell=(12, None, 'x', 14)),
+                'songti_aa': dict(font=SONGTI, px=14, adv=14, grow=1, aa=160, grey=48),
+                'lisong': dict(font=LISONG, px=14, adv=14, grow=2, aa=160, grey=48),
+                'biaukai': dict(font=BIAUKAI, px=15, adv=14, grow=1, aa=160, grey=48),
+                'noto': dict(font=NOTO_SERIF, px=14, adv=14, grow=1, aa=160, grey=48),
+                'mingliu': dict(font=MINGLIU, px=14, adv=14, grow=1, aa=160, grey=48)},
+    'battle': {'songti': dict(font=SONGTI, px=15, pitch=15, grow=2, aa=128, valley=192),       # 1.82 1.63 | 1.84 1.52
+               'fusion': dict(font=FUSION, px=12, cell=(13, None, 'xy', 15)),
+               'cubic': dict(font=CUBIC, px=12, cell=(13, None, 'xy', 15)),
+               'songti_aa': dict(font=SONGTI, px=15, adv=15, grow=1, aa=160, grey=48),
+               'lisong': dict(font=LISONG, px=15, adv=15, grow=1, aa=160, grey=48),
+               'biaukai': dict(font=BIAUKAI, px=16, adv=15, grow=1, aa=160, grey=48),
+               'noto': dict(font=NOTO_SERIF, px=15, adv=15, grow=1, aa=160, grey=48),
+               'mingliu': dict(font=MINGLIU, px=15, adv=15, grow=1, aa=160, grey=48)},
     'key': {'songti': dict(font=SONGTI_BOLD, px=19, pitch=0, grow=1, aa=128, valley=192)},     # 2.27 1.58 | 1.88 1.63
     'banner': {'songti': dict(font=SONGTI, px=27, pitch=27, grow=1, aa=128, valley=192)},      # 1.91 1.53 | 1.96 1.48
-    'duel': {'songti': dict(font=SONGTI, px=16, pitch=16, grow=2, aa=128, valley=192)},        # 1.92 1.65 | 1.89 1.66
+    'duel': {'songti': dict(font=SONGTI, px=16, pitch=16, grow=2, aa=128, valley=192),         # 1.92 1.65 | 1.89 1.66
+             'fusion': dict(font=FUSION, px=12, cell=(None, None, 'xy', 14)),
+             'cubic': dict(font=CUBIC, px=12, cell=(None, None, 'xy', 14))},
 }
 
 MIN_PIECE = 5
@@ -121,10 +150,10 @@ STYLE = {
     'city': dict(px=16, bold=0, pred='opaque', bg='clear', parts=()),
     # command panel buttons, 32x32 framed stone: light face with a dark drop shadow. The originals are
     # 13 px wide glyphs, 2 px stems and 1-2 px bars, 27 px for two
-    'command': dict(px=16, cell=(12, None, 'x', 14), pred='light', area=(2, 6, 29, 26), bg='plate', erase=1,
+    'command': dict(px=16, cell=(12, None, 'x', 14), glyphs='lisong', fonts=GLYPHS['command'], pred='light', area=(2, 6, 29, 26), bg='plate', erase=1,
                     parts=(('shadow', ((1, 1),), 'dark'),)),
     # battle buttons, 32x32 striped plate between two colour bars: 14 px glyphs, 2 px strokes, 29 px for two
-    'battle': dict(px=16, cell=(13, None, 'xy', 15), pred='light', area=(1, 4, 31, 28), bg='plate', erase=1,
+    'battle': dict(px=16, cell=(13, None, 'xy', 15), glyphs='lisong', fonts=GLYPHS['battle'], pred='light', area=(1, 4, 31, 28), bg='plate', erase=1,
                    parts=(('shadow', ((1, 1),), 'dark'),)),
     # 24x24 beige key with one dark 17 px glyph
     'key': dict(px=24, cell=(17, 17, '', 0), pred='darkface', area=(3, 3, 21, 22), bg='plate', erase=0, parts=()),
@@ -324,10 +353,33 @@ def embolden(pts, axes):
     return pts
 
 
+def glyph_style(st):
+    """The style with its chosen glyph source's settings."""
+    return {**st, **st['fonts'][st['glyphs']]} if 'glyphs' in st else st
+
+
+def coverage(text, st):
+    """{(x, y): coverage 1-255} of text in an outline font: drawn SS x larger, grown by grow/SS px, box-averaged
+    down; glyphs adv px apart."""
+    px, n = st['px'], 2 * st['px']
+    f = font(st['font'], px * SS)
+    out = {}
+    for k, c in enumerate(text):
+        big = Image.new('L', (n * SS, n * SS), 0)
+        ImageDraw.Draw(big).text((0, 0), c, font=f, fill=255)
+        assert big.getbbox(), f'{c}: not in the font'
+        if st['grow']:
+            big = big.filter(ImageFilter.MaxFilter(2 * st['grow'] + 1))
+        a = big.resize((n, n), Image.BOX).load()
+        out.update({(k * st['adv'] + x, y): a[x, y] for y in range(n) for x in range(n) if a[x, y]})
+    return out
+
+
 def text_mask(text, st):
     """Set of (x, y) ink pixels of text in the style's weight."""
-    if 'glyphs' in st:
-        st = {**st, **st['fonts'][st['glyphs']]}
+    st = glyph_style(st)
+    if 'grey' in st:
+        return {p for p, v in coverage(text, st).items() if v >= st['aa']}
     if 'pitch' in st:
         return hinted(text, st)
     if 'aa' in st:
@@ -540,6 +592,12 @@ def row_colour(cands, y):
     return min(set(ks), key=lambda k: (-ks.count(k), k))
 
 
+def flat_colour(cands):
+    """The commonest index (lowest on a tie) of the old lettering face: one colour for the whole face."""
+    ks = [c[2] for c in cands]
+    return min(set(ks), key=lambda k: (-ks.count(k), k))
+
+
 def shift(c2, p2, t4=None):
     """Pixels to move ink whose box centre is c2 (twice the centre) so that it sits at p2 (twice the centre;
     halves round down). With t4 (four times the centre) it sits as near t4 as whole pixels allow, a tie
@@ -556,6 +614,7 @@ def redraw(orig, st, text, face0, clear, keep, place, donors=(), base=None, quar
     (sprite, hole) of entries drawn on the very same plate; where their lettering is not, their pixels are
     the plate itself. A style with 'add' erases nothing: face0 only lends its colours, moved onto the new ink."""
     out = (base or orig).copy()
+    gst = glyph_style(st)
     new = text_mask(text, st)
     cx, cy = bbox_centre2(new)
     dx, dy = shift(cx, place[0], quarter and quarter[0]), shift(cy, place[1], quarter and quarter[1])
@@ -594,10 +653,21 @@ def redraw(orig, st, text, face0, clear, keep, place, donors=(), base=None, quar
             if out.inside(p) and p not in keep:
                 if name == 'face' and st.get('face') == 'rows':
                     out[p] = row_colour(samples['face'], p[1])
+                elif name == 'face' and 'grey' in gst:
+                    out[p] = flat_colour(samples['face'])
                 else:
                     out[p] = nearest_colour(samples[name], p)
             elif not out.inside(p) and name == 'face':
                 sys.exit(f'{text}: glyph pixel {p} outside the {orig.w}x{orig.h} sprite')
+    if 'grey' in gst:  # the glyph edge: face colour blended into what lies under it, in any palette colour
+        face = orig.pal[flat_colour(samples['face'])]
+        used = [k for k in range(256) if orig.pal[k] != (255, 0, 255)]
+        cov = {(x + dx, y + dy): v for (x, y), v in coverage(text, gst).items()}
+        for p in sorted(cov, key=lambda p: (p[1], p[0])):
+            if p not in new and cov[p] >= gst['grey'] and out.inside(p) and p not in keep:
+                under = out.pal[out[p]]
+                t = [u + (f - u) * cov[p] // gst['aa'] for u, f in zip(under, face)]
+                out[p] = min(used, key=lambda k: (sum((a - b) ** 2 for a, b in zip(out.pal[k], t)), k))
     out.ink = new
     return out
 
