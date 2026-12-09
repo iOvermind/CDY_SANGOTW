@@ -6,7 +6,7 @@ Usage: python3 -I tools/build_rsrc.py <san6_dump.bin> <out dir>   (writes <out d
        python3 -I tools/build_rsrc.py <launcher.exe> <out dir> <tsv> <rc name>"""
 import os, re, sys
 sys.path.insert(0, os.path.dirname(__file__))
-import rsrc
+import rsrc, tc_rules
 from extract_rsrc import translatable
 
 TSV = os.path.join(os.path.dirname(__file__), 'data', 'rsrc_tc.tsv')
@@ -43,7 +43,7 @@ def problems(jp, tc):
             out.append('format ' + fmt)
     if jp.count('\n') < tc.count('\n'):
         out.append('more lines than jp')
-    return out
+    return out + tc_rules.problems(tc)
 
 
 def not_big5(tc):

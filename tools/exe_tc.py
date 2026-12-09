@@ -12,7 +12,7 @@ Usage: python3 -I tools/exe_tc.py <san6_dump.bin> <out.h>
        python3 -I tools/exe_tc.py --refs <exe_strings.jsonl>   (rewrites exe_refs.tsv, prints refusals)"""
 import json, os, re, struct, sys
 sys.path.insert(0, os.path.dirname(__file__))
-import codetable
+import codetable, tc_rules
 
 TSV = os.path.join(codetable.DATA, 'exe_tc.tsv')
 REFS = os.path.join(codetable.DATA, 'exe_refs.tsv')
@@ -84,7 +84,7 @@ def problems(image, rva, jp, tc, enc, refs):
             errors += [p for site, at, kind in refs[rva] if (p := site_problem(image, rva, site, at, kind))]
     if FMT.findall(jp) != FMT.findall(tc):
         errors.append('format directives differ')
-    return old, size, new, errors
+    return old, size, new, errors + tc_rules.problems(tc)
 
 
 def c_bytes(b):
