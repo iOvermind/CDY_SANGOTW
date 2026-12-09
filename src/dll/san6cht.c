@@ -393,7 +393,6 @@ static LONG WINAPI hk_TabbedTextOutA(HDC dc, int x, int y, LPCSTR s, int n, int 
     return TabbedTextOutW(dc, x, y, w, decode((const unsigned char *)s, n, w, 1024, NULL, NULL), nt, tabs, org);
 }
 
-static int snap_cell(HDC dc, const RECT *game, RECT *out);
 
 /* Multi-line text in a substituted font, one line per game line advance, each line centred in it. */
 static int draw_lines(HDC dc, const wchar_t *w, int n, LPRECT r, UINT fmt, int advance) {
@@ -425,12 +424,10 @@ static int draw_lines(HDC dc, const wchar_t *w, int n, LPRECT r, UINT fmt, int a
 static int WINAPI hk_DrawTextA(HDC dc, LPCSTR s, int n, LPRECT r, UINT fmt) {
     wchar_t w[2048];
     if (n < 0) n = (int)strlen(s);
-    char fn[32];
-    snprintf(fn, sizeof fn, "DrawTextA fmt=%x", fmt);
+    char fn[64];
+    snprintf(fn, sizeof fn, "DrawTextA fmt=%x x=%ld-%ld", fmt, r ? r->left : 0, r ? r->right : 0);
     log_text(fn, s, n);
     int k = decode((const unsigned char *)s, n, w, 2048, NULL, NULL);
-    RECT cell;
-    if ((fmt & DT_SINGLELINE) && !(fmt & DT_CALCRECT) && r && snap_cell(dc, r, &cell)) return DrawTextW(dc, w, k, &cell, fmt);
     int advance = game_advance(GetCurrentObject(dc, OBJ_FONT)) * g_line_pct / 100;
     if (advance > 0 && !(fmt & (DT_SINGLELINE | DT_WORDBREAK)) && wmemchr(w, '\n', k))
         return draw_lines(dc, w, k, r, fmt, advance);
@@ -615,43 +612,6 @@ static int holds_text(HWND h, const Msg *d) {
 
 /* ---- list-view columns ---------------------------------------------------------------------- */
 
-/* The game owner-draws its list-views: for each cell it asks LVM_GETITEMTEXTA, then DrawTextA into a
- * rectangle from its own fixed column table. So the cell follows the header (when
- * the user drags a divider), the DrawTextA right after such a request is moved into the list-view's
- * own sub-item rectangle. */
-static struct { HWND lv; int item, sub, armed; } g_cell;
-static LONG g_snap_logs;
-
-static void note_cell(HWND lv, int item, int sub) {
-    g_cell.lv = lv; g_cell.item = item; g_cell.sub = sub; g_cell.armed = 1;
-}
-
-static LONG g_miss_logs;
-static int snap_miss(HDC dc, const RECT *game, const char *why) {
-    if (InterlockedIncrement(&g_miss_logs) <= 300)
-        slog("cell miss (%s): dc window %p, armed lv %p item %d sub %d, game x %ld-%ld y %ld", why,
-             (void *)WindowFromDC(dc), (void *)g_cell.lv, g_cell.item, g_cell.sub, game->left, game->right, game->top);
-    return 0;
-}
-
-static int snap_cell(HDC dc, const RECT *game, RECT *out) {
-    if (!g_cell.armed) return snap_miss(dc, game, "not armed");
-    g_cell.armed = 0;
-    if (WindowFromDC(dc) != g_cell.lv || !IsWindow(g_cell.lv)) return snap_miss(dc, game, "other window");
-    RECT sr = {0};
-    sr.top = g_cell.sub;
-    sr.left = g_cell.sub ? LVIR_BOUNDS : LVIR_LABEL;
-    if (!SendMessageW(g_cell.lv, g_cell.sub ? LVM_GETSUBITEMRECT : LVM_GETITEMRECT, g_cell.item, (LPARAM)&sr))
-        return snap_miss(dc, game, "no rect");
-    *out = *game;
-    out->left = sr.left + 2;
-    out->right = sr.right - 2;
-    if (InterlockedIncrement(&g_snap_logs) <= 300)
-        slog("cell %p item %d sub %d: game x %ld-%ld -> %ld-%ld", (void *)g_cell.lv, g_cell.item, g_cell.sub,
-             game->left, game->right, out->left, out->right);
-    return 1;
-}
-
 /* ---- translation of one message ------------------------------------------------------------- */
 
 typedef LRESULT (*Send)(void *ctx, HWND h, UINT m, WPARAM wp, LPARAM lp);
@@ -670,6 +630,13 @@ static LRESULT send_proc(void *ctx, HWND h, UINT m, WPARAM wp, LPARAM lp) { retu
 static int WINAPI hk_LoadStringA(HINSTANCE h, UINT id, LPSTR buf, int cap);
 static LRESULT CALLBACK tip_owner(HWND h, UINT m, WPARAM wp, LPARAM lp, UINT_PTR id, DWORD_PTR ref) {
     (void)id; (void)ref;
+    if (m == WM_NOTIFYFORMAT && lp == NF_QUERY) {
+        char cls[32] = "";
+        GetClassNameA((HWND)wp, cls, sizeof cls);
+        if (!lstrcmpiA(cls, "tooltips_class32")) return NFR_UNICODE; /* so the tip asks with TTN_GETDISPINFOW */
+    }
+    if (m == WM_NOTIFY && lp && (int)((NMHDR *)lp)->code <= (int)TTN_FIRST && (int)((NMHDR *)lp)->code >= (int)TTN_LAST)
+        slog("tooltip notify %d to %p", (int)((NMHDR *)lp)->code, (void *)h);
     if (m != WM_NOTIFY || !lp || ((NMHDR *)lp)->code != TTN_GETDISPINFOW) return DefSubclassProc(h, m, wp, lp);
     NMTTDISPINFOW *w = (NMTTDISPINFOW *)lp;
     NMTTDISPINFOA a;
@@ -738,6 +705,9 @@ static LRESULT translate(const char *fn, HWND h, UINT m, WPARAM wp, LPARAM lp, S
             if (d->a == TTM_ADDTOOLA || d->a == TTM_SETTOOLINFOA) {
                 HWND owner = *(HWND *)(s + 8); /* TOOLINFO.hwnd gets TTN_GETDISPINFO */
                 if (owner && IsWindow(owner)) SetWindowSubclass(owner, tip_owner, 0x5336, 0);
+                HWND parent = GetParent(h);
+                if (parent && parent != owner) SetWindowSubclass(parent, tip_owner, 0x5336, 0);
+                slog("tooltip tool: tip %p owner %p parent %p flags %x", (void *)h, (void *)owner, (void *)parent, *(UINT *)(s + 4));
             }
             log_ui(fn, m, h, text == LPSTR_TEXTCALLBACKA ? "W callback" : "W no text", NULL, 0);
             return send(ctx, h, d->w, wp, (LPARAM)s);
@@ -750,7 +720,6 @@ static LRESULT translate(const char *fn, HWND h, UINT m, WPARAM wp, LPARAM lp, S
         wfree(&w);
         return r;
     }
-    if (m == LVM_GETITEMTEXTA) note_cell(h, (int)wp, ((LVITEMA *)lp)->iSubItem);
     /* STRUCT_OUT: the text comes back into the caller's buffer of cch bytes */
     int cch = *(int *)(s + d->cch);
     if (!has || !text || cch <= 0) return send(ctx, h, d->w, wp, (LPARAM)s);
