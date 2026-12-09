@@ -7,9 +7,14 @@ import struct
 
 
 class Disk:
-    def __init__(self, data):
+    def __init__(self, data, geometry=None):
+        """geometry (bytes a sector, sectors a cluster, reserved, FATs, root entries, sectors a FAT) for a
+        disk whose boot sector has no BIOS parameter block (San2's KOEI DOS disks: (1024, 1, 1, 2, 192, 2))."""
         self.d = bytearray(data)
-        bps, spc, res, nf, nroot, _tot, _med, spf = struct.unpack_from('<HBHBHHBH', self.d, 11)
+        if geometry:
+            bps, spc, res, nf, nroot, spf = geometry
+        else:
+            bps, spc, res, nf, nroot, _tot, _med, spf = struct.unpack_from('<HBHBHHBH', self.d, 11)
         self.bps, self.spc = bps, spc
         self.fat = bytes(self.d[res * bps:(res + spf) * bps])
         self.root = (res + nf * spf) * bps
