@@ -217,3 +217,6 @@ p21 從 17 變成 25（代入以前不算）。p15、p16、p21、p22、p48、p51
 驗證版要一起換的檔案：`build_message.py` 寫出的 message.s6、`src/dll/build.sh` 寫出的 winmm.dll 和 san6cht.tbl，以及
 `build_names.py` 寫出的劇本檔。三份 san6cht.tbl 相同。這次把訊息移到字碼表最後，內、吳、囊、彥、朵、步、溫、絕、繡、蔣、黃
 這 11 個字的碼變了：驗證版 10 以前的存檔，名字裡的這些字會顯示錯，下一版的 README 要寫明請開新遊戲。
+
+標題畫面：`python3 -I tools/title_image.py original/San6WPK <out>` 寫出 setup.S6（副標パワーアップキット改成威力加強版，
+文字與字型記在 `tools/data/image_tc.tsv`），連同 before/after 預覽 PNG；只有 setup.S6 要放進 game 資料夾。
