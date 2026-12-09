@@ -17,7 +17,7 @@ def main(dump, out):
     for r in exe_merge.rows(exe_merge.REVIEW):
         rva = int(r['rva'], 16)
         if rva not in applied:
-            how = '保留日文' if r['decision'] == 'keep' else '未套用'
+            how = '保留日文' if r['decision'] == 'keep' else '字同日文' if r['tc'] == r['jp'] else '未套用'
         else:
             size = exe_tc.slot(image, rva, r['jp'].replace('\\n', '\n').encode('cp932'))
             how = '原位' if len(enc(applied[rva])) <= size else f'搬移（{len(refs.get(rva, []))} 處參照）'
