@@ -127,7 +127,7 @@ int main(int argc, char **argv) {
     int n = load(argv[1]);
     int gaiji;
     every_entry(argv[1], &gaiji);
-    check(gaiji == 55, "all 55 gaiji F040-F0A1 are in the table");
+    check(gaiji == 57, "all 57 gaiji F040-F0A1 are in the table");
     printf("%d table entries, %d gaiji\n", n, gaiji);
 
     /* the exe's own format string, as the dialog bug saw it (.data rva 0x370858) */
