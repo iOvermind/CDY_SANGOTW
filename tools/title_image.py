@@ -4,8 +4,8 @@ setup.S6 is a plain Windows BMP: 1008x720, 8 bits per pixel, 256-colour palette,
 The 三國志Ⅵ logo above already reads 國 and stays. The subtitle sits alone on black (x 329-666,
 y 472-567), so it is erased to the background index and drawn again in the same build-up as the
 original lettering: an olive face with a grainy yellow-green dither, a 1px dark outline, a gold rim
-lit from the top left, and a brown extrusion below; under it a straight bar in the same style (the
-original bar zigzags between the katakana). Every pixel is mapped to the nearest colour among those
+lit from the top left, and a brown extrusion below. The original's underline (a bar that zigzags
+between the katakana) is dropped: the box is left black under the text. Every pixel is mapped to the nearest colour among those
 the original subtitle uses, so the palette, header and file size stay byte for byte and only pixels
 inside the subtitle box change. Text and font come from tools/data/image_tc.tsv.
 
@@ -21,7 +21,6 @@ BLACK = 16                       # background index
 EM, TOP, PITCH = 62, 466, 66     # glyph em (px), em top, advance; centred on the original's centre
 BOLD = 0.75                      # extra stroke (px): the original letters are about 10px thick
 CX = (329 + 667) / 2
-BAR = (334, 544, 662, 553)       # bar face, x0 y0 x1 y1 inclusive
 EXTRUDE = 7                      # depth of the brown extrusion under each face
 SS = 4                           # supersampling for the glyph outlines
 SEED = 6
@@ -31,8 +30,7 @@ DARK = (24, 16, 8)
 RIM_HI, RIM_LEFT, RIM_OUT = (247, 239, 107), (214, 181, 57), (173, 123, 49)
 EXT_DARK, EXT_TOP, EXT_BOTTOM, EXT_EDGE = (15, 23, 15), (110, 74, 32), (66, 49, 24), (41, 33, 16)
 GREEN = (181, 222, 82)  # the dither colour in the face
-FACE = {'glyph': ((181, 181, 165), (150, 140, 122), 0.55),   # (grey at top, grey at bottom, green share at top)
-        'bar': ((140, 132, 74), (132, 115, 90), 0.0)}
+FACE = ((181, 181, 165), (150, 140, 122), 0.55)   # (grey at top, grey at bottom, green share at top)
 
 FONT_DIRS = ('/System/Library/Fonts', '/System/Library/Fonts/Supplemental', '/Library/Fonts',
              os.path.expanduser('~/Library/Fonts'), '/System/Library/AssetsV2/com_apple_MobileAsset_Font*/*/AssetData')
@@ -89,13 +87,11 @@ def dilate(m, r):
     return m
 
 
-def draw(mask, bar):
+def draw(mask):
     """RGB rendering of the subtitle on black, inside BOX."""
     x0, y0, x1, y1 = BOX
     rnd = random.Random(SEED)
-    face = Image.new('L', mask.size, 0)
-    face.paste(mask)
-    face.paste(255, (bar[0], bar[1], bar[2] + 1, bar[3] + 1))
+    face = mask
     F, D1, D2, D3 = (m.load() for m in (face, dilate(face, 1), dilate(face, 2), dilate(face, 3)))
     G = mask.load()
     # counters (background enclosed by a glyph) get only the dark outline and a short shadow, so the
@@ -114,11 +110,9 @@ def draw(mask, bar):
     for y in range(y0, y1):
         for x in range(x0, x1):
             if F[x, y]:
-                kind = 'glyph' if G[x, y] else 'bar'
-                top, bottom, green = FACE[kind]
-                t = (y - gy0) / (gy1 - gy0) if kind == 'glyph' else (y - bar[1]) / (bar[3] - bar[1])
-                t = min(max(t, 0), 1)
-                c = GREEN if rnd.random() < green * (1 - t) + 0.08 * (kind == 'glyph') else lerp(top, bottom, t)
+                top, bottom, green = FACE
+                t = min(max((y - gy0) / (gy1 - gy0), 0), 1)
+                c = GREEN if rnd.random() < green * (1 - t) + 0.08 else lerp(top, bottom, t)
                 c = tuple(v + rnd.uniform(-9, 9) for v in c)
             elif D1[x, y]:
                 c = DARK
@@ -170,8 +164,8 @@ def build(steam, out):
 
     mask = glyph_mask(r, (w, h))
     gb = mask.getbbox()
-    assert gb and gb[0] > x0 + 4 and gb[2] < x1 - 4 and gb[1] > y0 + 4 and gb[3] < BAR[1] - 6, f'glyphs outside the box: {gb}'
-    art = draw(mask, BAR)
+    assert gb and gb[0] > x0 + 4 and gb[2] < x1 - 4 and gb[1] > y0 + 4 and gb[3] < y1 - 4, f'glyphs outside the box: {gb}'
+    art = draw(mask)
 
     near = {}
 

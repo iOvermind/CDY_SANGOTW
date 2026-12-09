@@ -7,9 +7,9 @@ of the label, then the Chinese label is drawn the way the Japanese one was: Song
 state, a soft light glow behind the strokes in the F and D states. LINKMG (my GAMECITY) stays as is.
 
 Bitmap 200, the launcher's background, carries the box-art logo: 三國志Ⅵ (already 國) over a sunburst
-and two swords, with 歴史シミュレーションゲーム above Ⅵ and "with パワーアップキット" below. Those two lines
-are erased and the background under them rebuilt (see title()), then 歷史模擬遊戲 and 威力加強版 are drawn
-in the original's manner; the wording and faces are in tools/data/image_tc.tsv.
+and two swords, with 歴史シミュレーションゲーム above Ⅵ and "with パワーアップキット" (underlined) below.
+Those two lines are erased and the background under them rebuilt (see title()), then 歷史模擬遊戲 and
+威力加強版 are drawn in the original's manner, without the underline; the wording and faces are in tools/data/image_tc.tsv.
 
   python3 -I tools/launcher_bitmaps.py build <launcher.exe> <out dir>   BMPs, previews, bitmaps.rc
   python3 -I tools/launcher_bitmaps.py fit <launcher.exe>               re-derive GLOW from the originals
@@ -217,6 +217,7 @@ SUN = (181.5, 124.0)            # centre of the sunburst, fitted to the rays (le
 SUB_BOX = (76, 284, 286, 357)   # "with" and パワーアップキット with its underline, outline and halo
 TAG_BOX = (200, 211, 280, 224)  # 歴史シミュレーションゲーム
 BLADE_ROWS = (282, 358)         # clean rows above and below SUB_BOX where the blue blade is seen
+RULE = 360                      # the gold rule over the bottom panel: the sunburst ends above it
 SUB_HALO, TAG_HALO = 5, 2       # erased margin around the lettering (px)
 SUB_INK, SUB_RIM = (32, 21, 18), (250, 250, 250)   # face and outline of パワーアップキット, sampled
 SHADE = (14, 5, 6)              # the dark halo that keeps the rays off the lettering, sampled
@@ -280,18 +281,20 @@ def blade_columns(im):
 def rebuild(im, hole):
     """Fill hole (set of (x, y)) from the sunburst: each pixel is interpolated between the nearest clean
     points inward and outward along its ray from SUN; the vertical blue blade is interpolated along its
-    column. Clean: not in the hole and neither bright nor saturated (no logo, blade or lettering)."""
+    column. Clean: not in the hole and neither bright nor saturated (no logo, blade or lettering). Rays are
+    followed only above RULE: below it lies the plain panel, which would darken the rays near the rule."""
     p = im.load()
     w, h = im.size
     ok = Image.new('L', im.size, 0)
-    ok.putdata([255 if (x, y) not in hole and sat(p[x, y]) < 40 and sum(p[x, y]) < 3 * 150 else 0
+    # the rule and the panel count as clean here only so that the erosion keeps the rows just above the rule
+    ok.putdata([255 if y >= RULE or (x, y) not in hole and sat(p[x, y]) < 40 and sum(p[x, y]) < 3 * 150 else 0
                 for y in range(h) for x in range(w)])
     ok = ok.filter(ImageFilter.MinFilter(5)).load()  # 2px off the logo's antialiased rims too
     clean = [[ok[x, y] > 0 for x in range(w)] for y in range(h)]
 
     def sample(fx, fy):
         ix, iy = int(math.floor(fx)), int(math.floor(fy))
-        if not (0 <= ix < w - 1 and 0 <= iy < h - 1):
+        if not (0 <= ix < w - 1 and 0 <= iy < RULE - 1):
             return None
         if not (clean[iy][ix] and clean[iy][ix + 1] and clean[iy + 1][ix] and clean[iy + 1][ix + 1]):
             return None
@@ -314,7 +317,7 @@ def rebuild(im, hole):
         ux, uy = dx / r, dy / r
         found = []
         for sgn in (1, -1):
-            for k in range(1, 160):
+            for k in range(1, 400):
                 c = sample(x + sgn * k * ux, y + sgn * k * uy)
                 if c:
                     found.append((k, c))
@@ -332,10 +335,9 @@ def rebuild(im, hole):
     return blade
 
 
-def text_alpha(text, f, size, centre, track=0, bar=None):
+def text_alpha(text, f, size, centre, track=0):
     """Antialiased coverage (L, full image size) of text in f (loaded at 4x the target size, which is
-    drawn 4x supersampled) centred on centre, plus an optional underline
-    bar (x0, x1, y0, y1 relative to the text's ink box: x stretched over it, y below its bottom)."""
+    drawn 4x supersampled) centred on centre."""
     ss = 4
     canvas = Image.new('L', (size[0] * ss, size[1] * ss), 0)
     d = ImageDraw.Draw(canvas)
@@ -348,10 +350,6 @@ def text_alpha(text, f, size, centre, track=0, bar=None):
     big = Image.new('L', canvas.size, 0)
     ox, oy = round(centre[0] * ss - ink.width / 2), round(centre[1] * ss - ink.height / 2)
     big.paste(ink, (ox, oy))
-    if bar:
-        d = ImageDraw.Draw(big)
-        d.rectangle((ox + bar[0] * ss, oy + ink.height + bar[2] * ss, ox + ink.width + bar[1] * ss - 1,
-                     oy + ink.height + bar[3] * ss - 1), fill=255)
     return big.resize(size, Image.BOX)
 
 
@@ -389,7 +387,7 @@ def title(orig, out):
 
     sub = rows['パワーアップキット']
     f = title_font(sub, int(sub['size']) * 4)
-    a = text_alpha(sub['tc'], f, im.size, (176, 320), int(sub['track']), bar=(-6, 6, 5, 10))
+    a = text_alpha(sub['tc'], f, im.size, (176, 320), int(sub['track']))
     blend(im, grow(a, 3).filter(ImageFilter.GaussianBlur(1.0)), SHADE)    # the rays stop short of it
     blend(im, grow(a, 2).filter(ImageFilter.GaussianBlur(3)), SUB_RIM, 0.45)  # soft light glow
     blend(im, grow(a, 2).filter(ImageFilter.GaussianBlur(0.6)), SUB_RIM)     # white outline

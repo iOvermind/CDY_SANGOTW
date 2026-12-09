@@ -1,4 +1,4 @@
 file	jp	tc	font_file	font_family	font_style	size	track	notes
-setup.S6	パワーアップキット	威力加強版	Kaiti.ttc	Kaiti TC	Black			標題畫面副標；產品名照 term_decisions 三國志Ⅵ威力加強版。三國志Ⅵ logo 本身已是「國」，不動。楷體 Black 近似原 logo 的毛筆感，五字在 46px 高仍可辨。
-San6WPK_Launcher.exe#200	パワーアップキット	威力加強版	Lantinghei.ttc	Lantinghei TC	Heavy	36	2	啟動器背景圖 200 的副標；同標題畫面寫「威力加強版」，「with」拿掉（產品名 三國志Ⅵ威力加強版 沒有 with）。原片假名下的鋸齒底線改直線。
+setup.S6	パワーアップキット	威力加強版	Kaiti.ttc	Kaiti TC	Black			標題畫面副標；產品名照 term_decisions 三國志Ⅵ威力加強版。三國志Ⅵ logo 本身已是「國」，不動。楷體 Black 近似原 logo 的毛筆感，五字在 46px 高仍可辨。原片假名下的鋸齒底線拿掉，不畫底線。
+San6WPK_Launcher.exe#200	パワーアップキット	威力加強版	Lantinghei.ttc	Lantinghei TC	Heavy	36	2	啟動器背景圖 200 的副標；同標題畫面寫「威力加強版」，「with」拿掉（產品名 三國志Ⅵ威力加強版 沒有 with）。原片假名下的鋸齒底線拿掉，不畫底線。
 San6WPK_Launcher.exe#200	歴史シミュレーションゲーム	歷史模擬遊戲	Lantinghei.ttc	Lantinghei TC	Demibold	10	1	Ⅵ 上方的類型標語。啟動器譯文用「遊戲」（開始遊戲），模擬＝シミュレーション。

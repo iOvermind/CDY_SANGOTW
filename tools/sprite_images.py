@@ -14,7 +14,8 @@ How a label is redrawn:
   inpainting, each hole pixel copied from the plate pixel whose surroundings match best;
 - the new text comes from a bitmap strike (the hand-tuned dots, no antialiasing) of Apple LiGothic at
   16 or 24 px, or Apple LiSung at 24 px for the Ming lettering, optionally emboldened by one pixel as
-  the originals are; its ink is centred on the old;
+  the originals are; the round numerals use LiGothic's hinted outline rendered in monochrome at 20 px,
+  which has no strike; its ink is centred on the old;
 - face, outline, shadow and highlight take, pixel by pixel, the colour of the nearest original pixel of
   the same part, so gradients, speckle and the greyed state carry over and no new colour appears.
 Everything is integer and ordered, so the output is the same on every run.
@@ -35,6 +36,7 @@ N8 = ((-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1))
 # px: strike size; bold: widen strokes by 1px; track: extra advance; font: other than GOTHIC;
 # pred: which pixels of the original are lettering face; area: x0 y0 x1 y1 where it is looked for;
 # face 'rows': face colour by row (a clean vertical gradient) instead of from the nearest original pixel;
+# face_from: entry whose face gives the face colours, instead of each entry's own;
 # window, reach: inpainting patch radius and search radius;
 # bg: 'clear' (transparent sprite) or 'plate' (inpainted); parts: drawn around the face, in this order,
 # each (name, offsets from face pixels, test on original pixels to sample its colours from);
@@ -58,9 +60,11 @@ STYLE = {
     # duel command captions: white face, black outline
     'duel': dict(px=16, bold=0, pred='opaque-light', bg='clear',
                  parts=(('ring', N8, 'dark'),)),
-    # duel round numerals between two wings: gold face, dark outline (outside only: 貳 and 參 are dense at 16 px)
-    'round': dict(px=16, bold=0, pred='opaque-light', bg='clear', keep='common', face='rows',
-                  parts=(('outer', N8, 'dark'),)),
+    # duel round numerals between two wings: gold face, dark outline. 壹 貳 參 share one look: 20 px (the
+    # height of 壱/弐/参; 參 clogs at 16 px when emboldened), a full ring as on 壱, and the face colours of 壱
+    # (entry 8) for all three, since the original 参 is yellow where 壱 and 弐 are orange
+    'round': dict(px=20, bold=0, pred='opaque-light', bg='clear', keep='common', face='rows', face_from=8,
+                  parts=(('ring', N8, 'dark'),)),
     # 勝ち抜き戦 wins board: red Ming face lit from the left, shadow right and below, on stone
     'wall': dict(px=24, bold=1, face='rows', font=('AppleLiSung-Light.ttf', 'Apple LiSung', 'Light'), pred='red',
                  area=(270, 112, 356, 146), bg='plate', erase=2, window=3, reach=18,
@@ -328,13 +332,14 @@ def row_colour(cands, y):
     return min(set(ks), key=lambda k: (-ks.count(k), k))
 
 
-def redraw(orig, st, text, face0, clear, keep, place, donors=()):
+def redraw(orig, st, text, face0, clear, keep, place, donors=(), face_src=None):
     """orig with the lettering face0 replaced by text, ink centred at place (twice the centre).
     donors: (sprite, hole) of entries drawn on the very same plate; where their lettering is not, their
-    pixels are the plate itself."""
+    pixels are the plate itself. face_src: (sprite, face) to take the face colours from instead."""
     out = orig.copy()
     old = parts_of(face0, st['parts'])
-    samples = {'face': [(x, y, orig[x, y]) for x, y in sorted(face0, key=lambda p: (p[1], p[0]))]}
+    src, src_face = face_src or (orig, face0)
+    samples = {'face': [(x, y, src[x, y]) for x, y in sorted(src_face, key=lambda p: (p[1], p[0]))]}
     for name, _, test in st['parts']:
         samples[name] = [(x, y, orig[x, y]) for x, y in sorted(old[name], key=lambda p: (p[1], p[0]))
                          if orig.inside((x, y)) and (x, y) not in keep and part_test(orig, (x, y), test)]
@@ -413,11 +418,15 @@ def build(steam, out):
                     assert same * 10 >= len(both) * 9, f'{name} {ids[0]} and {i} are not on the same plate ({same}/{len(both)})'
                     donors.append((sib, sib_hole))
             place = bbox_centre2(face)
+            face_src = None
+            if 'face_from' in st:
+                src = Sprite(data, entries[st['face_from']], pal)
+                face_src = (src, find_face(src, st, clear, keep))
             for i, sp in zip(ids, sprites):
                 off = (0, 0) if sp is ref else best_offset(sp, face, st)
                 f = {(x + off[0], y + off[1]) for x, y in face if sp.inside((x + off[0], y + off[1]))}
                 new = redraw(sp, st, r['tc'], f, clear, keep, (place[0] + 2 * off[0], place[1] + 2 * off[1]),
-                             donors if sp is ref else ())
+                             donors if sp is ref else (), face_src)
                 body[sp.at:sp.at + sp.w * sp.h] = bytes(new.px)
                 shots.append((f'{i} {r["jp"]}>{r["tc"]}', sp.image(clear), new.image(clear)))
                 print(f'{name} #{i}: {r["jp"]} -> {r["tc"]} (offset {off})', file=sys.stderr)
