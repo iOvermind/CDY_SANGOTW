@@ -13,14 +13,20 @@ How a label is redrawn:
 - it is erased: on a transparent sprite to the transparent index; on a textured plate by exemplar
   inpainting, each hole pixel copied from the plate pixel whose surroundings match best;
 - the new text comes from a bitmap strike (the hand-tuned dots, no antialiasing) of Apple LiGothic at
-  16 or 24 px, or Apple LiSung at 24 px for the Ming lettering. The originals use a bold 14-16 dot
-  font with strokes about 2 px wide, so the small labels are built in that weight: each glyph's ink is
-  cut out of the strike, narrowed to the original's glyph size by dropping its most redundant columns
+  16 or 24 px, or Apple LiSung at 24 px for the Ming lettering. The duel round numerals and the duel
+  panel's 體 are Ming lettering from an outline font instead (NUMERALS; Songti TC by default),
+  antialiased and cut at a coverage level, sized and centred to match the untouched 肆 伍.
+  The originals use a bold 14-16 dot font with strokes about 2 px wide, so the small labels are built
+  in that weight: each glyph's ink is cut out of the strike, narrowed to the original's glyph size by dropping its most redundant columns
   and rows (lines that repeat a neighbour first, lines that would close a 1-px gap or delete a 1-px
   stroke last), and emboldened one pixel right and down except next to a gap of 1 or 2 px, so the counters
   of dense glyphs (擊 擒 謠 參) stay open. The 24 px strike, whose strokes are already 2 px,
   narrowed to 17-18 px gives the larger single glyphs without emboldening. The ink is centred on the old
   lettering, or on its first glyph where the style says so;
+- a style with 'add' adds lettering where there was none (the wins board's heading), its colours
+  taken from the board's own lettering;
+- rows on the same entry build on each other; a row's area column limits it to one label of a large
+  sprite;
 - face, outline, shadow and highlight take, pixel by pixel, the colour of the nearest original pixel of
   the same part, so gradients, speckle and the greyed state carry over and no new colour appears.
 Everything is integer and ordered, so the output is the same on every run.
@@ -29,7 +35,7 @@ Everything is integer and ordered, so the output is the same on every run.
 writes the changed .S6 files and previews. With the old official Traditional Chinese release's .S6
 files, it also checks that no redrawn entry is byte for byte the old release's: those glyphs are a
 reference for weight and placement only. Without that directory the check is skipped.
-Run with the repo's .venv (Pillow)."""
+Run with the repo's .venv (Pillow). Fonts: see FONT_DIRS; SANGOTW_FONTS names one more directory."""
 import csv, glob, os, struct, sys
 from PIL import Image, ImageDraw, ImageFont
 
@@ -37,7 +43,25 @@ DATA = os.path.join(os.path.dirname(__file__), 'data', 'sprite_tc.tsv')
 PALETTE = 'mainspr.S6'
 FONT_DIRS = ('/System/Library/Fonts', '/System/Library/Fonts/Supplemental', '/Library/Fonts',
              os.path.expanduser('~/Library/Fonts'), '/System/Library/AssetsV2/com_apple_MobileAsset_Font*/*/AssetData')
+# fonts: (file, family, style). Apple's are macOS system fonts (LiGothic, LiSung, BiauKai: Font Book downloads,
+# Songti: preinstalled); Noto Serif TC is SIL OFL 1.1, from github.com/notofonts/noto-cjk (Serif2.003,
+# 15_NotoSerifTC.zip): install it, or name its directory in SANGOTW_FONTS
 GOTHIC = ('AppleLiGothic-Medium.ttf', 'Apple LiGothic', 'Medium')  # bitmap strikes at 12, 16, 24 px
+LISUNG = ('AppleLiSung-Light.ttf', 'Apple LiSung', 'Light')  # bitmap strike at 24 px
+BIAUKAI = ('BiauKai.ttc', 'BiauKaiTC', 'Regular')  # 標楷體
+SONGTI = ('Songti.ttc', 'Songti TC', 'Regular')  # 宋體-繁
+NOTO_SERIF = ('NotoSerifTC-Regular.otf', 'Noto Serif TC', 'Regular')
+
+# The duel round numerals 壹 貳 參 stand next to the untouched originals 肆 伍, a bold Ming face about 20x19 px
+# with 2 px stems and 1 px bars. Each candidate below draws them in one font: px: size, at which the font's
+# own 肆 伍 come out as large as the originals'; aa: antialiased coverage (0-255) from which a pixel is ink.
+# 'gothic' is the earlier build (the LiGothic 24 px strike narrowed to 18 px). STYLE round 'glyphs' picks one.
+NUMERALS = {
+    'gothic': dict(px=24, cell=(18, 18, '', 0)),
+    'biaukai': dict(font=BIAUKAI, px=24, aa=128),
+    'noto': dict(font=NOTO_SERIF, px=20, aa=128),
+    'songti': dict(font=SONGTI, px=21, aa=96),
+}
 
 MIN_PIECE = 5
 N8 = ((-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1))
@@ -45,6 +69,9 @@ N8 = ((-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1))
 # cell (instead of bold and track): the bold small-label build, (w, h, embolden, advance): each glyph's ink
 # narrowed to at most w x h (None: as struck), emboldened along embolden ('x', 'xy' or ''), glyphs advance
 # pixels apart from ink start to ink start;
+# font, px, aa: an outline font antialiased at px, ink from coverage aa; glyphs: such a font from NUMERALS;
+# centre_on: the ink box centred on that of these entries (their mean); at: the ink centred here (twice the
+# centre); add: nothing is erased, the found lettering only lends its colours;
 # pred: which pixels of the original are lettering face; area: x0 y0 x1 y1 where it is looked for;
 # anchor 'first': the new ink is centred on the old lettering's first glyph (its leftmost run of columns),
 # not on the whole lettering;
@@ -73,15 +100,23 @@ STYLE = {
     # duel command captions: white face, black outline; 15 px glyphs with 2 px strokes, 1 px apart
     'duel': dict(px=16, cell=(None, None, 'xy', 16), pred='opaque-light', bg='clear',
                  parts=(('ring', N8, 'dark'),)),
-    # duel round numerals between two wings: gold face (each entry its own colours: 参 is yellow, 壱 弐
-    # orange), dark outline; one 18 px glyph as the original's
-    'round': dict(px=24, cell=(18, 18, '', 0), pred='opaque-light', bg='clear', keep='common', face='rows',
+    # duel round numerals between two wings: gold face (each entry its own colours: 壱 弐 orange, 参
+    # yellow), dark outline; one glyph in the font NUMERALS[glyphs], its ink box centred on the
+    # centre of 肆 and 伍 (centre_on; a half-pixel tie goes to the middle of the gap between the wings)
+    'round': dict(glyphs='songti', centre_on=(11, 12), pred='opaque-light', bg='clear', keep='common', face='rows',
                   parts=(('ring', N8, 'dark'),)),
     # 勝ち抜き戦 wins board: red Ming face lit from the left, shadow right and below, on stone. The count
     # word follows the number in the box, so it stands where the original's first glyph (人) stands
-    'wall': dict(px=24, bold=1, face='rows', font=('AppleLiSung-Light.ttf', 'Apple LiSung', 'Light'), pred='red',
+    'wall': dict(px=24, bold=1, face='rows', font=LISUNG, pred='red',
                  area=(270, 112, 356, 146), bg='plate', erase=2, window=3, reach=18, anchor='first',
                  parts=(('hilite', ((-1, 0),), 'light'), ('shadow', ((1, 0), (2, 0), (0, 1), (1, 1)), 'dark'))),
+    # the wins board's heading 戰勝人數 above the number box, where the old official release has one (centre
+    # 215.5, 47 there): the board's own lettering (人抜き) and colours, added on the bare stone
+    'wallhead': dict(px=24, bold=1, face='rows', font=LISUNG, pred='red', area=(270, 112, 356, 146), bg='plate',
+                     add=1, at=(431, 94), parts=(('hilite', ((-1, 0),), 'light'), ('shadow', ((1, 0), (2, 0), (0, 1), (1, 1)), 'dark'))),
+    # duel status panel (ikbkgnd 7) 体力 label, twice: blue Ming lettering with a dark outline on a stone plate;
+    # only 体 is redrawn (the row's area), 力 stays
+    'stat': dict(font=SONGTI, px=21, aa=96, pred='blue', bg='plate', erase=1, parts=(('ring', N8, 'dark'),)),
 }
 
 
@@ -143,12 +178,29 @@ class Sprite:
 
 def font(spec, px):
     file, family, style = spec
-    for d in FONT_DIRS:
+    dirs = FONT_DIRS + ((os.environ['SANGOTW_FONTS'],) if os.environ.get('SANGOTW_FONTS') else ())
+    for d in dirs:
         for path in sorted(glob.glob(os.path.join(d, file))):
-            f = ImageFont.truetype(path, px)
-            if f.getname() == (family, style):
-                return f
-    sys.exit(f'font {family} {style} ({file}) not found; on macOS download it in Font Book')
+            for index in range(32 if path.endswith('.ttc') else 1):
+                try:
+                    f = ImageFont.truetype(path, px, index=index)
+                except OSError:
+                    break
+                if f.getname() == (family, style):
+                    return f
+    sys.exit(f'font {family} {style} ({file}) not found; on macOS download it in Font Book, or set SANGOTW_FONTS')
+
+
+def outline(text, st):
+    """Set of (x, y) ink pixels of text in an outline font: antialiased, a pixel is ink from coverage aa."""
+    px = st['px']
+    f = font(st['font'], px)
+    im = Image.new('L', ((px + st.get('track', 0)) * len(text) + px, px * 2), 0)
+    d = ImageDraw.Draw(im)
+    for k, c in enumerate(text):
+        d.text((k * (px + st.get('track', 0)), 0), c, font=f, fill=255)
+    a = im.load()
+    return {(x, y) for y in range(im.height) for x in range(im.width) if a[x, y] >= st['aa']}
 
 
 def strike(text, st, advance):
@@ -206,6 +258,10 @@ def embolden(pts, axes):
 
 def text_mask(text, st):
     """Set of (x, y) ink pixels of text in the style's weight."""
+    if 'glyphs' in st:
+        st = {**st, **NUMERALS[st['glyphs']]}
+    if 'aa' in st:
+        return outline(text, st)
     if 'cell' not in st:
         pts = strike(text, st, st['px'] + st.get('track', 0))
         if st['bold']:
@@ -285,6 +341,9 @@ def is_face(sp, xy, pred, clear):
         return sp.lum(xy) > 150
     if pred == 'darkface':
         return sp.lum(xy) < 110
+    if pred == 'blue':
+        r, g, b = sp.rgb(xy)
+        return b > r + 50 and b > 90
     if pred == 'red':
         r, g, b = sp.rgb(xy)
         return r > g + 50 and r > 90
@@ -411,19 +470,41 @@ def row_colour(cands, y):
     return min(set(ks), key=lambda k: (-ks.count(k), k))
 
 
-def redraw(orig, st, text, face0, clear, keep, place, donors=()):
-    """orig with the lettering face0 replaced by text, ink centred at place (twice the centre).
-    donors: (sprite, hole) of entries drawn on the very same plate; where their lettering is not, their
-    pixels are the plate itself."""
-    out = orig.copy()
+def shift(c2, p2, t4=None):
+    """Pixels to move ink whose box centre is c2 (twice the centre) so that it sits at p2 (twice the centre;
+    halves round down). With t4 (four times the centre) it sits as near t4 as whole pixels allow, a tie
+    going to the side nearer p2."""
+    if t4 is None:
+        return (p2 - c2) // 2
+    d = (t4 - 2 * c2) // 4
+    return min((d, d + 1), key=lambda d: (abs(2 * (c2 + 2 * d) - t4), abs(c2 + 2 * d - p2), d))
+
+
+def redraw(orig, st, text, face0, clear, keep, place, donors=(), base=None, quarter=None):
+    """orig with the lettering face0 replaced by text, ink centred at place (twice the centre; quarter: see
+    shift). base: the sprite to draw into, if not orig (an earlier row already changed it). donors:
+    (sprite, hole) of entries drawn on the very same plate; where their lettering is not, their pixels are
+    the plate itself. A style with 'add' erases nothing: face0 only lends its colours, moved onto the new ink."""
+    out = (base or orig).copy()
+    new = text_mask(text, st)
+    cx, cy = bbox_centre2(new)
+    dx, dy = shift(cx, place[0], quarter and quarter[0]), shift(cy, place[1], quarter and quarter[1])
+    new = {(x + dx, y + dy) for x, y in new}
+
     old = parts_of(face0, st['parts'])
-    samples = {'face': [(x, y, orig[x, y]) for x, y in sorted(face0, key=lambda p: (p[1], p[0]))]}
+    mx = my = 0
+    if st.get('add'):  # colours sampled as if the old lettering stood where the new one goes
+        (ox, oy), (nx, ny) = bbox_centre2(face0), bbox_centre2(new)
+        mx, my = (nx - ox) // 2, (ny - oy) // 2
+    samples = {'face': [(x + mx, y + my, orig[x, y]) for x, y in sorted(face0, key=lambda p: (p[1], p[0]))]}
     for name, _, test in st['parts']:
-        samples[name] = [(x, y, orig[x, y]) for x, y in sorted(old[name], key=lambda p: (p[1], p[0]))
+        samples[name] = [(x + mx, y + my, orig[x, y]) for x, y in sorted(old[name], key=lambda p: (p[1], p[0]))
                          if orig.inside((x, y)) and (x, y) not in keep and part_test(orig, (x, y), test)]
         assert samples[name], f'no {name} pixels to take colours from'
 
-    if st['bg'] == 'clear':
+    if st.get('add'):
+        pass
+    elif st['bg'] == 'clear':
         x0, y0, x1, y1 = area_of(st, orig)
         for y in range(y0, y1):
             for x in range(x0, x1):
@@ -437,10 +518,6 @@ def redraw(orig, st, text, face0, clear, keep, place, donors=()):
             hole &= sib_hole
         inpaint(out, hole, st.get('window', 2), st.get('reach', 12))
 
-    new = text_mask(text, st)
-    cx, cy = bbox_centre2(new)
-    dx, dy = (place[0] - cx) // 2, (place[1] - cy) // 2
-    new = {(x + dx, y + dy) for x, y in new}
     parts = parts_of(new, st['parts'])
     for name in [n for n, _, _ in reversed(st['parts'])] + ['face']:
         for p in sorted(parts[name], key=lambda p: (p[1], p[0])):
@@ -451,6 +528,7 @@ def redraw(orig, st, text, face0, clear, keep, place, donors=()):
                     out[p] = nearest_colour(samples[name], p)
             elif not out.inside(p) and name == 'face':
                 sys.exit(f'{text}: glyph pixel {p} outside the {orig.w}x{orig.h} sprite')
+    out.ink = new
     return out
 
 
@@ -475,6 +553,72 @@ def not_old_tc(name, body, entries, ids, old_tc):
         assert body[at:at + w * h] != old[o_at:o_at + o_w * o_h], f'{name} #{i} is the old release\'s pixels'
 
 
+def common(data, entries, pal, i, others, clear):
+    """Pixels of entry i identical in every entry of others (the wings around a numeral)."""
+    ref = Sprite(data, entries[i], pal)
+    sib = [Sprite(data, entries[int(j)], pal) for j in others]
+    return {(x, y) for y in range(ref.h) for x in range(ref.w)
+            if ref[x, y] != clear and all(s[x, y] == ref[x, y] for s in sib)}
+
+
+def style_of(r):
+    st = STYLE[r['style']]
+    if r['area']:
+        st = {**st, 'area': tuple(int(v) for v in r['area'].split())}
+    return st
+
+
+def draw_row(name, data, body, entries, pal, r, st):
+    """Redraw the entries of row r (analysed on the original data, drawn over body as it stands);
+    returns (entry, original sprite, new sprite, state offset, transparent index) for each."""
+    ids = [int(v) for v in r['entries'].split()]
+    sprites = [Sprite(data, entries[i], pal) for i in ids]
+    ref = sprites[0]
+    clear = clear_index(ref) if st['bg'] == 'clear' else None
+    keep = set()
+    if st.get('keep') == 'common':
+        keep = common(data, entries, pal, ids[0], r['siblings'].split(), clear)
+    face = find_face(ref, st, clear, keep)
+    assert face, f'{name} {ids[0]}: no lettering found'
+    donors = []
+    if st['bg'] == 'plate' and r['siblings']:
+        hole = hole_of(ref, st, face)
+        for i in r['siblings'].split():
+            sib = Sprite(data, entries[int(i)], pal)
+            sib_hole = dilate(hole_of(sib, st, find_face(sib, st, clear, keep)), 1, sib)  # and its fringe
+            both = [(x, y) for y in range(ref.h) for x in range(ref.w) if (x, y) not in hole | sib_hole]
+            same = sum(ref[p] == sib[p] for p in both)
+            assert same * 10 >= len(both) * 9, f'{name} {ids[0]} and {i} are not on the same plate ({same}/{len(both)})'
+            donors.append((sib, sib_hole))
+    place = st['at'] if 'at' in st else bbox_centre2(first_glyph(face) if st.get('anchor') == 'first' else face)
+    quarter = None
+    if 'centre_on' in st:
+        # the mean ink box centre of the untouched numerals (four times); a tie goes to the wings' middle
+        group = [ids[0]] + [int(i) for i in r['siblings'].split()]
+        cs = [bbox_centre2(find_face(Sprite(data, entries[j], pal), st, clear,
+                                     common(data, entries, pal, j, [k for k in group if k != j], clear)))
+              for j in st['centre_on']]
+        assert len(cs) == 2
+        quarter = (cs[0][0] + cs[1][0], cs[0][1] + cs[1][1])
+        place = bbox_centre2(keep)
+    out = []
+    for i, sp in zip(ids, sprites):
+        off = (0, 0) if sp is ref else best_offset(sp, face, st)
+        f = {(x + off[0], y + off[1]) for x, y in face if sp.inside((x + off[0], y + off[1]))}
+        new = redraw(sp, st, r['tc'], f, clear, keep, (place[0] + 2 * off[0], place[1] + 2 * off[1]),
+                     donors if sp is ref else (), Sprite(bytes(body), entries[i], pal), quarter)
+        body[sp.at:sp.at + sp.w * sp.h] = bytes(new.px)
+        if quarter:
+            ink = new.ink
+            (x2, y2), (w, h) = bbox_centre2(ink), (max(x for x, _ in ink) - min(x for x, _ in ink) + 1,
+                                                    max(y for _, y in ink) - min(y for _, y in ink) + 1)
+            print(f'{name} #{i}: {w}x{h} ink centred at {x2 / 2}, {y2 / 2}; target {quarter[0] / 4}, '
+                  f'{quarter[1] / 4} (mean of #{st["centre_on"][0]}, #{st["centre_on"][1]}), wings {place[0] / 2}, '
+                  f'{place[1] / 2}', file=sys.stderr)
+        out.append((i, sp, new, off, clear))
+    return out
+
+
 def build(steam, out, old_tc=None):
     pal = palette(steam)
     os.makedirs(out, exist_ok=True)
@@ -487,37 +631,15 @@ def build(steam, out, old_tc=None):
         body = bytearray(data)
         shots, redrawn = [], []
         for r in rs:
-            st = STYLE[r['style']]
-            ids = [int(v) for v in r['entries'].split()]
-            sprites = [Sprite(data, entries[i], pal) for i in ids]
-            ref = sprites[0]
-            clear = clear_index(ref) if st['bg'] == 'clear' else None
-            keep = set()
-            if st.get('keep') == 'common':
-                sib = [Sprite(data, entries[int(i)], pal) for i in r['siblings'].split()]
-                keep = {(x, y) for y in range(ref.h) for x in range(ref.w)
-                        if ref[x, y] != clear and all(s[x, y] == ref[x, y] for s in sib)}
-            face = find_face(ref, st, clear, keep)
-            assert face, f'{name} {ids[0]}: no lettering found'
-            donors = []
-            if st['bg'] == 'plate' and r['siblings']:
-                hole = hole_of(ref, st, face)
-                for i in r['siblings'].split():
-                    sib = Sprite(data, entries[int(i)], pal)
-                    sib_hole = dilate(hole_of(sib, st, find_face(sib, st, clear, keep)), 1, sib)  # and its fringe
-                    both = [(x, y) for y in range(ref.h) for x in range(ref.w) if (x, y) not in hole | sib_hole]
-                    same = sum(ref[p] == sib[p] for p in both)
-                    assert same * 10 >= len(both) * 9, f'{name} {ids[0]} and {i} are not on the same plate ({same}/{len(both)})'
-                    donors.append((sib, sib_hole))
-            place = bbox_centre2(first_glyph(face) if st.get('anchor') == 'first' else face)
-            for i, sp in zip(ids, sprites):
-                off = (0, 0) if sp is ref else best_offset(sp, face, st)
-                f = {(x + off[0], y + off[1]) for x, y in face if sp.inside((x + off[0], y + off[1]))}
-                new = redraw(sp, st, r['tc'], f, clear, keep, (place[0] + 2 * off[0], place[1] + 2 * off[1]),
-                             donors if sp is ref else ())
-                body[sp.at:sp.at + sp.w * sp.h] = bytes(new.px)
+            st = style_of(r)
+            for i, sp, new, off, clear in draw_row(name, data, body, entries, pal, r, st):
                 redrawn.append(i)
-                shots.append((f'{i} {r["jp"]}>{r["tc"]}', sp.image(clear), new.image(clear)))
+                before, after = sp.image(clear), new.image(clear)
+                if r['area'] or 'at' in st:  # a label on a large sprite: only around it
+                    x0, y0, x1, y1 = st['area'] if r['area'] else (0, 0, sp.w, sp.h)
+                    box = (max(0, x0 - 8), max(0, y0 - 8), min(sp.w, x1 + 8), min(sp.h, y1 + 8))
+                    before, after = before.crop(box), after.crop(box)
+                shots.append((f'{i} {r["jp"]}>{r["tc"]}', before, after))
                 print(f'{name} #{i}: {r["jp"]} -> {r["tc"]} (offset {off})', file=sys.stderr)
         assert len(body) == len(data) and body[:entries[0][0]] == data[:entries[0][0]]
         not_old_tc(name, body, entries, redrawn, old_tc)
