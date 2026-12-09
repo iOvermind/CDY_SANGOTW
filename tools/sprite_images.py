@@ -138,7 +138,7 @@ GLYPHS = {
              'fusion': dict(font=FUSION, px=12, cell=(None, None, 'xy', 14)),
              'cubic': dict(font=CUBIC, px=12, cell=(None, None, 'xy', 14))},
     # 體力 on the duel panel: blue face, dark ring, on stone
-    'stat': {'songti': dict(font=SONGTI, px=21, aa=96, thick='xy'),
+    'stat': {'songti': dict(font=SONGTI, px=21, aa=96),  # user's choice 2026-12-10 (bevelled, strokes as struck)
              **{f'{k}{g}': dict(v, grow=g, thick='xy') for g in (0, 1, 2) for k, v in ming(21, 21, 0, grey=256).items()
                 if k in ('songti_aa', 'lisong', 'biaukai')}},
 }
