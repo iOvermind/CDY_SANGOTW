@@ -22,8 +22,10 @@ ikbkgnd.s6	9		貳	round	8 10 11 12		dialog-130-45 貳
 ikbkgnd.s6	10		參	round	8 9 11 12		dialog-130-46 參
 ikbkgnd.s6	11		肆	round	8 9 10 12		字不變，只換成與壹貳參同一字型（宋體）
 ikbkgnd.s6	12		伍	round	8 9 10 11		同上
-ikbkgnd.s6	7		體	stat		14 259 37 285	單挑狀態面板的「体力」（左上）；exe-360730 體力。只重畫「体」，「力」原樣；area 只圍住「体」。體 用宋體-繁 21px（macOS 系統字型），藍色與深色描邊取自原圖「体」
+ikbkgnd.s6	7		體	stat		14 259 37 285	單挑狀態面板的「体力」（左上）；exe-360730 體力。「体」「力」各一列（力字不變，只換字型）；area 只圍住一字。體 用宋體-繁 21px（macOS 系統字型），藍色與深色描邊取自原圖「体」
+ikbkgnd.s6	7		力	stat		37 259 60 285	同一面板「力」：字不變，只換成與「體」同一字型
 ikbkgnd.s6	7		體	stat		686 399 709 425	同一面板右下的「体力」，與左上同一塊底板
+ikbkgnd.s6	7		力	stat		709 399 732 425	右下「力」，同上
 ikbkgnd.s6	14		生擒	duel			單挑技能；dialog-262-42 生擒
 ikbkgnd.s6	15		引誘	duel			dialog-262-43 引誘
 ikbkgnd.s6	16		換人	duel			dialog-262-45 換人

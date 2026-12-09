@@ -137,6 +137,10 @@ GLYPHS = {
              'songti': dict(font=SONGTI, px=16, pitch=16, grow=2, aa=128, valley=192),         # 1.92 1.65 | 1.89 1.66
              'fusion': dict(font=FUSION, px=12, cell=(None, None, 'xy', 14)),
              'cubic': dict(font=CUBIC, px=12, cell=(None, None, 'xy', 14))},
+    # 體力 on the duel panel: blue face, dark ring, on stone
+    'stat': {'songti': dict(font=SONGTI, px=21, aa=96),
+             **{f'{k}{g}': dict(v, grow=g) for g in (0, 1, 2, 3) for k, v in ming(21, 21, 0, grey=256).items()
+                if k in ('songti_aa', 'lisong')}},
 }
 
 MIN_PIECE = 5
@@ -194,7 +198,7 @@ STYLE = {
                      add=1, at=(431, 94), parts=(('hilite', ((-1, 0),), 'light'), ('shadow', ((1, 0), (2, 0), (0, 1), (1, 1)), 'dark'))),
     # duel status panel (ikbkgnd 7) 体力 label, twice: blue Ming lettering with a dark outline on a stone plate;
     # only 体 is redrawn (the row's area), 力 stays
-    'stat': dict(font=SONGTI, px=21, aa=96, pred='blue', bg='plate', erase=1, parts=(('ring', N8, 'dark'),)),
+    'stat': dict(glyphs='songti', fonts=GLYPHS['stat'], pred='blue', bg='plate', erase=1, parts=(('ring', N8, 'dark'),)),
 }
 
 
