@@ -129,7 +129,8 @@ GLYPHS = {
                'noto': dict(font=NOTO_SERIF, px=15, adv=15, grow=1, aa=160, grey=48),
                'mingliu': dict(font=MINGLIU, px=15, adv=15, grow=1, aa=160, grey=48)},
     'key': {'songti': dict(font=SONGTI_BOLD, px=19, pitch=0, grow=1, aa=128, valley=192),      # 2.27 1.58 | 1.88 1.63
-            **ming(19, 0, 2)},
+            **ming(19, 0, 2),
+            'songti_thin': dict(font=SONGTI, px=19, adv=0, grow=0, aa=160, grey=48)},  # user's choice 2026-12-10
     'banner': {'songti': dict(font=SONGTI, px=27, pitch=27, grow=1, aa=128, valley=192),       # 1.91 1.53 | 1.96 1.48
                **ming(26, 27, 2)},
     'duel': {**ming(16, 16, 2, grey=256),
@@ -169,7 +170,7 @@ STYLE = {
     'battle': dict(px=16, cell=(13, None, 'xy', 15), glyphs='lisong', fonts=GLYPHS['battle'], pred='light', area=(1, 4, 31, 28), bg='plate', erase=1,
                    parts=(('shadow', ((1, 1),), 'dark'),)),
     # 24x24 beige key with one dark 17 px glyph
-    'key': dict(px=24, cell=(17, 17, '', 0), glyphs='lisong', fonts=GLYPHS['key'], pred='darkface', area=(3, 3, 21, 22), bg='plate', erase=0, parts=()),
+    'key': dict(px=24, cell=(17, 17, '', 0), glyphs='songti_thin', fonts=GLYPHS['key'], pred='darkface', area=(3, 3, 21, 22), bg='plate', erase=0, parts=()),
     # 64x32 mode banners (軍議 国政 戦争 戦闘): white 24-dot face, dark outline, drop shadow; all three ink
     # boxes centred at (31.5, 14.5), the bottom on the originals' (26), not each original's own face centre
     'banner': dict(px=24, bold=0, glyphs='lisong', fonts=GLYPHS['banner'], at=(63, 29), pred='light', area=(2, 0, 63, 31), bg='plate', erase=2, reach=40,

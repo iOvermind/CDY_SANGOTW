@@ -17,9 +17,11 @@ TOSHI.S6	259 260 261		將	key			dialog-277-11、dialog-299-10 將
 TOSHI.S6	357		國政	banner			階段標題
 TOSHI.S6	358		戰爭	banner	359		
 TOSHI.S6	359		戰鬥	banner	358		dialog-300-15 戰鬥
-ikbkgnd.s6	8		壹	round	9 10 11 12		單挑回合；dialog-130-44 壹。各字沿用原圖自己的配色（壱弐橙、参黃）。字形配合不改的原圖「肆」「伍」（粗明體約 20×19、直筆 2 px 橫筆 1 px、深色描邊）：字型由 sprite_images.py 的 STYLE round glyphs 一欄選（NUMERALS）；試過 標楷體 BiauKai TC 24px（macOS 系統字型，Font Book 下載）、Noto Serif TC Regular 20px（SIL OFL 1.1，notofonts/noto-cjk Serif2.003）、宋體-繁 Songti TC 21px（macOS 系統字型）、b8f8005 的儷黑 24 點陣收窄；以各字型自己的「肆」「伍」與原圖相比，宋體-繁最接近（重疊率 0.57／0.54，筆寬 1.5–1.8／1.3 px，原圖 1.6／1.3），定為預設。字墨外框中心對齊「肆」「伍」字墨外框中心的平均（51.25, 11.75），整像素取不到時取靠兩翼中間（51.5, 12.5）的一邊
+ikbkgnd.s6	8		壹	round	9 10 11 12		單挑回合；dialog-130-44 壹。各字沿用原圖自己的配色（壱弐橙、参黃）。字形配合原圖「肆」「伍」（肆伍也以同字型重畫）（粗明體約 20×19、直筆 2 px 橫筆 1 px、深色描邊）：字型由 sprite_images.py 的 STYLE round glyphs 一欄選（NUMERALS）；試過 標楷體 BiauKai TC 24px（macOS 系統字型，Font Book 下載）、Noto Serif TC Regular 20px（SIL OFL 1.1，notofonts/noto-cjk Serif2.003）、宋體-繁 Songti TC 21px（macOS 系統字型）、b8f8005 的儷黑 24 點陣收窄；以各字型自己的「肆」「伍」與原圖相比，宋體-繁最接近（重疊率 0.57／0.54，筆寬 1.5–1.8／1.3 px，原圖 1.6／1.3），定為預設。字墨外框中心對齊「肆」「伍」字墨外框中心的平均（51.25, 11.75），整像素取不到時取靠兩翼中間（51.5, 12.5）的一邊
 ikbkgnd.s6	9		貳	round	8 10 11 12		dialog-130-45 貳
 ikbkgnd.s6	10		參	round	8 9 11 12		dialog-130-46 參
+ikbkgnd.s6	11		肆	round	8 9 10 12		字不變，只換成與壹貳參同一字型（宋體）
+ikbkgnd.s6	12		伍	round	8 9 10 11		同上
 ikbkgnd.s6	7		體	stat		14 259 37 285	單挑狀態面板的「体力」（左上）；exe-360730 體力。只重畫「体」，「力」原樣；area 只圍住「体」。體 用宋體-繁 21px（macOS 系統字型），藍色與深色描邊取自原圖「体」
 ikbkgnd.s6	7		體	stat		686 399 709 425	同一面板右下的「体力」，與左上同一塊底板
 ikbkgnd.s6	14		生擒	duel			單挑技能；dialog-262-42 生擒
