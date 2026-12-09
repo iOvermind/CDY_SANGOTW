@@ -1,18 +1,18 @@
 offset	jp	tc
-0x57f8	~84336aa7d162	
-0x5836	~58a0497a58ad	
-0x5872	~5c295f17f62b	
-0x5877	~b09e6c6ed1cc	
-0x587c	~49eafc695aab	
-0x5891	~49953fd962c7	
-0x58ca	~62b7249bfbf0	
-0x58fd	~9909fce051bd	
-0x5917	~7699aa3b2266	
-0x5923	~7618bf05e90e	
-0x5932	~acf7061bd669	
-0x59f7	~4cefeeb22922	
-0x5a03	~d77c3fe11ca7	
-0x5a30	~7883313fd3ae	
+0x57f8	~84336aa7d162	\eC7\1\e*磁碟錯誤  無法復原\a\a
+0x5836	~58a0497a58ad	 公
+0x5872	~5c295f17f62b	還要
+0x5877	~b09e6c6ed1cc	派誰
+0x587c	~49eafc695aab	(0＝結束)
+0x5891	~49953fd962c7	\eR]\e=&]城池規模  %7d\n美女數量%9d\n馬匹數%11d\n鐵存量  %9d\n
+0x58ca	~62b7249bfbf0	土地價值  %7d\n洪水機率%9d\n人口%11d00\n民忠誠度%9d\n\n
+0x58fd	~9909fce051bd	現役武將%9d\n士兵總數%9ld\n
+0x5917	~7699aa3b2266	在野武將%9d
+0x5923	~7618bf05e90e	\eC3\1\e=(U*委任*
+0x5932	~acf7061bd669	\eRJ\e=-J\eC6\1軍資金%10d\n軍糧%12d\n負債%12d\n利率%12d\n每金1換米   %4d
+0x59f7	~4cefeeb22922	3:錄用
+0x5a03	~d77c3fe11ca7	 被釋放了。
+0x5a30	~7883313fd3ae	\e=7I\eT已取消
 0x6e60	~647b6d0fd3f7	
 0x6ea4	~4fa4858aa48d	
 0x7a10	~61fca46f81a5	
@@ -34,576 +34,576 @@ offset	jp	tc
 0x91b0	~9b9b07a69609	\e=4,全部確定了嗎
 0x91c7	~92020b32de72	\e=4*要重新決定哪一項\eT\e=5*1:劇本  2:英雄  3:我的強度  4:不再更改
 0x9212	~610e75b1025f	\eC7\1\e=4*\eT那麼開始吧。\e=5*\eT請按任意鍵。
-0x9252	~3df5bddb162e	
-0x925d	~89161b9ace08	
-0x9264	~27da76a2cc1f	
-0x929e	~2067b5f2091c	
-0x92a9	~9b8037049b5c	
-0x92b0	~bb527306e552	
-0x92d4	~205505a4f299	
-0x92e1	~73483ac0c435	
-0x9380	~5db8a0728510	
-0x9399	~ba1aacfcd20e	
-0x93b0	~815119285687	
-0x93df	~d4744bf6631b	
-0x9421	~a7689d4dc46d	
-0x9436	~dbf611278c02	
-0x946f	~dc54bdb04ebc	
-0x948e	~ba1aacfcd20e	
-0x94a5	~753ece78ee4a	
-0x9517	~6f85d1ea6e0f	
-0x9529	~7bc1ddfa86d0	
-0x952e	~ff06e1c2e5ed	
-0x9568	~2a3a4384b973	
-0x956e	~192812d697ad	
+0x9252	~3df5bddb162e	\eC7\1\e=5N的
+0x925d	~89161b9ace08	\e=5W
+0x9264	~27da76a2cc1f	\e=5_了。
+0x929e	~2067b5f2091c	\e=7J今後，
+0x92a9	~9b8037049b5c	\e=8W為
+0x92b0	~bb527306e552	\e=8_。
+0x92d4	~205505a4f299	\e=8P一族
+0x92e1	~73483ac0c435	\e=8_了。
+0x9380	~5db8a0728510	\e=7M請選擇繼承人
+0x9399	~ba1aacfcd20e	\e=4J遵命。
+0x93b0	~815119285687	\e=6Q大人，\e=7J我等必同心輔佐，守護國家。
+0x93df	~d4744bf6631b	\e=7I\eC3\1第 %2d 國的軍隊失去了總大將，\e=8R全軍崩潰了！！！
+0x9421	~a7689d4dc46d	成為在野武將。
+0x9436	~dbf611278c02	\e=5P大人，請振作些！\e=6M再這樣下去，國家將會大亂。
+0x946f	~dc54bdb04ebc	\e=7I請您務必選定繼承人
+0x948e	~ba1aacfcd20e	\e=4J遵命。
+0x94a5	~753ece78ee4a	\e=6Q大人，\e=7J我等必同心輔佐，守護國家。
+0x9517	~6f85d1ea6e0f	\e=4I\eT\eC3\1%s大人
+0x9529	~7bc1ddfa86d0	\eT
+0x952e	~ff06e1c2e5ed	\e=6e了！
+0x9568	~2a3a4384b973	 公，
+0x956e	~192812d697ad	已長大成人，\e=7U成為您的部下了。
 0x960a	~c2044bb4ca45	
 0x9619	~f3209bf94c83	
-0x9852	~7495f797efc1	
-0x9886	~37bb3204e197	
-0x98d4	~9ee11e915d09	
-0x990d	~6f9144b47449	
-0x993e	~01c45aef8092	
-0x9980	~c2e553f3250a	
-0x999e	~a7689d4dc46d	
-0x9a3e	~d27ae7b60bab	
-0x9a89	~5e3ef163d146	
-0x9ac5	~51799b849fbc	
-0x9ae0	~7aba841177b7	
-0x9af3	~0c89c411a73a	
-0x9aff	~c393b5b8abd9	
-0x9b06	~664ee8ed373e	
-0x9b1a	~834f328ff784	
-0x9b41	~6fb3f900cf81	
-0x9b46	~6a6f2755d199	
-0x9b4b	~71f3a6dc19fd	
-0x9b6e	~d1f59d68da5a	
-0x9b84	~73074e312f6d	
-0x9b9a	~7d45587ea780	
-0x9bbc	~8bb56ad5d7b6	
-0x9bd5	~5636931c0530	
-0x9bee	~7bd1b7e18f04	
-0x9c07	~1b158906d2e1	
-0x9c26	~387500601c8a	
-0x9c41	~71ff019317fb	
-0x9c57	~923a99b94168	
-0x9c6e	~b5af3dd7115d	
-0x9c87	~c1480fe2b4d2	
-0x9ca8	~2146b3d09e4e	
-0x9ccc	~2a33e92f22e5	
-0x9ce2	~eaa90eed2e5a	
-0x9d00	~00f14351d5eb	
-0x9d10	~7c92e55dc562	
-0x9d21	~7907b92f9c63	
-0x9d32	~7574a49dc73c	
-0x9d4d	~f0facf306528	
-0x9d67	~43eb9efec48a	
-0x9d86	~8296b1e73a03	
-0x9d96	~65b3a20a8157	
-0x9dd7	~c6bf3e6e9239	
-0x9e26	~fd1eba021778	
-0x9e3c	~af07dd1acecb	
-0x9e51	~3c7f4f28b985	
-0x9e8a	~5b808813b331	
-0x9e95	~17a6484080c1	
-0x9e9c	~d0dad65f9cf6	
-0x9ebf	~00811cdc769d	
-0x9ecf	~701ff284251e	
-0x9ee6	~0459fa0ec354	
-0x9efb	~06ebaad7fcf9	
-0x9f0c	~49a253c641b2	
-0x9f3f	~49cd534da9ae	
-0x9f73	~5bbc821c5b6c	
-0x9f7a	~de7c8f2cad30	
-0x9fb8	~7d5e42d1b21f	
-0x9fdc	~43c1f9f19c7a	
-0x9ff3	~3ddc99dd1434	
-0xa029	~c3a5c12f6026	
-0xa066	~dcc5fd4ca635	
-0xa0cf	~6e4c213f2749	
-0xa122	~389242aabb07	
-0xa176	~6ff3edd65aaa	
-0xa188	~334d06eaee37	
-0xa1d6	~444343965661	
-0xa1f1	~d4bafe8b54d6	
-0xa204	~e1f9df37e243	
-0xa213	~ffcb05a0f465	
-0xa235	~713639a49758	
-0xa255	~b3bf13d0cad4	
-0xa279	~de4bbfce9cb3	
-0xa299	~8c7981a08547	
-0xa2b0	~d24c4837c8ff	
-0xa2d8	~80db6e2a295f	
-0xa300	~8357e74c9be7	
-0xa311	~9d16d6f076dd	
-0xa326	~70699c0fcea0	
-0xa342	~09e5fee4a569	
-0xa35b	~b5e1d44ff5e8	
-0xa378	~ece1b2be6027	
-0xa389	~42b406a7789a	
-0xa398	~f49f8d580986	
-0xa3b6	~c44b9a9d9b77	
-0xa3d6	~713639a49758	
-0xa3f6	~acd53f935090	
-0xa425	~8bae55a5b90f	
-0xa464	~0ddd28d20ea4	
-0xa475	~7263d0ba8c9a	
-0xa48c	~80db6e2a295f	
-0xa4b4	~d8a83eceb089	
-0xa4c7	~22d38c44e60c	
-0xa508	~e3202830d80e	
-0xa51b	~333d0c4222c0	
-0xa545	~44572cf5b63d	
-0xa56d	~7bd6b2399949	
-0xa5a1	~02df6889b1cc	
-0xa5c1	~737f588b09ca	
-0xa5e8	~4e37e1ade8ca	
-0xa603	~b538318034af	
-0xa624	~325147db35f2	
-0xa647	~5d20b852fbfa	
-0xa666	~00bbd4c04dd2	
-0xa686	~99768070b0a8	
-0xa6a6	~af8b497971e0	
-0xa6bc	~23b80623da90	
-0xa6cb	~13aa1c5a3b37	
-0xa6e7	~ae8ba882fbd8	
-0xa712	~ebdde371c84a	
-0xa734	~a63ef4181597	
-0xa767	~b2b0ac5e4139	
-0xa799	~1bdf0813c018	
-0xa7ae	~03c0c9792eb1	
-0xa806	~8391d4f86bd4	
-0xa81d	~3b5d1fc41fd2	
-0xa83c	~97871a8a821a	
-0xa883	~02bbbaceb7f5	
-0xa8a9	~6f15487eb873	
-0xa8e9	~c54dc60e3eb5	
-0xa903	~4173624fb19e	
-0xa90f	~c331b477a7c0	
-0xa92d	~4a1f4d13d8c4	
-0xa982	~05d559857547	
-0xa98f	~b7ec392a5d19	
-0xa992	~ef51bbebf205	
-0xa997	~5c002218667e	
-0xa9a7	~58adf78bc142	
-0xa9bb	~3deba23b27df	
-0xa9dc	~fbed8f114fa5	
-0xa9f7	~581822739582	
-0xaa46	~b586c3211b6d	
-0xaa5b	~e0ee3d5f20f7	
-0xaa76	~0eed2a36983b	
-0xaa97	~ade2210c9215	
-0xaaf8	~47af1cefcf9b	
-0xab16	~7169c3957336	
-0xab34	~2d47c92c4758	
-0xab4a	~c684f904215d	
-0xab57	~d038871de606	
-0xab8f	~c507099b3eb9	
-0xaba4	~c1a851f3a6a6	
-0xabc1	~3f33df7c9e30	
-0xabd6	~834ac106d088	
-0xac2c	~d1b3e0264f4e	
-0xac3d	~b665707fcb92	
-0xac50	~1714e7731699	
-0xac5f	~f9a331f204e8	
-0xac70	~042f7e46a173	
-0xac83	~31aaadf8fa70	
-0xacc0	~2734e41487d9	
-0xacfa	~9f18c4b4f8c9	
-0xad10	~644ccdd4cca2	
-0xad25	~60fddad38c9e	
-0xad31	~075b84aea79f	
-0xad44	~ac020026e1d6	
-0xad5a	~fe02809639e3	
-0xad6e	~7af7fd314570	
-0xad87	~5f8849096839	
-0xada6	~16ada0f58730	
-0xadc1	~ccccf22240f2	
-0xaddc	~d613e0c5edf8	
-0xae12	~20c940cb8b2b	
-0xae2b	~8b8548e7661c	
-0xae42	~e3fd43514521	
-0xae60	~3f3b51cf6718	
-0xae9e	~b5519006c48a	
-0xaebc	~7f47d141c450	
-0xaf19	~62b0f2c9f81c	
-0xaf2d	~f87640126611	
-0xaf39	~0921367193a4	
-0xaf4a	~bb50a0cdba9e	
-0xaf59	~122523c347ba	
-0xaf7b	~c198c8d9293d	
-0xafb3	~ffab9d02a311	
-0xafb6	~e77eb4831e6a	
-0xafb9	~c7fc9bf49edd	
-0xafc5	~cffc46120ff2	
-0xafd0	~b9e255772e21	
-0xafde	~e9e2cc37c2e6	
-0xafef	~997de999acc9	
-0xb004	~272af3c26fad	
-0xb02a	~bfa8d5d039aa	
-0xb052	~5b0e4b61376e	
-0xb059	~7928539663ae	
-0xb060	~2b1d9941c17b	
-0xb090	~18d049552b36	
-0xb0d4	~4049cc55fb68	
-0xb206	~01ba7890c92d	
-0xb20b	~7eec4a838240	
-0xb210	~5effebfa9336	
-0xb215	~fe7b9f35fbb7	
-0xb21a	~21f4377d714f	
-0xb234	~93e2436ce08b	
-0xb245	~042f7e46a173	
-0xb258	~343ef30d5014	
-0xb2a5	~9c3215a993c7	
-0xb2d8	~e2e86d6cb20c	
-0xb2e9	~81ecec424dd2	
-0xb308	~87a208dae80c	
-0xb448	~a179a7749e15	
-0xb44e	~4a18e128ab67	
-0xb4b8	~13ae8234a8f8	
-0xb4e3	~e10de229b8d6	
-0xb50a	~50cbf174fcb0	
-0xb539	~cabef51bf754	
-0xb551	~208d2b04ac0b	
-0xb58b	~8e54f525c5be	
-0xb59a	~18dde618ce60	
-0xb59e	~170342feb908	
-0xb5a4	~c14690793459	
-0xb5aa	~e8f500f87673	
-0xb5ae	~221af94a9ef4	
-0xb5c6	~dda32149dca2	
-0xb5e2	~b4b5f9941ed6	
-0xb5fd	~2dab519b0bd9	
-0xb612	~5eac4f1d598f	
-0xb633	~4f0388449693	
-0xb641	~0fb7ef0eb938	
-0xb651	~db6a6c266f3c	
-0xb663	~e0119717411f	
-0xb673	~12f8d075bb47	
-0xb685	~a7048f2c96f0	
-0xb69d	~664a11a01f9f	
-0xb6b0	~60aa1bfa5d4d	
-0xb6c7	~53c742d48da1	
-0xb6ed	~6c7974ef4b51	
-0xb71b	~3327b5485a24	
-0xb731	~d20b13a23e4d	
-0xb754	~2d4e85616eb2	
-0xb78c	~aa71bd814446	
-0xb7ab	~3483354d84aa	
-0xb7c5	~ad6e704aa130	
-0xb7e0	~f40422ff099c	
-0xb808	~2564c76db91e	
-0xb828	~9bba782a80a7	
-0xb841	~7750d10fe34a	
-0xb85a	~f2f845103f82	
-0xb86f	~5a18bc3ac6f0	
-0xb892	~3d7e0b849b93	
-0xb8ac	~aa71bd814446	
-0xb8cb	~3483354d84aa	
-0xb8e5	~ad6e704aa130	
-0xb900	~e83c334fcf6e	
-0xb926	~dd6ff97e918a	
-0xb94a	~e6e9139b27b1	
-0xb95b	~b669154ceac8	
-0xb974	~9d5634987313	
-0xb989	~000de1cc1df5	
-0xb9ae	~50a027327df2	
-0xb9c8	~2e56b207ddb6	
-0xb9e3	~42b0abc297be	
-0xb9fa	~44f29cfce5f4	
-0xba11	~a11130a0c568	
-0xba34	~509925493ae2	
-0xba38	~a9093931c618	
-0xba40	~a8147af5274c	
-0xba46	~171b5065a9f9	
-0xba4c	~a4ee7b401e6f	
-0xba66	~b7181236ce95	
-0xba79	~56cc7f494176	
-0xbab1	~62647361d222	
-0xbac5	~efb7dfb68097	
-0xbade	~1af152212156	
-0xbb06	~8449308e192f	
-0xbb15	~1baa0e1b1499	
-0xbb26	~cce333d493cb	
-0xbb45	~928b3df1c0b7	
-0xbb54	~447442b9f23e	
-0xbb6c	~7cf630755b15	
-0xbb8a	~028228ac8f1b	
-0xbbac	~1bdf0813c018	
-0xbbc1	~975932612c13	
-0xbbd4	~1d3ad65bf297	
-0xbbf2	~f4accf266a5c	
-0xbc05	~678a85d7b47e	
-0xbc1e	~427f0ddbd8d7	
-0xbc78	~0863f60bdeee	
-0xbc97	~0c82a68a0457	
-0xbca7	~c1a2ffcdd682	
-0xbccd	~5cd2412cf231	
-0xbcda	~adf4835693d8	
-0xbcf1	~d0a86e026b68	
-0xbcfc	~2dc7ba305f87	
-0xbd14	~19f72b4de425	
-0xbd2b	~d7995b1e092e	
-0xbd44	~707263b3b00c	
-0xbd58	~fce6870c1fc3	
-0xbd6f	~bd40c662c359	
-0xbd97	~687946f89cd2	
-0xbdbd	~35f9fdc20912	
-0xbde6	~42521a8b3c71	
-0xbe0d	~a6df2dfd6140	
-0xbe32	~108256a123a5	
-0xbe4b	~3b236882eba7	
-0xbe5a	~077d582a25ca	
-0xbe75	~89a156a7a1c0	
-0xbe88	~6e57be3602fb	
-0xbebb	~4ee989449357	
-0xbecc	~5b1269ec45b4	
-0xbedf	~f7b0ed2c094f	
-0xbef0	~3626c1633536	
-0xbf62	~a83ee545d9c7	
-0xbf7c	~c7701a440716	
-0xbfc3	~7b9283b56efd	
-0xbff5	~8d59de534f4f	
-0xc010	~957b3e8a7ba8	
-0xc028	~07a761d8d4af	
-0xc044	~51e2d0a66759	
-0xc068	~7ea5152d9a6c	
-0xc081	~1c328c77d1d3	
-0xc0a3	~e1c8b25437d0	
-0xc0b8	~cdcb9aff6b7d	
-0xc0d8	~fcb7c75f8f9b	
-0xc0f2	~ed31cdf21b37	
-0xc0fb	~8a4df5d6c15e	
-0xc10e	~42e315ae212a	
-0xc124	~ac5918f555d2	
-0xc130	~03970316f583	
-0xc144	~b35d9b50af7c	
-0xc157	~fde2d482c24e	
-0xc16e	~3be69b2f91a3	
-0xc182	~c47f801ac586	
-0xc19f	~6b0029dc0019	
-0xc1b4	~1d75519cd4c4	
-0xc1d9	~24810c831c45	
-0xc1ea	~57eb24dd6fad	
-0xc200	~f045d07cdf91	
-0xc218	~685bb96001ac	
-0xc228	~e06e0097b376	
-0xc24c	~9ff63a97e366	
-0xc260	~0c64b2da7cbe	
-0xc272	~9715b1ea8cf0	
-0xc286	~8836c30e0c46	
-0xc2a4	~814cf20ef25c	
-0xc2bc	~200aac4b0e2f	
-0xc2d5	~a45a741f7b9a	
-0xc2ec	~dd0c8f3e1572	
-0xc302	~8e26d0136ad8	
-0xc31a	~94987a792520	
-0xc32e	~5ae7a3a8b9de	
-0xc362	~9ff63a97e366	
-0xc376	~0c64b2da7cbe	
-0xc388	~e888b6cb05bb	
-0xc39a	~f878bb0824cb	
-0xc3b5	~851a7e86882f	
-0xc3d0	~4bc757233ca7	
-0xc3e9	~b1415a7b13b2	
-0xc402	~7ced3a04e553	
-0xc41d	~23ff805c1857	
-0xc437	~8c68d343d170	
-0xc451	~f7f83e782744	
-0xc4ca	~14eba4c17acc	
-0xc4d9	~710df41a2b01	
-0xc52e	~2afc510eab77	
-0xc571	~e17635cb7c39	
-0xc57d	~3b8aea30535c	
-0xc5a0	~4ce64cf8459d	
-0xc5b1	~df0cc5b53f86	
-0xc5c1	~1c3455e75f31	
-0xc5dc	~fece37059ed4	
-0xc5ef	~772589a6c831	
-0xc600	~a025a01d9184	
-0xc622	~565f30da9650	
-0xc64c	~e0710b90cefb	
-0xc670	~1d7964bd841e	
-0xc689	~24cfbf00a0ae	
-0xc6ab	~f747aa1ae540	
-0xc6c4	~cf74d9fe31af	
-0xc6e8	~d53aa11beb96	
-0xc701	~49f0c6a83f1b	
-0xc71a	~af52bbce1eeb	
-0xc740	~5b3533037f16	
-0xc74c	~e9d57f21b007	
-0xc751	~33cd91ff2688	
-0xc756	~1165bc9bdd5e	
-0xc76a	~6870a0c2cd6b	
-0xc77a	~bc2653155e71	
-0xc793	~f02e10b2a6e7	
-0xc7c4	~d9b430c6baeb	
-0xc7e8	~1c284a1fd8e9	
-0xc807	~03249aa03a9a	
-0xc828	~a7b445912100	
-0xc836	~19c2ebd4c679	
-0xc84a	~fd184c55b2a5	
-0xc85b	~821463121d93	
-0xc870	~e72b4ee3e1ee	
-0xc881	~5bf8f9d2f9b0	
-0xc898	~c8250fbaf4c2	
-0xc8a7	~9dabb5ef7b5f	
-0xc8ba	~a87224bcc2e3	
-0xc8dd	~fcc0c71eac94	
-0xc8fc	~d09f664d80bd	
-0xc918	~ee299b24b3f2	
-0xc94b	~0d94228e0f91	
-0xc968	~65ae32a17f44	
-0xc980	~d4f550e1adee	
-0xc99b	~76a37f9b7299	
-0xc9c0	~fea135dac8e5	
-0xc9c5	~677dcb1e520d	
-0xc9ca	~4283782626e6	
-0xc9d7	~f7e5ecf10577	
-0xc9ec	~49c6b722756f	
-0xca03	~55b6d61c2328	
-0xca20	~f0ecbcf55369	
-0xca40	~f9e4bc4cf7df	
-0xca4f	~df3f2f367ec5	
-0xca9c	~d782e57edb7e	
-0xcab2	~480a4153fa63	
-0xcac4	~aac93ed69de8	
-0xcae2	~1e29013a814d	
-0xcaf7	~52809d91affb	
-0xcb0f	~f9e4bc4cf7df	
-0xcb1e	~58a0497a58ad	
-0xcc1a	~ed14ae3329a8	
-0xcc65	~a092c3af4c3e	
-0xcc97	~d90e96eab676	
-0xcca0	~28f2c91687e1	
-0xccfc	~5cd2412cf231	
-0xcd09	~17f223db2aa6	
-0xcd42	~10e3fcea80a8	
-0xcd5e	~5afd046bda39	
-0xcd90	~eee3da960fbb	
-0xcda1	~e2df589d6d96	
-0xcdaa	~74f0c24c48c9	
-0xcdb5	~c35f60ef99bc	
-0xcdfb	~aba6dc8d2e6b	
-0xce23	~707860146683	
-0xce3b	~c4e27e8af305	
-0xce5e	~7a83f909b86c	
-0xcea9	~827b216d4895	
-0xcebe	~b54006c7043c	
-0xced3	~4d0a2b20fdb1	
-0xcee3	~1dd61e98032c	
-0xcef5	~31c514d467ff	
-0xcf0e	~2f9d6baa5aeb	
-0xcf15	~dcf68a7d9484	
-0xcf21	~6ebb298a46c3	
-0xcf38	~ea020f423c0d	
-0xcf4d	~93d42bd58601	
-0xcf64	~1f43dff12f60	
-0xcf7b	~091a195c43ff	
-0xcf82	~d722988dd544	
-0xcf89	~bbc059d46cdd	
-0xcf91	~48bb99639b8e	
-0xcfad	~ef3728de4f03	
-0xcfba	~929ceaa3e82c	
-0xd01b	~5139d1687e4c	
-0xd066	~e322a87ec119	
-0xd079	~0cdb97ca00b2	
-0xd08f	~ca6143b90bb1	
-0xd09a	~4e1400cd706e	
-0xd0a6	~da37b94af010	
-0xd0bf	~453fec0b8232	
-0xd0d6	~dde3649dfc61	
-0xd0f5	~2826c4a2a3e6	
-0xd108	~4afe3d9e86f5	
-0xd11d	~f7d48a0ed951	
-0xd13e	~6e4bd58bec85	
-0xd147	~85b5c32b4e3d	
-0xd150	~81cf14826b9b	
-0xd159	~5ed3eabf2ed6	
-0xd160	~c53e134a9e30	
-0xd170	~0399d9a9f2fa	
-0xd1fa	~37c14a2ba6f8	
-0xd218	~2e3589a2d71c	
-0xd21f	~1fe9ddb8e671	
-0xd24c	~099079299bd6	
-0xd25f	~b149e2fa9ef0	
-0xd278	~335c17594573	
-0xd28d	~a578f9345095	
-0xd29c	~67aff1d55592	
-0xd2b1	~935c0d7f0ba0	
-0xd2c6	~d51bb29667c1	
-0xd2cd	~f0ee1092aafb	
-0xd2d8	~6332b96c3202	
-0xd2df	~91862110446d	
-0xd2ea	~856bf1871d43	
-0xd2f3	~24f3e629b983	
-0xd33f	~4b9412c34080	
-0xd34c	~2f327bb3dd61	
-0xd356	~cab6cec1ae85	
-0xd37c	~c5b013d81fa9	
-0xd38e	~4d33338dc7b4	
-0xd392	~c1ff81f8e307	
-0xd3a1	~9242a80a4cdc	
-0xd3c6	~af0b72f380fd	
-0xd3dd	~83a6fe51f5bc	
-0xd3ec	~c3c7a53ab021	
-0xd41a	~67f5b1f507de	
-0xd439	~acb147395810	
-0xd44d	~d5111e1e9349	
-0xd45e	~b44dad4106bd	
-0xd476	~7c57274c1d15	
-0xd48d	~0bd3ee12d643	
-0xd4fe	~3a46cd386349	
-0xd528	~e503c8b7720d	
-0xd546	~5975d7e5d7cf	
-0xd55e	~4ddb862a0a16	
-0xd577	~b2fa71757f38	
-0xd58e	~fb1a6ddc1ba9	
-0xd5a5	~b67a0be0caaf	
-0xd5be	~2a0d440cd6c8	
-0xd66b	~62b0f2c9f81c	
-0xd67f	~1a36441033f3	
-0xd68a	~bb50a0cdba9e	
-0xd699	~6df2498eacd4	
-0xd6ba	~4908358334dd	
-0xd6c5	~f4b933e52d5a	
-0xd6fd	~ffab9d02a311	
-0xd700	~e77eb4831e6a	
-0xd703	~c7fc9bf49edd	
-0xd70f	~0921367193a4	
-0xd738	~81716dcbd230	
-0xd775	~8579b4e2495f	
-0xd788	~224c8bf68312	
-0xd7ac	~2bd77358d254	
-0xd7c3	~2584f844e20d	
-0xd7dc	~386238e6fd8f	
-0xd7fa	~d4bafe8b54d6	
-0xd80d	~3e3cdd72d5f4	
-0xd820	~7df9a5faf186	
-0xd840	~bc1c1dd5a869	
-0xd85d	~11eb36c30b13	
-0xd87a	~4b53d1994d05	
-0xd896	~079623be5b5f	
-0xd8af	~98da21e860f9	
-0xd8c7	~50f7d3e03913	
-0xd918	~c50c9ddd37cd	
-0xd92b	~d8541caf58b7	
-0xd94a	~3a8e234b435b	
-0xd959	~e2ba619aa6da	
-0xd977	~97871a8a821a	
-0xd9be	~02bbbaceb7f5	
-0xd9e4	~6f15487eb873	
-0xda24	~c54dc60e3eb5	
-0xda3e	~4173624fb19e	
-0xda4a	~c331b477a7c0	
-0xda68	~e81a7b06dd59	
-0xda7d	~49b6c8e18525	
-0xda8e	~001af38d6199	
-0xdafb	~dd1aff5c6098	
-0xdb0f	~412d69b33a30	
-0xdb5f	~dd1aff5c6098	
-0xdb74	~a84d16d83bb0	
-0xdb91	~865768382759	
-0xdba8	~a180f4ba6bf0	
-0xdbc5	~a2b20506ee6f	
-0xdbf4	~f4007dfc8b1c	
-0xdc2f	~a999c4aefb21	
+0x9852	~7495f797efc1	\e=#V\eC5\1河水氾濫了。\eT\e=$V\eT
+0x9886	~37bb3204e197	\e=#V\eC6\1請多加小心，\eT\e=$Y瘟疫正在流行。\eT\e=2I\eT
+0x98d4	~9ee11e915d09	\e=#V\eC3\1地震了。\eT\e=$Y切勿驚慌。\eT\e=2I\eT
+0x990d	~6f9144b47449	\e=2I\eC3\1%s 大人，城池崩塌了！！\eT
+0x993e	~01c45aef8092	\e=#V\eC4\1這都是因為\eT\e=$Y施政暴虐！！\eT\e=2I\eT
+0x9980	~c2e553f3250a	\e=3I%s 大人，因為欠發俸祿，
+0x999e	~a7689d4dc46d	離去成為在野武將。
+0x9a3e	~d27ae7b60bab	\eC2\1%s 大人\n%d 國的 %s 離開了您，\n 投靠了 %s！\eC7\1
+0x9a89	~5e3ef163d146	\eC6\1原為 %s 部下的\n %d 國的 %s\n 投靠了 %s。\eC7\1
+0x9ac5	~51799b849fbc	\eC2\1%s 被敵軍俘虜了！！
+0x9ae0	~7aba841177b7	NC僂%s大人，第%d國
+0x9af3	~0c89c411a73a	的糧倉被\n
+0x9aff	~c393b5b8abd9	的部下
+0x9b06	~664ee8ed373e	\n燒毀了！！
+0x9b1a	~834f328ff784	中\n流傳著對您不利的謠言。\n
+0x9b41	~6fb3f900cf81	武將
+0x9b46	~6a6f2755d199	百姓
+0x9b4b	~71f3a6dc19fd	們心生動搖。
+0x9b6e	~d1f59d68da5a	\eC2\1正在策劃密計的\n
+0x9b84	~73074e312f6d	%s 被敵軍俘虜了！！
+0x9b9a	~7d45587ea780	請借我方金 %d\n不知意下如何？
+0x9bbc	~8bb56ad5d7b6	軍糧 %d\n請借給我方。
+0x9bd5	~5636931c0530	借款 %d\n如數奉還。
+0x9bee	~7bd1b7e18f04	軍糧 %d\n如數奉還。
+0x9c07	~1b158906d2e1	%d 與 %d 國\n希望互相交換。
+0x9c26	~387500601c8a	%s 的\n女兒願嫁給您……
+0x9c41	~71ff019317fb	謹獻上玉璽。\n
+0x9c57	~923a99b94168	金 %d\n請笑納。
+0x9c6e	~b5af3dd7115d	軍糧 %d\n謹此奉上。
+0x9c87	~c1480fe2b4d2	%s ，\n我們聯手攻打他吧！
+0x9ca8	~2146b3d09e4e	戰爭毫無意義。\n我方提議停戰。
+0x9ccc	~2a33e92f22e5	玉璽\n謹此奉上
+0x9ce2	~eaa90eed2e5a	金10000\n謹此奉上
+0x9d00	~00f14351d5eb	女兒\n願嫁與您
+0x9d10	~7c92e55dc562	\e=&P大人        
+0x9d21	~7907b92f9c63	前來拜訪。
+0x9d32	~7574a49dc73c	派使者\e='Z前來了。
+0x9d4d	~f0facf306528	\e=$\\\eC2\1對您的敵對度%4d
+0x9d67	~43eb9efec48a	\e=%%\\\eC1\1對您的貢獻度%4d\eC7\1
+0x9d86	~8296b1e73a03	\eRR\e=)R說道：
+0x9d96	~65b3a20a8157	所以\n請割讓土地給我。\n\n\eC2\1您必須\n割讓土地。\eC7\1
+0x9dd7	~c6bf3e6e9239	\n\n該怎麼辦\n1: 答應\n2: 拒絕\n3: 殺了此人\n4: 拉攏此人
+0x9e26	~fd1eba021778	\n5: 連公主一起殺
+0x9e3c	~af07dd1acecb	真的要斬殺嗎
+0x9e51	~3c7f4f28b985	%s 答應了您的請求，\n願為我軍效力。
+0x9e8a	~5b808813b331	意志堅定的
+0x9e95	~17a6484080c1	忠義的
+0x9e9c	~d0dad65f9cf6	可惜 %s\n是位 %s 人。
+0x9ebf	~00811cdc769d	\eC7\1拜訪 %s 的
+0x9ecf	~701ff284251e	\n\eC7\1身為 %s 使者的
+0x9ee6	~0459fa0ec354	\n%d 國的 %s\n被 %s
+0x9efb	~06ebaad7fcf9	斬殺了！
+0x9f0c	~49a253c641b2	招攬了
+0x9f3f	~49cd534da9ae	%s 大人，%d 國的%s武將和士兵\eT\n 要撤退到哪裡\n
+0x9f73	~5bbc821c5b6c	剩下的
+0x9f7a	~de7c8f2cad30	%s 大人，要讓出哪一國\n
+0x9fb8	~7d5e42d1b21f	\eC3\1%s 大人，%s\n正與您的某位部下
+0x9fdc	~43c1f9f19c7a	\eC3\1%s 的部下與 %s\n
+0x9ff3	~3ddc99dd1434	 似乎在暗中會面。
+0xa029	~c3a5c12f6026	\eRI\e=3I\eC7\1第%2d位 : 第 %2d 國 戰略中\eT\n
+0xa066	~dcc5fd4ca635	\eRN\eC7\1\e=&N移動\n戰爭\n輸送\n臨時徵收\n錄用人才\n查看情勢\n施恩\n治水\n開發\n訓練士兵
+0xa0cf	~6e4c213f2749	\eRa\eC7\1\e=&a搜尋\n掠奪\n築城\n密計\n外交交涉\n交易\n委任／解任\n流浪\n按兵不動\n其他
+0xa122	~389242aabb07	\eRQ\e=0Q\eC6\1     0.\eC7\1顯示國情\n\eC6\1RETURN.\eC7\1顯示命令表
+0xa176	~6ff3edd65aaa	\eC2\1 再一次\eC7\1
+0xa188	~334d06eaee37	 請下令
+0xa1d6	~444343965661	沒有可移動的國家
+0xa1f1	~d4bafe8b54d6	要移動到哪裡
+0xa204	~e1f9df37e243	 前往\n
+0xa213	~ffcb05a0f465	\e=4I要帶多少軍資金\eT\n
+0xa235	~713639a49758	\e=6I要帶多少軍糧\eT\n
+0xa255	~b3bf13d0cad4	這個國家\n將無人留守了
+0xa279	~de4bbfce9cb3	嚴寒之下，許多\n士兵將會凍死。
+0xa299	~8c7981a08547	快派他們去吧。
+0xa2b0	~d24c4837c8ff	他們還是留在\n這個國家比較好……
+0xa2d8	~80db6e2a295f	那個國家將輕易\n落入我們手中。
+0xa300	~8357e74c9be7	\e=7I確定出發嗎
+0xa311	~9d16d6f076dd	\e=7I\eT已出發。
+0xa326	~70699c0fcea0	\eC6\1> 進攻鄰國 <\n\eC7\1
+0xa342	~09e5fee4a569	沒有軍資金和軍糧
+0xa35b	~b5e1d44ff5e8	沒有可進攻的國家
+0xa378	~ece1b2be6027	要進攻哪裡
+0xa389	~42b406a7789a	 出戰\n
+0xa398	~f49f8d580986	\e=4I\eT要讓誰擔任總大將\n
+0xa3b6	~c44b9a9d9b77	\e=4I要帶多少軍資金\n
+0xa3d6	~713639a49758	\e=6I要帶多少軍糧\eT\n
+0xa3f6	~acd53f935090	那裡有公主\n嫁過去了。\n請三思！！
+0xa425	~8bae55a5b90f	那個國家對您\n一向禮數周到。\n請勿做無理之事。
+0xa464	~0ddd28d20ea4	敵軍很強大啊。
+0xa475	~7263d0ba8c9a	只是持久力較差……
+0xa48c	~80db6e2a295f	那個國家將輕易\n落入我們手中。
+0xa4b4	~d8a83eceb089	勝敗全憑運氣。
+0xa4c7	~22d38c44e60c	您還在猶豫什麼？\n戰事一刻也\n不能停歇。
+0xa508	~e3202830d80e	\e=8I要進攻嗎
+0xa51b	~333d0c4222c0	好主意。\n那個國家會得救的。
+0xa545	~44572cf5b63d	請住手。\n一定會被山賊搶走的。
+0xa56d	~7bd6b2399949	不能送！\n一定會落入敵人手中！
+0xa5a1	~02df6889b1cc	\eC6\1> 輸送金和軍糧 <\n\eC7\1
+0xa5c1	~737f588b09ca	現在是冬天。無法從這裡輸送！
+0xa5e8	~4e37e1ade8ca	既沒有軍資金也沒有軍糧！
+0xa603	~b538318034af	沒有可以輸送的目的地！
+0xa624	~325147db35f2	\e=4I\eT要從這裡輸送到哪裡
+0xa647	~5d20b852fbfa	\e=6I\eT要讓誰負責安排
+0xa666	~00bbd4c04dd2	\e=4I\eT要運送多少軍資金\n
+0xa686	~99768070b0a8	\e=6I\eT要運送多少軍糧\eT\n
+0xa6a6	~af8b497971e0	\e=7I要運送嗎
+0xa6bc	~23b80623da90	平安送達了
+0xa6cb	~13aa1c5a3b37	\eC3\1被山賊搶走了 ！
+0xa6e7	~ae8ba882fbd8	\eC2\1唉，被 %s(%d)\n搶走了……
+0xa712	~ebdde371c84a	+NUN}N\eC6\1> 進行臨時徵收 <\n\eC7\1
+0xa734	~a63ef4181597	不行。這個國家已經\n 徵收過了。
+0xa767	~b2b0ac5e4139	現在是秋天。正值收取年貢，\n不能臨時徵收！
+0xa799	~1bdf0813c018	\e=4I要讓誰去辦
+0xa7ae	~03c0c9792eb1	\eRI百姓一定會很難過。\n等哪天國家情況好轉了，\n請讓百姓高興高興。
+0xa806	~8391d4f86bd4	\e=8I那麼下令徵收
+0xa81d	~3b5d1fc41fd2	金：%5d\n米：%5d 已徵收。
+0xa83c	~97871a8a821a	要將目前的資料\n存入磁碟嗎
+0xa883	~02bbbaceb7f5	\e)0\e=5I要存到第幾號
+0xa8a9	~6f15487eb873	請重新輸入標題。\nreturn: 存檔  esc: 中止\e)3
+0xa8e9	~c54dc60e3eb5	\e)0要結束這個遊戲嗎
+0xa903	~4173624fb19e	\n確定嗎
+0xa90f	~c331b477a7c0	\n要重新開始另一局嗎
+0xa92d	~4a1f4d13d8c4	\eC7\11: 中斷遊戲\n2: 音效開關\n3: 動畫開關\n4: 調整顯示速度\n
+0xa982	~05d559857547	要做什麼
+0xa98f	~b7ec392a5d19	音
+0xa992	~ef51bbebf205	動畫
+0xa997	~5c002218667e	：開／關\n
+0xa9a7	~58adf78bc142	1: 開   2: 關
+0xa9bb	~3deba23b27df	等待時間\n數值越大越久
+0xa9dc	~fbed8f114fa5	在哪國
+0xa9f7	~581822739582	\eRK\eC6\1\e=%K1: 現役武將\n2: 出征中的武將\n3: 在野武將\n4: 流浪中的武將
+0xaa46	~b586c3211b6d	沒有現役武將
+0xaa5b	~e0ee3d5f20f7	那個國家並未交戰
+0xaa76	~0eed2a36983b	尚未找到在野武將
+0xaa97	~ade2210c9215	沒有流浪中的武將
+0xaaf8	~47af1cefcf9b	這樣做\n他是不會動心的。
+0xab16	~7169c3957336	太危險了！\n請住手！！
+0xab34	~2d47c92c4758	\eC6\1延攬武將\n\eC7\1
+0xab4a	~c684f904215d	呢
+0xab57	~d038871de606	\eC7\1\eRI\e=5I要延攬哪一類武將\n
+0xab8f	~c507099b3eb9	那裡是我們的領地
+0xaba4	~c1a851f3a6a6	正在進攻的是我軍
+0xabc1	~3f33df7c9e30	\e=6I是其中哪一位
+0xabd6	~834ac106d088	要用什麼方法\n1:寫信        2:送金\n3:送名馬      4:送美女\n5:親自登門
+0xac2c	~d1b3e0264f4e	沒有金錢。
+0xac3d	~b665707fcb92	要送多少金
+0xac50	~1714e7731699	沒有名馬
+0xac5f	~f9a331f204e8	沒有美女
+0xac70	~042f7e46a173	\e=7I\eT可以嗎
+0xac83	~31aaadf8fa70	 成為您的臣下了。\n這可說是您仁德所致。
+0xacc0	~2734e41487d9	 恐怕\n 不太容易延攬。
+0xacfa	~9f18c4b4f8c9	\e=4I\eT剩餘士兵數:%7ld
+0xad10	~644ccdd4cca2	\e=5I要調整誰
+0xad25	~60fddad38c9e	(結束:RET)
+0xad31	~075b84aea79f	\n\eT%s 的士兵數:%5d
+0xad44	~ac020026e1d6	\n士兵要調整為多少人
+0xad5a	~fe02809639e3	\eC6\1招募士兵\n\eC7\1
+0xad6e	~7af7fd314570	幾乎沒有百姓了……
+0xad87	~5f8849096839	大家都已擁有很多士兵了。
+0xada6	~16ada0f58730	軍資金、軍糧不足！
+0xadc1	~ccccf22240f2	\n要招募多少人(單位100人)
+0xaddc	~d613e0c5edf8	整軍備戰的同時，\n也必須有支撐它的根本。
+0xae12	~20c940cb8b2b	要打仗就少不了他們。
+0xae2b	~8b8548e7661c	\e=7I確定招募嗎
+0xae42	~e3fd43514521	\eC6\1> 錄用人才 <\n\eC7\1
+0xae60	~3f3b51cf6718	要錄用什麼樣的人\n1:武將  2:士兵  3:整編
+0xae9e	~b5519006c48a	\n這個國家沒有君主。
+0xaebc	~7f47d141c450	\eC6\1整編士兵\n\eC7\1
+0xaf19	~62b0f2c9f81c	\eC2\1\e=/O\eC6\1\n
+0xaf2d	~f87640126611	女兒數%10d\n
+0xaf39	~0921367193a4	持有玉璽
+0xaf4a	~bb50a0cdba9e	\e=/S\eC4\1
+0xaf59	~122523c347ba	\eC6\1\e=0Q的部下\n忠誠度%10d
+0xaf7b	~c198c8d9293d	\e=']士兵數%10d\n士兵忠誠度%6d\n士兵能力%8d\n士兵武裝度%6d\n
+0xafb3	~ffab9d02a311	可
+0xafb6	~e77eb4831e6a	否
+0xafb9	~c7fc9bf49edd	水戰：%s\n
+0xafc5	~cffc46120ff2	\e=-e
+0xafd0	~b9e255772e21	\e=.]對您的\n
+0xafde	~e9e2cc37c2e6	\eC2\1  敵對度%8d\n
+0xafef	~997de999acc9	\eC1\1  貢獻度%8d\eC7\1\n
+0xb004	~272af3c26fad	娶了您的女兒
+0xb02a	~bfa8d5d039aa	\e=89\eC7\1請按 RETURN 鍵
+0xb052	~5b0e4b61376e	 君主 
+0xb059	~7928539663ae	總大將
+0xb060	~2b1d9941c17b	 太守 
+0xb090	~18d049552b36	可
+0xb0d4	~4049cc55fb68	\e=  \eR \eC7\1     武      狀    位    忠  年  體  智  武  魅  運  經  兵  兵  兵  兵   水\n     將      況          誠  齡  力  力  力  力  勢  驗  士  士  士  士   軍\n     名                  度                              忠  能  武  數\n                                                         誠  力  裝\n
+0xb206	~01ba7890c92d	現役
+0xb20b	~7eec4a838240	出征
+0xb210	~5effebfa9336	在野
+0xb215	~fe7b9f35fbb7	流浪
+0xb21a	~21f4377d714f	\eC7\1\e=*A一個人也沒有。
+0xb234	~93e2436ce08b	要調查嗎
+0xb245	~042f7e46a173	\e=7I\eT可以嗎
+0xb258	~343ef30d5014	\n5: 武將一覽表\n6: 經濟與社會狀況\n7: 查看其他國家\n8: 不看了
+0xb2a5	~9c3215a993c7	\eRI\eC7\1\e=5I您想了解什麼事情\n
+0xb2d8	~e2e86d6cb20c	\e=7I要看誰
+0xb2e9	~81ecec424dd2	\e=7I要查看其他情況嗎
+0xb308	~87a208dae80c	\e=  \eR 國     太   委 戰   軍    軍  城  美  馬   鐵   土  洪    人    民 現 在   全\n序     守   任 爭   資    糧  池  女  匹   存   地  水    口    忠 役 野   兵\n號     名   中 中   金        數  數  數   量   價  機          誠 武 武   士\n                                                值  率          度 將 將   數\n
+0xb448	~a179a7749e15	戰
+0xb44e	~4a18e128ab67	委
+0xb4b8	~13ae8234a8f8	\eC6\1\eRI\e=3I> 顯示各州地圖 <
+0xb4e3	~e10de229b8d6	\e=4I您要查看哪一州
+0xb50a	~50cbf174fcb0	\e=7I\eC7\1看完後請按 RETURN 鍵。
+0xb539	~cabef51bf754	\eC6\1> 查看情勢 <\n\eC7\1
+0xb551	~208d2b04ac0b	1: 各國情況\n2: 領地一覽表\n3: 武將一覽表\n4: 各州地圖
+0xb58b	~8e54f525c5be	\n要看什麼
+0xb59a	~18dde618ce60	金 
+0xb59e	~170342feb908	糧食 
+0xb5a4	~c14690793459	書籍 
+0xb5aa	~e8f500f87673	女 
+0xb5ae	~221af94a9ef4	\eC6\1> 施恩 <\n\eC7\1
+0xb5c6	~dda32149dca2	要對誰施恩\n1:民  2:武將
+0xb5e2	~b4b5f9941ed6	\e=4I\eT要賞賜哪位武將
+0xb5fd	~2dab519b0bd9	\e=4I\eT賑濟百姓。
+0xb612	~5eac4f1d598f	\e=5I\eT要給予什麼\n1:金 2:糧食
+0xb633	~4f0388449693	 3:書籍 4:女
+0xb641	~0fb7ef0eb938	\n沒有金錢
+0xb651	~db6a6c266f3c	\n沒有軍糧
+0xb663	~e0119717411f	\n金錢不足
+0xb673	~12f8d075bb47	\n沒有美女
+0xb685	~a7048f2c96f0	\e=5I\eT給予%s。\n\eT
+0xb69d	~664a11a01f9f	要給多少
+0xb6b0	~60aa1bfa5d4d	一定會很高興的。
+0xb6c7	~53c742d48da1	您直屬的士兵\n將會宣誓效忠。
+0xb6ed	~6c7974ef4b51	掌握臣下的心，\n正是取得天下所必需的。
+0xb71b	~3327b5485a24	\e=7I要施恩嗎
+0xb731	~d20b13a23e4d	\e=8I您的魅力提升了。
+0xb754	~2d4e85616eb2	感激不盡。
+0xb78c	~aa71bd814446	不行。沒有預算。
+0xb7ab	~3483354d84aa	要動用多少預算\n
+0xb7c5	~ad6e704aa130	\e=6I要讓誰負責指揮
+0xb7e0	~f40422ff099c	沒有用的。這個國家\n沒有大河。
+0xb808	~2564c76db91e	錢應該\n更加珍惜。
+0xb828	~9bba782a80a7	水災不會減少吧。
+0xb841	~7750d10fe34a	夏天可以安心度過了。
+0xb85a	~f2f845103f82	\e=7I要下令施工嗎
+0xb86f	~5a18bc3ac6f0	\e=7I\eT洪水機率變為 %d 了。
+0xb892	~3d7e0b849b93	\eC6\1> 進行開發 <\n\eC7\1
+0xb8ac	~aa71bd814446	不行。沒有預算。
+0xb8cb	~3483354d84aa	要動用多少預算\n
+0xb8e5	~ad6e704aa130	\e=6I要讓誰負責指揮
+0xb900	~e83c334fcf6e	沒有效果。\n需要更多預算……
+0xb926	~dd6ff97e918a	這是浪費。\n預算花太多了。
+0xb94a	~e6e9139b27b1	好主意。
+0xb95b	~b669154ceac8	收成應該會提高。
+0xb974	~9d5634987313	\e=7I要開始開發嗎
+0xb989	~000de1cc1df5	\e=7I\eT土地價值變為 %d 了。
+0xb9ae	~50a027327df2	\eC6\1> 訓練士兵 <\n\eC7\1
+0xb9c8	~2e56b207ddb6	沒有其他事可做了嗎？
+0xb9e3	~42b0abc297be	這真是好主意。
+0xb9fa	~44f29cfce5f4	\e=7I開始訓練吧
+0xba11	~a11130a0c568	\e=7I士兵的能力都提升了。
+0xba34	~509925493ae2	 鐵
+0xba38	~a9093931c618	 軍資金
+0xba40	~a8147af5274c	 人才
+0xba46	~171b5065a9f9	 玉璽
+0xba4c	~a4ee7b401e6f	\eC6\1> 進行搜尋 <\n\eC7\1
+0xba66	~b7181236ce95	費用不足。
+0xba79	~56cc7f494176	要尋找什麼 ?\n1:鐵  2:軍資金  3:人才  4:玉璽\n
+0xbab1	~62647361d222	 要派誰去找
+0xbac5	~efb7dfb68097	一定能找到的。
+0xbade	~1af152212156	很遺憾，\n沒有找到的可能。
+0xbb06	~8449308e192f	一切全憑運氣。
+0xbb15	~1baa0e1b1499	\e=7I要派人搜尋嗎
+0xbb26	~cce333d493cb	找到了。\e=5K
+0xbb45	~928b3df1c0b7	這位人才。
+0xbb54	~447442b9f23e	奇蹟啊！！
+0xbb6c	~7cf630755b15	\e=5K沒有找到。
+0xbb8a	~028228ac8f1b	DcHcPcVc\eC6\1> 進行掠奪 <\n\eC7\1
+0xbbac	~1bdf0813c018	\e=4I要讓誰去辦
+0xbbc1	~975932612c13	請、請住手！
+0xbbd4	~1d3ad65bf297	\n什麼也得不到的。
+0xbbf2	~f4accf266a5c	\e=7I您當真嗎
+0xbc05	~678a85d7b47e	什麼也沒得到。
+0xbc1e	~427f0ddbd8d7	金:%8d\n米:%8d\n美女:%6d 到手了。\n但是……
+0xbc78	~0863f60bdeee	\e=+[移動 : 4  5  6
+0xbc97	~0c82a68a0457	\e=/[築城 :    0
+0xbca7	~c1a2ffcdd682	\e=1[中止 :   RET
+0xbccd	~5cd2412cf231	可以嗎
+0xbcda	~adf4835693d8	這裡無法築城
+0xbcf1	~d0a86e026b68	\e=4[\eT中止
+0xbcfc	~2dc7ba305f87	\eC6\1> 建造城池 <\n\eC7\1
+0xbd14	~19f72b4de425	\e=4I要讓誰去建造
+0xbd2b	~d7995b1e092e	\n需要花費 %d。
+0xbd44	~707263b3b00c	\n費用不足。
+0xbd58	~fce6870c1fc3	這計畫很有意思。
+0xbd6f	~bd40c662c359	我們的計畫\n恐怕會被看穿。
+0xbd97	~687946f89cd2	可能會被\n敵人抓住的！
+0xbdbd	~35f9fdc20912	 敵方武將們的\n忠誠心動搖了。
+0xbde6	~42521a8b3c71	 敵地百姓的\n忠誠心動搖了。
+0xbe0d	~a6df2dfd6140	 敵軍的軍糧\n被燒掉了三分之一。
+0xbe32	~108256a123a5	\eC6\1\eRI\e=3I> 密計 <\eC7\1\n
+0xbe4b	~3b236882eba7	金錢不足
+0xbe5a	~077d582a25ca	沒有可以擾亂的國家
+0xbe75	~89a156a7a1c0	要擾亂哪裡
+0xbe88	~6e57be3602fb	1: 散布君主的壞話\n2: 煽動百姓\n3: 燒米糧\n
+0xbebb	~4ee989449357	要做什麼
+0xbecc	~5b1269ec45b4	要派誰潛入
+0xbedf	~f7b0ed2c094f	\e=7I要執行嗎
+0xbef0	~3626c1633536	萬分抱歉。\n失敗了。
+0xbf62	~a83ee545d9c7	%s 拒絕了提議。
+0xbf7c	~c7701a440716	\eC2\1%s 被 %s\n斬殺了。
+0xbfc3	~7b9283b56efd	\eC2\1以公主為首，全員都被殺了。\n何其悲慘！
+0xbff5	~8d59de534f4f	\e=6H要提出多少
+0xc010	~957b3e8a7ba8	一定會\n順利的
+0xc028	~07a761d8d4af	一定會\n被拒絕的！
+0xc044	~51e2d0a66759	請住手！\n使者會被殺的！
+0xc068	~7ea5152d9a6c	使者可能回不來了……
+0xc081	~1c328c77d1d3	公主被殺了\n也沒關係嗎！！
+0xc0a3	~e1c8b25437d0	\e=7I要派遣使者嗎
+0xc0b8	~cdcb9aff6b7d	 i8iTixi訴申請借款\eC7\1\n
+0xc0d8	~fcb7c75f8f9b	申請借軍糧\eC7\1\n
+0xc0f2	~ed31cdf21b37	\n%s：
+0xc0fb	~8a4df5d6c15e	沒有欠款。
+0xc10e	~42e315ae212a	%d 尚未償還。
+0xc124	~ac5918f555d2	\n無力償還
+0xc130	~03970316f583	\n要還多少
+0xc144	~b35d9b50af7c	償還借款\eC7\1
+0xc157	~fde2d482c24e	償還所借軍糧\eC7\1
+0xc16e	~3be69b2f91a3	交換土地\eC7\1\n
+0xc182	~c47f801ac586	沒有可以交換的土地。
+0xc19f	~6b0029dc0019	要讓出哪塊土地
+0xc1b4	~1d75519cd4c4	\e=5I\eT\e=4I\eT要換來哪塊土地
+0xc1d9	~24810c831c45	嫁出女兒\eC7\1
+0xc1ea	~57eb24dd6fad	\n沒有女兒……
+0xc200	~f045d07cdf91	\e=,R嗚 嗚 嗚 ……。
+0xc218	~685bb96001ac	送禮\n\eC7\1
+0xc228	~e06e0097b376	要送什麼\n1:玉璽  2:金  3:軍糧
+0xc24c	~9ff63a97e366	\n沒有玉璽。
+0xc260	~0c64b2da7cbe	\n金錢不足。
+0xc272	~9715b1ea8cf0	\n軍糧不足。
+0xc286	~8836c30e0c46	\eRI\n要送多少\n
+0xc2a4	~814cf20ef25c	聯手對抗敵人\n\eC7\1
+0xc2bc	~200aac4b0e2f	\e=4I沒有第三方敵人
+0xc2d5	~a45a741f7b9a	\e=4I要進攻哪個敵人
+0xc2ec	~dd0c8f3e1572	提議停戰\n\eC7\1
+0xc302	~8e26d0136ad8	 並未與我方交戰
+0xc31a	~94987a792520	要求土地\n\eC7\1
+0xc32e	~5ae7a3a8b9de	1:玉璽\n2:金10000\n3:嫁出女兒\n要送什麼
+0xc362	~9ff63a97e366	\n沒有玉璽。
+0xc376	~0c64b2da7cbe	\n金錢不足。
+0xc388	~e888b6cb05bb	\n沒有女兒。
+0xc39a	~f878bb0824cb	\eC6\1> 與他國交涉 <\eC7\1
+0xc3b5	~851a7e86882f	\e=4I沒有交涉對象。
+0xc3d0	~4bc757233ca7	\e=4I要向誰派遣使者
+0xc3e9	~b1415a7b13b2	\e=5I要派誰當使者
+0xc402	~7ced3a04e553	\e=&L\eC7\1交涉對象        
+0xc41d	~23ff805c1857	\e='T\eC2\1對您的敵對度%4d
+0xc437	~8c68d343d170	\e=(T\eC1\1對您的貢獻度%4d
+0xc451	~f7f83e782744	\eC6\1\eRL\e=*L 1. 借款\n 2. 償還借款\n 3. 借軍糧\n 4. 償還軍糧\n 5. 交換土地\eR\\\e=*\\ 6. 婚姻\n 7. 送禮\n 8. 共同作戰\n 9. 停戰\n
+0xc4ca	~14eba4c17acc	10. 要求土地
+0xc4d9	~710df41a2b01	\eC7\1\eRI\e=6I要提出什麼
+0xc52e	~2afc510eab77	\e=4I\eT有何貴幹\n\eT1:借款     2:還款\n3:賣軍糧   4:買軍糧
+0xc571	~e17635cb7c39	借款\n
+0xc57d	~3b8aea30535c	無法再借給您了。
+0xc5a0	~4ce64cf8459d	您要借多少
+0xc5b1	~df0cc5b53f86	償還借款\n
+0xc5c1	~1c3455e75f31	不還也沒關係……
+0xc5dc	~fece37059ed4	沒有錢可以還
+0xc5ef	~772589a6c831	您要還多少
+0xc600	~a025a01d9184	賣軍糧(行情：金1換米%d)\n
+0xc622	~565f30da9650	軍糧不是\n幾乎見底了嗎！
+0xc64c	~e0710b90cefb	無法再\n賣出軍糧了。
+0xc670	~1d7964bd841e	您要賣多少(金額)
+0xc689	~24cfbf00a0ae	買軍糧(行情：金1換米%d)\n
+0xc6ab	~f747aa1ae540	軍資金已經見底了。
+0xc6c4	~cf74d9fe31af	無法再\n買進軍糧了。
+0xc6e8	~d53aa11beb96	您要買多少(金額)
+0xc701	~49f0c6a83f1b	千萬別借錢啊。
+0xc71a	~af52bbce1eeb	好主意。\n早點還清吧。
+0xc740	~5b3533037f16	米價 
+0xc74c	~e9d57f21b007	偏高
+0xc751	~33cd91ff2688	偏低
+0xc756	~1165bc9bdd5e	，\n正是好時機。
+0xc76a	~6870a0c2cd6b	，\n真是可惜。
+0xc77a	~bc2653155e71	\e=7I您沒有異議吧
+0xc793	~f02e10b2a6e7	軍資金:%7d\n軍糧  :%7d\n借款  :%7d  已更新。
+0xc7c4	~d9b430c6baeb	\n沒有足夠的鐵來打造武器。
+0xc7e8	~1c284a1fd8e9	\e=4I\eT需要多少武器
+0xc807	~03249aa03a9a	\e=6I那需要鐵%d和金%d
+0xc828	~a7b445912100	\n可以嗎
+0xc836	~19c2ebd4c679	鐵匠應該\n
+0xc84a	~fd184c55b2a5	會接下這份工作。
+0xc85b	~821463121d93	不會接下這份工作。
+0xc870	~e72b4ee3e1ee	\e=7I可以嗎
+0xc881	~5bf8f9d2f9b0	雖然錢不夠，但既然是
+0xc898	~c8250fbaf4c2	\e=5I的請託，
+0xc8a7	~9dabb5ef7b5f	這活我接了。
+0xc8ba	~a87224bcc2e3	\e=6I士兵的武裝度提升了%d。
+0xc8dd	~fcc0c71eac94	抱歉，這活我做不了。
+0xc8fc	~d09f664d80bd	\eC6\1> 進行交易 <\n\eC7\1
+0xc918	~ee299b24b3f2	要請什麼人過來\n1: 商人 2: 鐵匠
+0xc94b	~0d94228e0f91	這個國家沒有君主。
+0xc968	~65ae32a17f44	\eC6\1> 委任／解任 <\n\eC7\1
+0xc980	~d4f550e1adee	領地只剩這裡了！
+0xc99b	~76a37f9b7299	要委任還是解任\n1: 委任 2: 解任
+0xc9c0	~fea135dac8e5	委任
+0xc9c5	~677dcb1e520d	解任
+0xc9ca	~4283782626e6	\e=4I\eT進行%s
+0xc9d7	~f7e5ecf10577	\e=5I是哪一國\eT
+0xc9ec	~49c6b722756f	\e=5I要讓誰治理
+0xca03	~55b6d61c2328	\e=8I\eT%2d 國已 %s。
+0xca20	~f0ecbcf55369	BFNF\eC6\1> 踏上流浪之旅 <\n\eC7\1
+0xca40	~f9e4bc4cf7df	您當真嗎
+0xca4f	~df3f2f367ec5	\e=4I主公受苦了。\n我們都願意追隨您，\n能帶我們同行嗎
+0xca9c	~d782e57edb7e	\n您要獨自前往嗎
+0xcab2	~480a4153fa63	\n要帶我們同行嗎
+0xcac4	~aac93ed69de8	無論到哪裡都誓死追隨。\n
+0xcae2	~1e29013a814d	請下令指定去處
+0xcaf7	~52809d91affb	\eC6\1> 按兵不動 <\n\eC7\1
+0xcb0f	~f9e4bc4cf7df	您當真嗎
+0xcb1e	~58a0497a58ad	 公
+0xcc1a	~ed14ae3329a8	\eC2\1\e=#`%2d月%2d日
+0xcc65	~a092c3af4c3e	\eRa\e=%a士兵數\n武將數\n軍資金\n軍糧\n風向
+0xcc97	~d90e96eab676	\e=-]軍糧
+0xcca0	~28f2c91687e1	\e=.Z要配置在哪裡？\e=0[移動 : 4  5  6\e=2b1  2  3\e=4[配置 :    0
+0xccfc	~5cd2412cf231	可以嗎
+0xcd09	~17f223db2aa6	無法配置
+0xcd42	~10e3fcea80a8	\n要派出援軍嗎\n
+0xcd5e	~5afd046bda39	要上陣嗎\e=8Z\eT
+0xcd90	~eee3da960fbb	\e=0Y\eT\eC3\1軍糧
+0xcda1	~e2df589d6d96	搶到了！
+0xcdaa	~74f0c24c48c9	被搶了！
+0xcdb5	~c35f60ef99bc	\e=3Y\eC6\1得到玉璽了！\eT
+0xcdfb	~aba6dc8d2e6b	\eC3\1 \e=2a被敵軍俘虜了！
+0xce23	~707860146683	\eC1\1 的\e=2a首級到手了！
+0xce3b	~c4e27e8af305	\eC2\1 \e=2a被敵軍殺死了！
+0xce5e	~7a83f909b86c	\eC4\1\e=+b士兵數\e=-b士兵數
+0xcea9	~827b216d4895	成功了。嘿嘿嘿……
+0xcebe	~b54006c7043c	可惜！失敗了。
+0xced3	~4d0a2b20fdb1	\n糟、糟了！
+0xcee3	~1dd61e98032c	\n哈哈，愚蠢至極
+0xcef5	~31c514d467ff	\e=-j\eT\e=.X\eC2\1  攻擊  \eT
+0xcf0e	~2f9d6baa5aeb	(齊攻)
+0xcf15	~dcf68a7d9484	(突擊)
+0xcf21	~6ebb298a46c3	\eC2\1遭反擊而全軍覆沒
+0xcf38	~ea020f423c0d	\eC1\1狠狠反擊了
+0xcf4d	~93d42bd58601	\eC1\1殲滅了敵軍
+0xcf64	~1f43dff12f60	\eC2\1全軍覆沒。完了
+0xcf7b	~091a195c43ff	(計略)
+0xcf82	~d722988dd544	(火計)
+0xcf89	~bbc059d46cdd	 的情況
+0xcf91	~48bb99639b8e	\eC3\1\e=,a＊總大將＊
+0xcfad	~ef3728de4f03	是英雄。
+0xcfba	~929ceaa3e82c	%s 麾下忠誠度 %3d
+0xd01b	~5139d1687e4c	\eRd\e=.d\eC4\1---士兵----\n士兵數%5d\n忠誠度%5d\n能力%7d\n武裝度%5d\n\n\n-----------
+0xd066	~e322a87ec119	\e=4d\eC5\1是水軍
+0xd079	~0cdb97ca00b2	\e=3d\eC4\1機動力%5d\e=5`
+0xd08f	~ca6143b90bb1	\eC2\1散開中
+0xd09a	~4e1400cd706e	 的軍隊\e=*4
+0xd0a6	~da37b94af010	\e=+9戰鬥結束了……
+0xd0bf	~453fec0b8232	\e=0Y要撤退到哪裡
+0xd0d6	~dde3649dfc61	英雄踏上了漫無目的的旅程。
+0xd0f5	~2826c4a2a3e6	英雄死了！！！
+0xd108	~4afe3d9e86f5	總大將戰敗了。
+0xd11d	~f7d48a0ed951	的部眾全軍覆沒了。
+0xd13e	~6e4bd58bec85	\e=0Z移動
+0xd147	~85b5c32b4e3d	\e=0Z待命
+0xd150	~81cf14826b9b	\e=0Z撤退
+0xd159	~5ed3eabf2ed6	(全軍)
+0xd160	~c53e134a9e30	\e=-j的\e=.Z戰術
+0xd170	~0399d9a9f2fa	\e=2Z方向  4 5 6\e=3_ 1 2 3\e=4Z結束   ret   ?
+0xd1fa	~37c14a2ba6f8	\n要如何移動\eC6\1\n\n1:
+0xd218	~2e3589a2d71c	集結\n?
+0xd21f	~1fe9ddb8e671	一般移動\n2:叫罵後移動\n3:散開
+0xd24c	~099079299bd6	要叫罵哪一方
+0xd25f	~b149e2fa9ef0	\eC7\1\e=0Z\eT剩餘機動力 %2d
+0xd278	~335c17594573	\e=6Z無法移動！
+0xd28d	~a578f9345095	兵力不足
+0xd29c	~67aff1d55592	要往哪個方向散開
+0xd2b1	~935c0d7f0ba0	\e=6Z無法散開！
+0xd2c6	~d51bb29667c1	攻擊
+0xd2cd	~f0ee1092aafb	一齊攻擊
+0xd2d8	~6332b96c3202	突擊
+0xd2df	~91862110446d	設陷阱
+0xd2ea	~856bf1871d43	放火
+0xd2f3	~24f3e629b983	\e=.Y要如何攻擊\eC2\1\n\n1:一般攻擊\n2:一齊攻擊\n3:突擊\n4:計略\n5:火計\n
+0xd33f	~4b9412c34080	\e=0Y要
+0xd34c	~2f327bb3dd61	\n何方？
+0xd356	~cab6cec1ae85	\e=6Z無法攻擊
+0xd37c	~c5b013d81fa9	一同\n\eC2\1全軍
+0xd38e	~4d33338dc7b4	\n
+0xd392	~c1ff81f8e307	撤退。
+0xd3a1	~9242a80a4cdc	\e=0Y沒有可撤退的\e=1Z國家！！
+0xd3c6	~af0b72f380fd	\e=0Y要撤退到哪裡
+0xd3dd	~83a6fe51f5bc	投降。
+0xd3ec	~c3c7a53ab021	\e=0Y當真嗎！
+0xd41a	~67f5b1f507de	\eRZ\e=7Y\eC7\1要查看其他情況嗎\n
+0xd439	~acb147395810	\e=7Y\eT1:我軍 2:敵 ?
+0xd44d	~d5111e1e9349	\e=7X要看誰
+0xd45e	~b44dad4106bd	\e=3d\eC4\1待命中
+0xd476	~7c57274c1d15	\e=-j的\e=.^命令是 ?
+0xd48d	~0bd3ee12d643	\eC6\1\eRZ\e=0Z(1) 移動\n(2) 攻擊\n(3) 撤退\n(4) 投降\n(5) 待命\n(6) 報告狀況
+0xd4fe	~3a46cd386349	~FrFZFfF皆芳\eC7\1 \e=3Z似乎被燒死了
+0xd528	~e503c8b7720d	\eC3\1 \e=3Z被燒死了！！
+0xd546	~5975d7e5d7cf	\eC5\1 \e=2a投向我方了
+0xd55e	~4ddb862a0a16	\eC2\1 \e=2a倒戈投敵了!
+0xd577	~b2fa71757f38	城池全部陷落了。
+0xd58e	~fb1a6ddc1ba9	軍糧耗盡了。
+0xd5a5	~b67a0be0caaf	軍資金用光了。
+0xd5be	~2a0d440cd6c8	\eC7\1\e=*4陷入長期戰。下一季繼續。
+0xd66b	~62b0f2c9f81c	\eC2\1\e=/O\eC6\1\n
+0xd67f	~1a36441033f3	\n女兒數%8d
+0xd68a	~bb50a0cdba9e	\e=/S\eC4\1
+0xd699	~6df2498eacd4	\eC6\1\e=0Q的部下\n忠誠度%9d
+0xd6ba	~4908358334dd	\e=0e
+0xd6c5	~f4b933e52d5a	\e=(]士兵數%10d\n士兵忠誠度%6d\n士兵能力%8d\n士兵武裝度%6d\n
+0xd6fd	~ffab9d02a311	可
+0xd700	~e77eb4831e6a	否
+0xd703	~c7fc9bf49edd	水戰：%s\n
+0xd70f	~0921367193a4	持有玉璽
+0xd738	~81716dcbd230	\eC7\1響應您的號召，%d 名\n義勇兵前來投效。\n
+0xd775	~8579b4e2495f	\e=5I要交給誰
+0xd788	~224c8bf68312	\e=7I\eT%s的士兵數變為 %d。
+0xd7ac	~2bd77358d254	被敵人抓住了！
+0xd7c3	~2584f844e20d	\eC3\1%s被抓了。
+0xd7dc	~386238e6fd8f	\eC6\1* 移往其他國家 *\n\eC7\1
+0xd7fa	~d4bafe8b54d6	要移動到哪裡
+0xd80d	~3e3cdd72d5f4	\e=7I可以嗎
+0xd820	~7df9a5faf186	\eC6\1* 在此國起兵 *\n\eC7\1
+0xd840	~bc1c1dd5a869	無法在這個國家起兵。
+0xd85d	~11eb36c30b13	\e=7I喔喔，您當真嗎
+0xd87a	~4b53d1994d05	\eC6\1* 留在此國 *\n\eC7\1
+0xd896	~079623be5b5f	\e=7I這樣好嗎
+0xd8af	~98da21e860f9	\eC6\1* 查看情勢 *\n\eC7\1
+0xd8c7	~50f7d3e03913	您想了解什麼事情？\n  1：武將情況\n  2：經濟與社會狀況\n 
+0xd918	~c50c9ddd37cd	\e=4I\eT要看誰
+0xd92b	~d8541caf58b7	\e=4I\eT要調查哪個地區
+0xd94a	~3a8e234b435b	\e=4b此國(%d)
+0xd959	~e2ba619aa6da	\eC6\1* 中斷遊戲 *\n\eC7\1
+0xd977	~97871a8a821a	要將目前的資料\n存入磁碟嗎
+0xd9be	~02bbbaceb7f5	\e)0\e=5I要存到第幾號
+0xd9e4	~6f15487eb873	請重新輸入標題。\nreturn: 存檔  esc: 中止\e)3
+0xda24	~c54dc60e3eb5	\e)0要結束這個遊戲嗎
+0xda3e	~4173624fb19e	\n確定嗎
+0xda4a	~c331b477a7c0	\n要重新開始另一局嗎
+0xda68	~e81a7b06dd59	\eRI\e=3I\eC7\1\eT%s大人
+0xda7d	~49b6c8e18525	\eC2\1再一次\eC7\1
+0xda8e	~001af38d6199	請下令\n 1:移動       2:起兵    3:隱遁\n 4:查看情勢   5:中斷
+0xdafb	~dd1aff5c6098	 起兵了。
+0xdb0f	~412d69b33a30	\eC3\1義勇兵超過2萬人了。\n已經無法再繼續流浪了。\n建國吧！\n
+0xdb5f	~dd1aff5c6098	 起兵了。
+0xdb74	~a84d16d83bb0	\e=,8要再玩一次嗎
+0xdb91	~865768382759	\eC7\1\e=&<英雄        
+0xdba8	~a180f4ba6bf0	\e=(:成功實現了最初的志向。
+0xdbc5	~a2b20506ee6f	\e=*<以稱霸全國，即\e=+<統一58國為目標，
+0xdbf4	~f4007dfc8b1c	\e=,<請繼續進行遊戲。\e=-<接下來將進入劇本5
+0xdc2f	~a999c4aefb21	\e=/<請按任意鍵。
