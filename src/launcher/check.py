@@ -3,13 +3,14 @@
   winmm.dll proxy has the same), no libgcc or other DLL that the game folder lacks;
 - it exports every name of libwinspool.a (forwards.S) and every winspool function the launcher and the
   game import;
-- each Chinese button bitmap is in it with the exe's BITMAPINFOHEADER and size, and different pixels;
-  LINKMG (my GAMECITY) and the other bitmaps are left to the exe.
+- each Chinese button bitmap and the background 200 (logo subtitle) is in it with the exe's
+  BITMAPINFOHEADER and size, and different pixels; LINKMG (my GAMECITY) and the other bitmaps are left
+  to the exe.
 Usage: python3 -I check.py <San6WPK_Launcher.exe> <San6WPK.exe> <winspool.drv> <winspool.def>"""
 import os, re, struct, sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', 'tools'))
 import rsrc
-from launcher_bitmaps import LABELS, STATES
+from launcher_bitmaps import BACKGROUND, LABELS, STATES
 
 SYSTEM = {'kernel32.dll', 'user32.dll', 'msvcrt.dll', 'gdi32.dll', 'advapi32.dll'}
 
@@ -32,8 +33,8 @@ def main(launcher, game, dll, deffile):
 
     bms = {n: b for t, n, _, b in exe.resources() if t == 2}
     mine = {n: b for t, n, _, b in ours.resources() if t == 2}
-    expect = {name + s for name in LABELS for s in STATES}
-    for res in sorted(expect):
+    expect = {name + s for name in LABELS for s in STATES} | {BACKGROUND}
+    for res in sorted(expect, key=str):
         b = mine.get(res)
         if b is None:
             errors.append(f'bitmap {res} missing')

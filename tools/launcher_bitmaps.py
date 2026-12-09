@@ -6,10 +6,15 @@ the edge shading, so the plate is rebuilt row by row from the button's own clean
 of the label, then the Chinese label is drawn the way the Japanese one was: Songti TC, ink colour per
 state, a soft light glow behind the strokes in the F and D states. LINKMG (my GAMECITY) stays as is.
 
+Bitmap 200, the launcher's background, carries the box-art logo: 三國志Ⅵ (already 國) over a sunburst
+and two swords, with 歴史シミュレーションゲーム above Ⅵ and "with パワーアップキット" below. Those two lines
+are erased and the background under them rebuilt (see title()), then 歷史模擬遊戲 and 威力加強版 are drawn
+in the original's manner; the wording and faces are in tools/data/image_tc.tsv.
+
   python3 -I tools/launcher_bitmaps.py build <launcher.exe> <out dir>   BMPs, previews, bitmaps.rc
   python3 -I tools/launcher_bitmaps.py fit <launcher.exe>               re-derive GLOW from the originals
 Run with the repo's .venv (Pillow)."""
-import io, os, struct, sys
+import csv, glob, io, math, os, struct, sys
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 sys.path.insert(0, os.path.dirname(__file__))
 import rsrc
@@ -22,6 +27,7 @@ LABELS = {'GAME': '開始遊戲', 'README': '說明', 'LINK': '線上註冊', 'M
 JP = {'GAME': 'ゲーム開始', 'README': 'はじめに', 'LINK': 'オンラインユーザー登録', 'MANUAL': 'マニュアル',
       'QUERY': 'お問い合わせ', 'LINKEN': 'アンケート', 'EXIT': '終了'}
 STATES = 'UFDX'
+BACKGROUND = 200  # the main window's background, with the logo
 FONT = ('/System/Library/Fonts/Supplemental/Songti.ttc', 7)  # Songti TC Regular
 SS = 4      # supersampling
 STROKE = 1  # extra stroke in supersampled pixels: Songti Regular is a touch lighter than the original face
@@ -137,6 +143,13 @@ def build(exe, out):
                 f.write(b'BM' + struct.pack('<IHHI', 14 + len(dib), 0, 0, 14 + 40) + dib)
             rc.append(f'{res} BITMAP "{res}.bmp"')
             pairs.append((res, orig, new))
+    res = BACKGROUND
+    orig = dib_image(bms[res])
+    new = title(orig, out)
+    dib = image_dib(new, bms[res])
+    with open(os.path.join(out, f'{res}.bmp'), 'wb') as f:
+        f.write(b'BM' + struct.pack('<IHHI', 14 + len(dib), 0, 0, 14 + 40) + dib)
+    rc.append(f'{res} BITMAP "{res}.bmp"')
     with open(os.path.join(out, 'bitmaps.rc'), 'w') as f:
         f.write('\n'.join(rc) + '\n')
     side_by_side(pairs, os.path.join(out, 'buttons_preview.png'))
@@ -180,7 +193,7 @@ def mock(exe, bms, out):
     pos = layout(exe)
     shots = []
     for chinese in (False, True):
-        screen = dib_image(bms[200])
+        screen = Image.open(os.path.join(out, '200.bmp')).convert('RGB') if chinese else dib_image(bms[200])
         for name, (x, y) in pos.items():
             if chinese and name in LABELS:
                 im = Image.open(os.path.join(out, name + 'U.bmp')).convert('RGB')
@@ -193,6 +206,212 @@ def mock(exe, bms, out):
     both.paste(shots[1], (shots[0].width + 10, 0))
     both.save(os.path.join(out, 'launcher_mock.png'))
     shots[1].save(os.path.join(out, 'launcher_mock_tc.png'))
+
+
+# ---- background 200 ----------------------------------------------------------------------------------
+
+IMAGE_TC = os.path.join(os.path.dirname(__file__), 'data', 'image_tc.tsv')
+FONT_DIRS = ('/System/Library/Fonts', '/System/Library/Fonts/Supplemental', '/Library/Fonts',
+             os.path.expanduser('~/Library/Fonts'), '/System/Library/AssetsV2/com_apple_MobileAsset_Font*/*/AssetData')
+SUN = (181.5, 124.0)            # centre of the sunburst, fitted to the rays (least variance along each ray)
+SUB_BOX = (76, 284, 286, 357)   # "with" and パワーアップキット with its underline, outline and halo
+TAG_BOX = (200, 211, 280, 224)  # 歴史シミュレーションゲーム
+BLADE_ROWS = (282, 358)         # clean rows above and below SUB_BOX where the blue blade is seen
+SUB_HALO, TAG_HALO = 5, 2       # erased margin around the lettering (px)
+SUB_INK, SUB_RIM = (32, 21, 18), (250, 250, 250)   # face and outline of パワーアップキット, sampled
+SHADE = (14, 5, 6)              # the dark halo that keeps the rays off the lettering, sampled
+TAG_INK = (250, 248, 240)
+
+
+def title_rows():
+    with open(IMAGE_TC, encoding='utf-8') as f:
+        return {r['jp']: r for r in csv.DictReader(f, delimiter='\t') if r['file'] == 'San6WPK_Launcher.exe#200'}
+
+
+def title_font(r, size):
+    for d in FONT_DIRS:
+        for path in sorted(glob.glob(os.path.join(d, r['font_file']))):
+            for i in range(32):
+                try:
+                    f = ImageFont.truetype(path, size, index=i)
+                except OSError:
+                    break
+                if f.getname() == (r['font_family'], r['font_style']):
+                    return f
+    sys.exit(f"font {r['font_family']} {r['font_style']} ({r['font_file']}) not found; on macOS download it in Font Book")
+
+
+def sat(c):
+    return max(c) - min(c)
+
+
+def lettering(im, box, halo):
+    """Pixels to erase: bright neutral pixels (the white lettering and its outline) whose 8-connected piece
+    reaches into box, grown by halo. Pieces of the logo (gold, red, blue) are saturated and stay out."""
+    p = im.load()
+    x0, y0, x1, y1 = box
+    bright = {(x, y) for y in range(y0 - 8, y1) for x in range(x0, x1)
+              if sum(p[x, y]) > 3 * 150 and sat(p[x, y]) < 60}
+    seen, keep = set(), set()
+    for q in sorted(bright, key=lambda q: (q[1], q[0])):
+        if q in seen:
+            continue
+        piece, stack = set(), [q]
+        while stack:
+            c = stack.pop()
+            if c in seen or c not in bright:
+                continue
+            seen.add(c)
+            piece.add(c)
+            stack += [(c[0] + dx, c[1] + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)]
+        if any(y >= y0 for _, y in piece):
+            keep |= piece
+    m = Image.new('L', im.size, 0)
+    m.putdata([255 if (x, y) in keep else 0 for y in range(im.height) for x in range(im.width)])
+    return m.filter(ImageFilter.MaxFilter(2 * halo + 1)).crop(box).point(lambda v: 255 if v else 0), box
+
+
+def blade_columns(im):
+    """Columns of the vertical blue blade: blue both above and below the subtitle."""
+    p = im.load()
+    return [x for x in range(im.width) if all(p[x, y][2] > p[x, y][0] + 25 for y in BLADE_ROWS)]
+
+
+def rebuild(im, hole):
+    """Fill hole (set of (x, y)) from the sunburst: each pixel is interpolated between the nearest clean
+    points inward and outward along its ray from SUN; the vertical blue blade is interpolated along its
+    column. Clean: not in the hole and neither bright nor saturated (no logo, blade or lettering)."""
+    p = im.load()
+    w, h = im.size
+    ok = Image.new('L', im.size, 0)
+    ok.putdata([255 if (x, y) not in hole and sat(p[x, y]) < 40 and sum(p[x, y]) < 3 * 150 else 0
+                for y in range(h) for x in range(w)])
+    ok = ok.filter(ImageFilter.MinFilter(5)).load()  # 2px off the logo's antialiased rims too
+    clean = [[ok[x, y] > 0 for x in range(w)] for y in range(h)]
+
+    def sample(fx, fy):
+        ix, iy = int(math.floor(fx)), int(math.floor(fy))
+        if not (0 <= ix < w - 1 and 0 <= iy < h - 1):
+            return None
+        if not (clean[iy][ix] and clean[iy][ix + 1] and clean[iy + 1][ix] and clean[iy + 1][ix + 1]):
+            return None
+        ax, ay = fx - ix, fy - iy
+        c = [p[ix, iy], p[ix + 1, iy], p[ix, iy + 1], p[ix + 1, iy + 1]]
+        wt = [(1 - ax) * (1 - ay), ax * (1 - ay), (1 - ax) * ay, ax * ay]
+        return tuple(sum(c[k][i] * wt[k] for k in range(4)) for i in range(3))
+
+    top, bottom = BLADE_ROWS
+    blade = blade_columns(im)
+    out = {}
+    for x, y in sorted(hole, key=lambda q: (q[1], q[0])):
+        if x in blade:
+            a, b = p[x, top], p[x, bottom]
+            t = (y - top) / (bottom - top)
+            out[x, y] = tuple(round(a[i] + (b[i] - a[i]) * t) for i in range(3))
+            continue
+        dx, dy = x - SUN[0], y - SUN[1]
+        r = math.hypot(dx, dy)
+        ux, uy = dx / r, dy / r
+        found = []
+        for sgn in (1, -1):
+            for k in range(1, 160):
+                c = sample(x + sgn * k * ux, y + sgn * k * uy)
+                if c:
+                    found.append((k, c))
+                    break
+        assert found, (x, y)
+        if len(found) == 2:
+            (ka, a), (kb, b) = found
+            t = ka / (ka + kb)
+            c = tuple(a[i] + (b[i] - a[i]) * t for i in range(3))
+        else:
+            c = found[0][1]
+        out[x, y] = tuple(round(v) for v in c)
+    for q, c in out.items():
+        p[q] = c
+    return blade
+
+
+def text_alpha(text, f, size, centre, track=0, bar=None):
+    """Antialiased coverage (L, full image size) of text in f (loaded at 4x the target size, which is
+    drawn 4x supersampled) centred on centre, plus an optional underline
+    bar (x0, x1, y0, y1 relative to the text's ink box: x stretched over it, y below its bottom)."""
+    ss = 4
+    canvas = Image.new('L', (size[0] * ss, size[1] * ss), 0)
+    d = ImageDraw.Draw(canvas)
+    x = 0
+    for c in text:
+        d.text((x, 0), c, font=f, fill=255)
+        x += f.getlength(c) + track * ss
+    l, t, r, b = canvas.getbbox()
+    ink = canvas.crop((l, t, r, b))
+    big = Image.new('L', canvas.size, 0)
+    ox, oy = round(centre[0] * ss - ink.width / 2), round(centre[1] * ss - ink.height / 2)
+    big.paste(ink, (ox, oy))
+    if bar:
+        d = ImageDraw.Draw(big)
+        d.rectangle((ox + bar[0] * ss, oy + ink.height + bar[2] * ss, ox + ink.width + bar[1] * ss - 1,
+                     oy + ink.height + bar[3] * ss - 1), fill=255)
+    return big.resize(size, Image.BOX)
+
+
+def blend(im, alpha, colour, gain=1.0):
+    p, a = im.load(), alpha.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            t = min(1.0, a[x, y] * gain / 255)
+            if t:
+                c = p[x, y]
+                p[x, y] = tuple(round(c[i] + (colour[i] - c[i]) * t) for i in range(3))
+
+
+def grow(alpha, r):
+    return alpha.filter(ImageFilter.MaxFilter(2 * r + 1)) if r else alpha
+
+
+def title(orig, out):
+    """Background 200 with the two Japanese lines replaced; writes before/after previews to out."""
+    rows = title_rows()
+    im = orig.copy()
+    hole = set()
+    for box, halo in ((SUB_BOX, SUB_HALO), (TAG_BOX, TAG_HALO)):
+        m, (x0, y0, _, _) = lettering(orig, box, halo)
+        q = m.load()
+        hole |= {(x0 + x, y0 + y) for y in range(m.height) for x in range(m.width) if q[x, y]}
+    # the logo stays: its coloured strokes (and their 1px rim) are never erased, only the blade is rebuilt
+    p, blade = orig.load(), set(blade_columns(orig))
+    logo = Image.new('L', orig.size, 0)
+    logo.putdata([255 if sat(p[x, y]) >= 50 and x not in blade else 0 for y in range(orig.height) for x in range(orig.width)])
+    q = logo.filter(ImageFilter.MaxFilter(3)).load()
+    hole = {h for h in hole if not q[h]}
+    rebuild(im, hole)
+    clean = im.copy()
+
+    sub = rows['パワーアップキット']
+    f = title_font(sub, int(sub['size']) * 4)
+    a = text_alpha(sub['tc'], f, im.size, (176, 320), int(sub['track']), bar=(-6, 6, 5, 10))
+    blend(im, grow(a, 3).filter(ImageFilter.GaussianBlur(1.0)), SHADE)    # the rays stop short of it
+    blend(im, grow(a, 2).filter(ImageFilter.GaussianBlur(3)), SUB_RIM, 0.45)  # soft light glow
+    blend(im, grow(a, 2).filter(ImageFilter.GaussianBlur(0.6)), SUB_RIM)     # white outline
+    blend(im, a, SUB_INK)                                                   # dark face
+    tag = rows['歴史シミュレーションゲーム']
+    f = title_font(tag, int(tag['size']) * 4)
+    a = text_alpha(tag['tc'], f, im.size, (238, 218.5), int(tag['track']))
+    blend(im, grow(a, 1).filter(ImageFilter.GaussianBlur(0.6)), SHADE, 0.9)
+    blend(im, a, TAG_INK)
+
+    crop = (60, 195, 300, 362)
+    panels = [s.crop(crop).resize(((crop[2] - crop[0]) * 3, (crop[3] - crop[1]) * 3), Image.NEAREST) for s in (orig, im)]
+    sheet = Image.new('RGB', (panels[0].width * 2 + 6, panels[0].height), 'white')
+    sheet.paste(panels[0], (0, 0))
+    sheet.paste(panels[1], (panels[0].width + 6, 0))
+    sheet.save(os.path.join(out, 'title_3x.png'))
+    clean.crop(crop).resize(panels[0].size, Image.NEAREST).save(os.path.join(out, 'title_background_3x.png'))
+    both = Image.new('RGB', (orig.width * 2 + 6, orig.height), 'white')
+    both.paste(orig, (0, 0))
+    both.paste(im, (orig.width + 6, 0))
+    both.save(os.path.join(out, 'title_before_after.png'))
+    return im
 
 
 def fit(exe):
