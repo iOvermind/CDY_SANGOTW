@@ -2,6 +2,7 @@
   end-punct: every non-dialogue message ends with sentence punctuation (official CD convention:
              event titles and chronicle lines end in 。 even though the Japanese has none).
   kana:      no Japanese kana left in the Chinese.
+  digits:    no full-width digits (counts in Chinese numerals, values in half-width).
   width:     no line wider, and no more lines, than the cap of its part (tools/data/line_caps.tsv).
 Usage: python3 -I tools/lint_tc.py <source.jsonl> <translation.jsonl> [--fix]
 --fix appends 。 where end-punct fails and rewrites the file in place."""
@@ -9,6 +10,7 @@ import json, re, sys
 
 END = ('。', '！', '？', '」', '』', '…', '）')
 KANA = re.compile(r'[぀-ヿ]')
+FULL_DIGIT = re.compile('[０-９]')
 src = {x['id']: x for x in map(json.loads, open(sys.argv[1], encoding='utf-8'))}
 rows = [json.loads(l) for l in open(sys.argv[2], encoding='utf-8')]
 fix = '--fix' in sys.argv
@@ -31,6 +33,9 @@ for r in rows:
     if KANA.search(r['tc']):
         problems += 1
         print(f"{r['id']}\tkana\t{KANA.findall(r['tc'])}")
+    if FULL_DIGIT.search(r['tc']):
+        problems += 1
+        print(f"{r['id']}\tdigits\t{FULL_DIGIT.findall(r['tc'])}")
 if fix:
     with open(sys.argv[2], 'w', encoding='utf-8') as o:
         for r in rows:
