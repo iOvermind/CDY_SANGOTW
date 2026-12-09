@@ -203,6 +203,80 @@ def parse_dialog(res, b):
     return r.tokens
 
 
+CLASSES = {0x80: 'button', 0x81: 'edit', 0x82: 'static', 0x83: 'listbox', 0x84: 'scrollbar', 0x85: 'combobox'}
+
+
+@dataclass
+class Control:
+    index: int
+    id: int
+    cls: str        # CLASSES name, or the window class string
+    style: int
+    rect: tuple     # (x, y, cx, cy) in dialog units
+    text: str       # '' for an ordinal (icon/bitmap) title
+    at: int         # byte offset of x in the template
+
+
+@dataclass
+class Layout:
+    style: int
+    rect: tuple
+    points: int     # font point size; 0 without DS_SETFONT
+    face: str
+    controls: list
+
+
+def dialog_layout(b):
+    """The geometry of a DIALOG or DIALOGEX template."""
+    r = Reader(b)
+    ex = struct.unpack_from('<HH', b, 0) == (1, 0xffff)
+    style = struct.unpack_from('<I', b, 12 if ex else 0)[0]
+    r.skip(16 if ex else 8)
+    count = r.u16()
+    rect = struct.unpack_from('<hhhh', b, r.p)
+    r.skip(8)
+    r.sz_or_ord()
+    r.sz_or_ord()
+    r.sz()
+    points, face = 0, ''
+    if style & 0x40:
+        points = r.u16()
+        r.skip(4 if ex else 0)
+        face = r.sz()
+    controls = []
+    for i in range(count):
+        r.p = (r.p + 3) & ~3
+        if ex:
+            cstyle = struct.unpack_from('<I', b, r.p + 8)[0]
+            at, cid = r.p + 12, struct.unpack_from('<I', b, r.p + 20)[0]
+            r.skip(24)
+        else:
+            cstyle = struct.unpack_from('<I', b, r.p)[0]
+            at, cid = r.p + 8, struct.unpack_from('<H', b, r.p + 16)[0]
+            r.skip(18)
+        if struct.unpack_from('<H', b, r.p)[0] == 0xffff:
+            cls = CLASSES.get(b[r.p + 2], hex(b[r.p + 2]))
+            r.skip(4)
+        else:
+            cls = r.sz()
+        if struct.unpack_from('<H', b, r.p)[0] == 0xffff:
+            text = ''
+            r.skip(4)
+        else:
+            text = r.sz()
+        r.skip(r.u16())
+        controls.append(Control(i, cid, cls, cstyle, struct.unpack_from('<hhhh', b, at), text, at))
+    return Layout(style, rect, points, face, controls)
+
+
+def place(b, rects):
+    """b with control rects replaced; rects maps control index -> (x, y, cx, cy)."""
+    out, controls = bytearray(b), dialog_layout(b).controls
+    for i, rect in rects.items():
+        struct.pack_into('<hhhh', out, controls[i].at, *rect)
+    return bytes(out)
+
+
 def parse_strings(block, b):
     r, tokens = Reader(b), []
     for i in range(16):
