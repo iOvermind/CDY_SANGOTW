@@ -18,10 +18,8 @@ from extract_rsrc import translatable
 
 # Dialogs whose controls San6WPK.exe moves itself (MoveWindow on GetDlgItem, fixed pixel rects): their
 # template rects do not last, so they are neither imported nor widened.
-# 277 and 299 (city/force info) are child panes the game sizes itself: the official 207-wide layout
-# got clipped at the Japanese width (spike10, 092653).
-PLACED_BY_CODE = {143, 165, 270, 277, 299, 302, 303, 377, 421, 438, 442, 446, 449, 450, 451, 453, 467,
-                  468, 472, 473, 474, 475, 476}
+PLACED_BY_CODE = {143, 165, 270, 302, 303, 377, 421, 438, 442, 446, 449, 450, 451, 453, 467, 468,
+                  472, 473, 474, 475, 476}
 DPIS = (96, 144)  # 144: the 150% scaling the game is tested at
 
 # Advance widths of ' '..'~' in 1/1024 em: PMingLiU's proportional Latin as in PMingLiU-ExtB (mingliub.ttc,
