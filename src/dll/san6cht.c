@@ -624,18 +624,27 @@ static void note_cell(HWND lv, int item, int sub) {
     g_cell.lv = lv; g_cell.item = item; g_cell.sub = sub; g_cell.armed = 1;
 }
 
+static LONG g_miss_logs;
+static int snap_miss(HDC dc, const RECT *game, const char *why) {
+    if (InterlockedIncrement(&g_miss_logs) <= 300)
+        slog("cell miss (%s): dc window %p, armed lv %p item %d sub %d, game x %ld-%ld y %ld", why,
+             (void *)WindowFromDC(dc), (void *)g_cell.lv, g_cell.item, g_cell.sub, game->left, game->right, game->top);
+    return 0;
+}
+
 static int snap_cell(HDC dc, const RECT *game, RECT *out) {
-    if (!g_cell.armed) return 0;
+    if (!g_cell.armed) return snap_miss(dc, game, "not armed");
     g_cell.armed = 0;
-    if (WindowFromDC(dc) != g_cell.lv || !IsWindow(g_cell.lv)) return 0;
+    if (WindowFromDC(dc) != g_cell.lv || !IsWindow(g_cell.lv)) return snap_miss(dc, game, "other window");
     RECT sr = {0};
     sr.top = g_cell.sub;
     sr.left = g_cell.sub ? LVIR_BOUNDS : LVIR_LABEL;
-    if (!SendMessageW(g_cell.lv, g_cell.sub ? LVM_GETSUBITEMRECT : LVM_GETITEMRECT, g_cell.item, (LPARAM)&sr)) return 0;
+    if (!SendMessageW(g_cell.lv, g_cell.sub ? LVM_GETSUBITEMRECT : LVM_GETITEMRECT, g_cell.item, (LPARAM)&sr))
+        return snap_miss(dc, game, "no rect");
     *out = *game;
     out->left = sr.left + 2;
     out->right = sr.right - 2;
-    if (InterlockedIncrement(&g_snap_logs) <= 20)
+    if (InterlockedIncrement(&g_snap_logs) <= 300)
         slog("cell %p item %d sub %d: game x %ld-%ld -> %ld-%ld", (void *)g_cell.lv, g_cell.item, g_cell.sub,
              game->left, game->right, out->left, out->right);
     return 1;
