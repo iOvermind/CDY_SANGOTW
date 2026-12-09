@@ -34,7 +34,10 @@
 
 ## 用程式檢查的規則
 
-`tools/lint_tc.py` 會自動檢查以下幾點，其餘的靠審閱：
+`tools/msg_batch.py check`（規則寫在 `tools/build_message.py`）會自動檢查以下幾點，其餘的靠審閱：
 
-- 對話以外的訊息，句尾要有標點。
-- 不能殘留日文假名。
+- 句尾要有標點，對話也一樣。圖示提示、代入用的片段（別的訊息會代入的那一筆）、以代入結尾的句子不在此限。
+- 不能殘留日文假名，不能有半形標點。
+- 不能有全形數字，不能用 `tools/data/term_decisions.tsv` 已經換掉的日文用詞（兵糧、出陣……）。
+- 行數和行寬不能超過這一段訊息的上限（`tools/data/line_caps.tsv`）。
+- 代入（`{03:65}`、`{p00-r000}`、`%d`……）的規則見 `docs/notes/translator-brief.md`。
