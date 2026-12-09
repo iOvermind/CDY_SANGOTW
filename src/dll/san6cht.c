@@ -722,7 +722,7 @@ static LRESULT translate(const char *fn, HWND h, UINT m, WPARAM wp, LPARAM lp, S
     }
     /* STRUCT_OUT: the text comes back into the caller's buffer of cch bytes */
     int cch = *(int *)(s + d->cch);
-    if (!has || !text || cch <= 0) return send(ctx, h, d->w, wp, (LPARAM)s);
+    if (!has || !text || cch <= 0) return send(ctx, h, d->w, wp, lp); /* no text: same layout, answer in place */
     wchar_t *w = HeapAlloc(GetProcessHeap(), 0, cch * sizeof(wchar_t));
     w[0] = 0;
     *(wchar_t **)(s + d->text) = w;
