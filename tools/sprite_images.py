@@ -94,6 +94,15 @@ NUMERALS = {
 # neighbours across it (left and right, or above and below) are ink-level and darker. Fitted to each
 # style's original Japanese labels (stem: mean width of horizontal ink runs up to 4 px, bar: of vertical
 # runs; original | this):
+def ming(px, adv, grow, grey=48):
+    """The four Ming/kai candidates at one size (BiauKai draws small: 1 px larger; LiSong Light: 1 grow more).
+    grey=256: hard edges (a transparent sprite has nothing to blend into)."""
+    return {'songti_aa': dict(font=SONGTI, px=px, adv=adv, grow=grow, aa=160, grey=grey),
+            'lisong': dict(font=LISONG, px=px, adv=adv, grow=grow + 1, aa=160, grey=grey),
+            'biaukai': dict(font=BIAUKAI, px=px + 1, adv=adv, grow=grow, aa=160, grey=grey),
+            'noto': dict(font=NOTO_SERIF, px=px, adv=adv, grow=grow, aa=160, grey=grey)}
+
+
 GLYPHS = {
     # the map's city names are clerical-looking 1-px dots, ~14x12.5 a glyph (h: em height, squashed). Besides
     # Songti, two clerical (隸書) fonts. City sizes are fitted to the 45 untouched names (譙 襄陽 ...) as each font
@@ -118,9 +127,12 @@ GLYPHS = {
                'biaukai': dict(font=BIAUKAI, px=16, adv=15, grow=1, aa=160, grey=48),
                'noto': dict(font=NOTO_SERIF, px=15, adv=15, grow=1, aa=160, grey=48),
                'mingliu': dict(font=MINGLIU, px=15, adv=15, grow=1, aa=160, grey=48)},
-    'key': {'songti': dict(font=SONGTI_BOLD, px=19, pitch=0, grow=1, aa=128, valley=192)},     # 2.27 1.58 | 1.88 1.63
-    'banner': {'songti': dict(font=SONGTI, px=27, pitch=27, grow=1, aa=128, valley=192)},      # 1.91 1.53 | 1.96 1.48
-    'duel': {'songti': dict(font=SONGTI, px=16, pitch=16, grow=2, aa=128, valley=192),         # 1.92 1.65 | 1.89 1.66
+    'key': {'songti': dict(font=SONGTI_BOLD, px=19, pitch=0, grow=1, aa=128, valley=192),      # 2.27 1.58 | 1.88 1.63
+            **ming(19, 0, 2)},
+    'banner': {'songti': dict(font=SONGTI, px=27, pitch=27, grow=1, aa=128, valley=192),       # 1.91 1.53 | 1.96 1.48
+               **ming(26, 27, 2)},
+    'duel': {**ming(16, 16, 2, grey=256),
+             'songti': dict(font=SONGTI, px=16, pitch=16, grow=2, aa=128, valley=192),         # 1.92 1.65 | 1.89 1.66
              'fusion': dict(font=FUSION, px=12, cell=(None, None, 'xy', 14)),
              'cubic': dict(font=CUBIC, px=12, cell=(None, None, 'xy', 14))},
 }
