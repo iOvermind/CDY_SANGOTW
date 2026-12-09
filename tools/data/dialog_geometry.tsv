@@ -325,7 +325,7 @@ dialog	index	id	x	y	cx	cy	reason
 378	5	1581	134	12	56	14	no need; one of 2 aligned buttons growing to 56; was 50, grows left
 381	0	1493	8	8	56	16	56 wide needed; was 52, grows right
 382	5	65535	8	124	16	8	16 wide needed; was 15, grows right
-409	-	-	0	0	164	146	widened by 3 for its text; +1 so the right margin matches the left at 150% (spike10 093118)
+409	-	-	0	0	163	146	widened by 2 for its text
 409	1	1465	64	8	90	72	grows with the dialog
 409	4	1468	92	31	13	8	moved right
 409	6	1470	92	42	13	8	moved right
