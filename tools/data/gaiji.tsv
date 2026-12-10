@@ -4,6 +4,7 @@ F041	昱	程昱	glyph+cd-vote
 F042	彧	荀彧	glyph+cd-vote
 F043	郃	張郃	glyph+cd-vote
 F044	蒯	蒯良	glyph
+F045	蔡	蔡瑁	glyph+reading	三國志Ⅲ讀音ｻｲﾎﾞｳ
 F046	傕	李傕	glyph+cd-vote
 F047	邕	蔡邕	glyph+cd-vote
 F048	汜	郭汜	glyph+cd-vote
@@ -17,6 +18,7 @@ F04F	騭	步騭	glyph+cd-names
 F050	畯	厳畯	glyph+cd-names
 F051	闞	闞沢	glyph
 F052	玠	毛玠	glyph+cd-vote
+F053	顗	張顗	glyph+reading	三國志Ⅲ讀音ﾁｮｳｶﾞｲ
 F054	邢	邢道栄	glyph
 F055	歆	華歆	glyph+cd-vote
 F056	闓	張闓	glyph+cd-vote
@@ -31,18 +33,24 @@ F05F	郿	郿城	glyph
 F060	邳	下邳	glyph+cd-vote
 F061	琦	劉琦	glyph+cd-vote
 F064	并	并州	glyph
+F065	璝	劉璝	glyph+reading	三國志Ⅲ讀音ﾘｭｳｶｲ
 F067	彤	傅彤	glyph+cd-vote
 F069	釭	青釭剣	glyph+cd-vote
 F06A	涪	涪水関	glyph	context alone suggests 汜, glyph is 涪
 F06D	鄴	鄴	glyph
 F070	鄱	鄱陽	glyph
+F071	莒	韓莒子	glyph+reading	三國志Ⅲ讀音ｶﾝｷｮｼ
 F072	綝	孫綝	glyph+cd-vote
 F073	諶	劉諶	glyph+cd-names
+F074	惲	荀惲	glyph+reading	三國志Ⅲ讀音ｼﾞｭﾝｳﾝ
 F075	昕	周昕	glyph+cd-vote
+F076	琪	秦琪	glyph+reading	三國志Ⅲ讀音ｼﾝｷ
 F077	笮	笮融	glyph+cd-names
 F078	祜	羊祜	glyph+cd-vote
+F079	蕤	橋蕤	glyph+reading	三國志Ⅲ讀音ｷｮｳｽﾞｲ
 F07A	璜	呂威璜	glyph+cd-names
 F07B	毌	毌丘倹	glyph
+F07C	晙	劉晙	glyph+reading	三國志Ⅲ讀音ﾘｭｳｼｭﾝ
 F07E	靚	諸葛靚	glyph	votes split 誕/靚 because of the 諸葛 prefix
 F080	琰	崔琰	glyph
 F081	頎	王頎	glyph+cd-names

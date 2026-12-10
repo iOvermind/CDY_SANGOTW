@@ -1,0 +1,573 @@
+id	jp	tc
+menu-128-0	~3fa4f16c8bdc	檔案(&F)
+menu-128-1	~ce3492c14d2b	新增(&N)
+dialog-130-0	~b922a64a528c	關 閉
+dialog-130-2	~c7d02e56759b	三國志Ⅲ
+dialog-131-0	~bc22de2b770d	取  消
+dialog-131-1	~f6cfaba131ef	？
+dialog-131-2	~874eecba5486	確  定
+dialog-131-4	~d69aa93c6989	訊息區
+dialog-132-0	~bc22de2b770d	取  消
+dialog-132-1	~f6cfaba131ef	？
+dialog-132-2	~874eecba5486	確  定
+dialog-132-5	~d69aa93c6989	訊息區
+dialog-135-0	~07baf248b8b0	武將頭像
+dialog-135-1	~d54d12f95c41	姓名
+dialog-135-3	~74c4d25ff16f	副訊息
+dialog-136-0	~b6a55fcadf67	取　　消
+dialog-136-1	~f6cfaba131ef	？
+dialog-136-2	~fc725f91f8a0	確　　定
+dialog-136-10	~aa05f11ab611	請輸入數值
+dialog-139-0	~44409c114f72	開 始 新 遊 戲
+dialog-139-1	~e99f2f48ed65	載 入 存 檔
+dialog-139-2	~17db1eb314fc	登 錄 新 武 將
+dialog-139-3	~a00164769fcf	結 束 遊 戲
+dialog-139-4	~81c9d63d8186	說  明
+dialog-140-0	~47b8618a171c	取   消
+dialog-140-1	~e309e655c9b7	確   定
+dialog-141-0	~8a6ed0dfc84f	結 束 登 錄 新 武 將
+dialog-141-1	~3ed1a05a8a51	新  增  登  錄
+dialog-141-2	~72cf60694e94	修  改  內  容
+dialog-141-3	~3ed1a05a8a51	新  增  登  錄
+dialog-141-4	~72cf60694e94	修  改  內  容
+dialog-141-7	~1bd32574c5f9	君          主
+dialog-141-8	~7302babd9a59	一    般    武    將
+dialog-142-0	~47b8618a171c	取   消
+dialog-142-1	~e309e655c9b7	確   定
+dialog-143-0	~47b8618a171c	取   消
+dialog-143-1	~f6cfaba131ef	？
+dialog-143-2	~e309e655c9b7	確   定
+dialog-143-4	~07baf248b8b0	武將頭像
+dialog-143-5	~d54d12f95c41	姓名
+dialog-143-7	~f476bb2163f1	讀音
+dialog-143-9	~0e73579d9a29	出生月
+dialog-143-12	~b981696f046b	出生日
+dialog-143-15	~1910bd12dfde	年齡
+dialog-143-18	~736c0a248028	性別
+dialog-143-19	~51625d909cf3	男
+dialog-143-20	~3e6e1e7c9219	武力
+dialog-143-23	~830c3fa1db6d	智力
+dialog-143-26	~745c0fb47b71	政治
+dialog-143-29	~abe522841f24	魅力
+dialog-143-32	~ac29d1d245dd	陸戰
+dialog-143-35	~b98c2cdd5f8d	水戰
+dialog-143-39	~81299e6a6858	點數
+dialog-144-0	~47b8618a171c	取   消
+dialog-144-1	~f6cfaba131ef	？
+dialog-144-2	~4fb29f8950de	變 更 能 力
+dialog-144-3	~e309e655c9b7	確   定
+dialog-144-5	~07baf248b8b0	武將頭像
+dialog-144-6	~d54d12f95c41	姓名
+dialog-144-8	~f476bb2163f1	讀音
+dialog-144-10	~0e73579d9a29	出生月
+dialog-144-13	~b981696f046b	出生日
+dialog-144-16	~1910bd12dfde	年齡
+dialog-144-19	~736c0a248028	性別
+dialog-144-20	~51625d909cf3	男
+dialog-144-22	~1428236aaed6	武  力
+dialog-144-26	~40dda91a1e57	智  力
+dialog-144-30	~e9ac5577459c	政  治
+dialog-144-34	~37ecc67da009	魅  力
+dialog-144-38	~e0aef59588cf	陸  戰
+dialog-144-42	~34ffc1cfe938	水  戰
+dialog-145-0	~63f6fa8a01d4	返　回
+dialog-145-1	~f6cfaba131ef	？
+dialog-145-2	~d7ddedf1f191	設 定 環 境
+dialog-145-3	~86b7dff93d01	開　始
+dialog-145-4	~789c1500560d	勢力地圖
+dialog-145-5	~d334d1aae727	君主頭像
+dialog-145-6	~8ef1486efc85	君主名
+dialog-145-7	~b837a185c97d	君主1
+dialog-145-8	~62a1c4b38d42	君主2
+dialog-145-9	~a05b504f3cbf	君主3
+dialog-145-10	~f9a3105fdd55	君主4
+dialog-145-11	~98f0e2096ccb	君主5
+dialog-145-12	~b8740b36c3f7	君主6
+dialog-145-13	~9aa8ad0daf4c	君主7
+dialog-145-14	~5bc12915f8e2	君主8
+dialog-145-16	~ac940b15df99	劇本
+dialog-145-17	~5f3eeab71e90	靈帝駕崩，董卓暴虐專權  189年
+dialog-145-18	~7ced09bc722d	天下大亂，群雄割據四方  194年
+dialog-145-19	~82ec4af3c9bd	劉備蟄伏，寄身新野小城  201年
+dialog-145-20	~3f56eaf271f0	臥龍出山，逐鹿中原天下  208年
+dialog-145-21	~f2a461518890	孫權自立，三國鼎足而立  221年
+dialog-145-22	~f4f608a0afce	姜維繼承孔明北伐遺志  235年
+dialog-145-24	~001bb7792848	等級
+dialog-145-25	~f970847e266d	初級
+dialog-145-26	~c87eaa668073	高級
+dialog-145-28	~97d717916b30	模式
+dialog-145-29	~f38369bda8cd	史實
+dialog-145-30	~ee20f70cb3df	虛構
+dialog-145-31	~0cc2036fd7ad	新武將登場
+dialog-145-32	~aa359d99568d	請從地圖上選擇君主
+dialog-145-33	~ca668d4dbccf	（新君主請選擇空白地）
+dialog-146-0	~cb213965bd7e	取    消
+dialog-146-1	~2f5f9362bc57	軍    師
+dialog-146-2	~8de583b04acc	將    軍
+dialog-146-3	~28eb1992f6fa	武    官
+dialog-146-4	~4c990678cee7	文    官
+dialog-146-6	~e9a822090d6b	請選擇？？？的\n身分
+dialog-147-0	~d8a836fc2dff	取　消
+dialog-147-1	~f6cfaba131ef	？
+dialog-147-2	~5da886ae34c5	確　定
+dialog-147-3	~62d11b82de37	播放音樂
+dialog-147-4	~6298d4c9eb34	播放音效
+dialog-147-5	~365663004f13	觀看他國戰爭
+dialog-147-6	~64fcc8eaceb4	顯示時間
+dialog-148-0	~6b1e8659b95d	299年　冬　12月
+dialog-148-1	~191dd4c86735	第21位　公孫淵　戰略中
+dialog-149-0	~258f526ba9ab	人口
+dialog-149-3	~7658242de845	 金 
+dialog-149-6	~0ef0cd7dca1f	軍糧
+dialog-149-9	~cbc697782d33	士兵
+dialog-149-12	~6fb3f900cf81	武將
+dialog-149-15	~21fb6f49ccb6	民忠
+dialog-150-0	~2dfb21e54ead	開發
+dialog-150-3	~59c4e8b49512	耕作
+dialog-150-6	~80895faf4a96	治水
+dialog-150-9	~269ce2f2adb3	灌溉
+dialog-150-12	~b2c2b9715a17	商業
+dialog-150-15	~37d56ad493cf	稅率
+dialog-151-0	~a7a9ff9adfb2	 弩
+dialog-151-3	~9fdfa18026a9	強弩
+dialog-151-6	~2ec66982fb6a	軍馬
+dialog-151-9	~8753bb2f6bb6	鬥艦
+dialog-151-12	~b6beea8fb622	蒙衝
+dialog-151-15	~7ee7428a5187	走舸
+dialog-152-0	~c6e2cdd666ec	賣米
+dialog-152-3	~f2747fa5abe3	買米
+dialog-152-6	~a7a9ff9adfb2	 弩
+dialog-152-9	~9fdfa18026a9	強弩
+dialog-152-12	~2ec66982fb6a	軍馬
+dialog-156-0	~ae5f2f1130be	休　息
+dialog-156-1	~526bc9292fc0	軍　事
+dialog-156-2	~f17568106dc4	人　事
+dialog-156-3	~347e67da7843	外　交
+dialog-156-4	~c3360d745a27	資　訊
+dialog-156-5	~136905912222	開　發
+dialog-156-6	~724fe1096d40	計　謀
+dialog-156-7	~c27313e78830	商　人
+dialog-156-8	~71d1242f1ea3	特　殊
+dialog-156-9	~bc72331270a9	功　能
+dialog-156-10	~d3920ccb783e	說明
+dialog-156-11	~cce5a218523c	\n\n武\n\n\n\n將
+dialog-156-14	~f6cfaba131ef	？
+dialog-156-15	~dd5e5483f943	
+dialog-156-17	~0fa963cec616	都市
+dialog-156-18	~b8cd0ddbc087	群雄
+dialog-156-19	~0fe8700f9baf	軍師
+dialog-156-20	~119a928c734f	太守
+dialog-156-21	~6b1e8659b95d	299年　冬　12月
+dialog-156-23	~d334d1aae727	君主頭像
+dialog-156-24	~0fa963cec616	都市
+dialog-156-25	~b8cd0ddbc087	群雄
+dialog-156-26	~0fe8700f9baf	軍師
+dialog-156-27	~119a928c734f	太守
+dialog-156-28	~6d0692de085d	左裝飾
+dialog-156-29	~6d5d7916d58a	右裝飾
+dialog-156-30	~3c92837c754c	綜合
+dialog-156-31	~53c0a62fc359	內政
+dialog-156-32	~cbc697782d33	士兵
+dialog-156-33	~faf71458e5a9	行情
+dialog-157-0	~63f6fa8a01d4	返　回
+dialog-157-1	~f6cfaba131ef	？
+dialog-157-2	~cce5a218523c	\n\n武\n\n\n\n將
+dialog-157-5	~dd5e5483f943	
+dialog-157-7	~0fa963cec616	都市
+dialog-157-8	~b8cd0ddbc087	群雄
+dialog-157-9	~0fe8700f9baf	軍師
+dialog-157-10	~119a928c734f	太守
+dialog-157-12	~d334d1aae727	君主頭像
+dialog-157-13	~0fa963cec616	都市
+dialog-157-14	~b8cd0ddbc087	群雄
+dialog-157-15	~0fe8700f9baf	軍師
+dialog-157-16	~119a928c734f	太守
+dialog-157-17	~3c92837c754c	綜合
+dialog-157-18	~53c0a62fc359	內政
+dialog-157-19	~cbc697782d33	士兵
+dialog-157-20	~faf71458e5a9	行情
+dialog-158-0	~8788f67fa567	待　命
+dialog-158-1	~b0741950ac7f	移　動
+dialog-158-2	~08fe1f4606e6	起兵
+dialog-158-3	~948c0d64de34	武　將
+dialog-158-4	~bc72331270a9	功　能
+dialog-158-5	~d3920ccb783e	說明
+dialog-158-6	~f6cfaba131ef	？
+dialog-158-7	~dd5e5483f943	
+dialog-158-9	~0fa963cec616	都市
+dialog-158-10	~b8cd0ddbc087	群雄
+dialog-158-11	~6b1e8659b95d	299年　冬　12月
+dialog-158-12	~111bd6813e2e	流浪君主
+dialog-158-13	~9cc999954414	所在
+dialog-158-15	~1c8dc7aaf812	流浪君主頭像
+dialog-158-16	~0fa963cec616	都市
+dialog-158-17	~b8cd0ddbc087	群雄
+dialog-158-18	~6d0692de085d	左裝飾
+dialog-158-19	~6d5d7916d58a	右裝飾
+dialog-158-20	~111bd6813e2e	流浪君主
+dialog-158-21	~7658242de845	 金 
+dialog-158-24	~0ef0cd7dca1f	軍糧
+dialog-158-27	~cbc697782d33	士兵
+dialog-158-30	~6fb3f900cf81	武將
+dialog-158-33	~3c92837c754c	綜合
+dialog-158-34	~53c0a62fc359	內政
+dialog-158-35	~cbc697782d33	士兵
+dialog-158-36	~faf71458e5a9	行情
+dialog-159-0	~20ab122c743d	返　　回
+dialog-159-1	~f6cfaba131ef	？
+dialog-159-2	~6cf96b679592	武　　將
+dialog-159-3	~10990c07533f	正規
+dialog-159-4	~f8c73b655c36	援軍
+dialog-159-5	~23151a287af8	大將
+dialog-159-6	~b59df8c44a27	金
+dialog-159-7	~0ef0cd7dca1f	軍糧
+dialog-159-8	~6fb3f900cf81	武將
+dialog-159-9	~cbc697782d33	士兵
+dialog-159-10	~6803f1c62443	增援
+dialog-159-11	~3e44fb1b20ce	孫權軍
+dialog-159-12	~b2a4387af61a	劉備軍
+dialog-159-13	~24c38f4dccb1	諸葛亮
+dialog-159-19	~fc61de8524ee	守方
+dialog-159-20	~8b28af406894	曹操軍
+dialog-159-21	~445402bfef8a	董卓軍
+dialog-159-22	~b474d72ccdd8	李典
+dialog-159-28	~d3e7bf3da665	攻方
+dialog-159-29	~6699870ea6a4	戰場
+dialog-159-30	~1448367c588a	
+dialog-159-32	~c933f30a5007	襄平
+dialog-159-33	~e274f824911c	守方武將頭像
+dialog-159-34	~7b466c050d2d	攻方武將頭像
+dialog-159-35	~b59df8c44a27	金
+dialog-159-36	~0ef0cd7dca1f	軍糧
+dialog-159-37	~6fb3f900cf81	武將
+dialog-159-38	~cbc697782d33	士兵
+dialog-159-39	~6803f1c62443	增援
+dialog-160-0	~3e6e1e7c9219	武力
+dialog-160-1	~830c3fa1db6d	智力
+dialog-160-2	~745c0fb47b71	政治
+dialog-160-3	~abe522841f24	魅力
+dialog-160-4	~ac29d1d245dd	陸戰
+dialog-160-5	~b98c2cdd5f8d	水戰
+dialog-161-0	~2e3bd7c719ba	訓練
+dialog-161-1	~281b08a834ae	士氣
+dialog-161-6	~cbc697782d33	士兵
+dialog-161-7	~41d41a430cea	(軍馬)　9999
+dialog-161-8	~2abd251a1a23	軍糧部隊
+dialog-162-0	~e9b1131f211a	寶物
+dialog-163-0	~b922a64a528c	關 閉
+dialog-163-1	~f6cfaba131ef	？
+dialog-163-2	~07baf248b8b0	武將頭像
+dialog-163-3	~d37f91b0642b	
+dialog-163-4	~e2fb11323413	姓　名
+dialog-163-5	~9cc999954414	所在
+dialog-163-6	~4cc54c860b66	健康
+dialog-163-7	~e27f6b2e38c0	忠誠
+dialog-163-8	~1910bd12dfde	年齡
+dialog-163-9	~f0d4394ed0a7	仕官
+dialog-163-10	~0fe8700f9baf	軍師
+dialog-163-11	~c933f30a5007	襄平
+dialog-163-12	~28ff5ffe95bb	健康
+dialog-163-14	~49548405c647	99歲
+dialog-163-15	~04885ac7b0fc	99年
+dialog-163-16	~d95440245916	搜尋華佗(12個月)
+dialog-163-18	~eb9d53ce7f4f	能力
+dialog-163-19	~cbc697782d33	士兵
+dialog-163-20	~e9b1131f211a	寶物
+dialog-165-0	~bc22de2b770d	取  消
+dialog-166-0	~d8a836fc2dff	取　消
+dialog-166-11	~d69aa93c6989	訊息區
+dialog-167-0	~dd4fc5b8613e	訊息區
+dialog-167-1	~b6a55fcadf67	取　　消
+dialog-168-0	~4cf60f00ec41	關　 閉
+dialog-168-1	~789c1500560d	勢力地圖
+dialog-169-0	~4cf60f00ec41	關　 閉
+dialog-169-1	~789c1500560d	勢力地圖
+dialog-169-2	~7c352bf33362	事件畫面
+dialog-170-0	~8f071f4c02cc	關　閉
+dialog-170-1	~7c352bf33362	事件畫面
+dialog-170-3	~6640e4a39293	訊息
+dialog-171-0	~b922a64a528c	關 閉
+dialog-171-1	~152613603b49	備戰
+dialog-171-2	~8c96abfe8ee7	 訓  練 
+dialog-171-3	~41ac2500a84e	搜尋武將
+dialog-171-4	~a0fd877e4d20	土地開發
+dialog-171-5	~2a8a9fb3f1f4	 耕  作 
+dialog-171-6	~a194c4a47f6e	 治  水 
+dialog-171-7	~48b1c0581656	商業投資
+dialog-171-8	~a3a7b43760dd	建造鬥艦
+dialog-171-9	~e9dabc00aadb	建造蒙衝
+dialog-171-10	~5f169c03a7b2	建造走舸
+dialog-171-11	~451e2104ed7c	－－－
+dialog-171-12	~451e2104ed7c	－－－
+dialog-171-13	~451e2104ed7c	－－－
+dialog-171-14	~451e2104ed7c	－－－
+dialog-171-15	~451e2104ed7c	－－－
+dialog-171-16	~451e2104ed7c	－－－
+dialog-171-17	~451e2104ed7c	－－－
+dialog-171-18	~451e2104ed7c	－－－
+dialog-171-19	~451e2104ed7c	－－－
+dialog-171-20	~451e2104ed7c	－－－
+dialog-172-0	~fc725f91f8a0	確　　定
+dialog-172-1	~b6a55fcadf67	取　　消
+dialog-172-2	~f6cfaba131ef	？
+dialog-172-3	~cbc697782d33	士兵
+dialog-172-4	~2ec66982fb6a	軍馬
+dialog-172-5	~52e0aee216f5	弩 
+dialog-172-6	~9fdfa18026a9	強弩
+dialog-172-8	~dd4fc5b8613e	訊息區
+dialog-172-13	~5c1b1e379788	步兵
+dialog-172-14	~fbcf182e2a19	騎馬
+dialog-172-15	~915c9e5304fa	弩
+dialog-172-16	~9fdfa18026a9	強弩
+dialog-173-0	~b6a55fcadf67	取　　消
+dialog-173-1	~f6cfaba131ef	？
+dialog-173-2	~b7e81dfd543e	執　　行
+dialog-173-38	~b59df8c44a27	金
+dialog-173-42	~0ef0cd7dca1f	軍糧
+dialog-173-46	~915c9e5304fa	弩
+dialog-173-50	~9fdfa18026a9	強弩
+dialog-173-54	~2ec66982fb6a	軍馬
+dialog-173-58	~8753bb2f6bb6	鬥艦
+dialog-173-62	~b6beea8fb622	蒙衝
+dialog-173-66	~7ee7428a5187	走舸
+dialog-173-67	~aa05f11ab611	請輸入數值
+dialog-174-0	~d8a836fc2dff	取　消
+dialog-174-1	~f6cfaba131ef	？
+dialog-174-2	~5da886ae34c5	確　定
+dialog-174-3	~07baf248b8b0	武將頭像
+dialog-174-4	~252fe7336bca	○○○
+dialog-174-5	~33551faa7b72	將軍
+dialog-176-0	~8532bd186631	夏侯惇
+dialog-176-2	~9fdfa18026a9	強弩
+dialog-176-4	~8532bd186631	夏侯惇
+dialog-176-6	~9fdfa18026a9	強弩
+dialog-176-7	~8532bd186631	夏侯惇
+dialog-176-9	~9fdfa18026a9	強弩
+dialog-176-10	~8532bd186631	夏侯惇
+dialog-176-12	~9fdfa18026a9	強弩
+dialog-176-13	~8532bd186631	夏侯惇
+dialog-176-15	~9fdfa18026a9	強弩
+dialog-176-16	~8532bd186631	夏侯惇
+dialog-176-18	~9fdfa18026a9	強弩
+dialog-176-19	~8532bd186631	夏侯惇
+dialog-176-21	~9fdfa18026a9	強弩
+dialog-176-22	~8532bd186631	夏侯惇
+dialog-176-24	~9fdfa18026a9	強弩
+dialog-176-25	~8532bd186631	夏侯惇
+dialog-176-27	~9fdfa18026a9	強弩
+dialog-176-28	~8532bd186631	夏侯惇
+dialog-176-30	~9fdfa18026a9	強弩
+dialog-176-31	~284ec5c5d85d	士兵數
+dialog-176-32	~b59df8c44a27	金
+dialog-176-33	~a3ab29f32eb5	軍　糧
+dialog-176-40	~1db118371c67	合計
+dialog-176-41	~066dd693e4ab	剩餘
+dialog-177-0	~69ca27d9b645	虎牢關
+dialog-177-1	~58119ed1d1a4	194年 1月
+dialog-177-2	~9ba604d8b16a	第1天　早晨
+dialog-177-3	~8995b8979971	雨
+dialog-177-4	~12dfeac49dc2	曹操
+dialog-177-5	~a3947ca9c7f4	劉備
+dialog-177-6	~b474d72ccdd8	李典
+dialog-177-7	~24c38f4dccb1	諸葛亮
+dialog-177-8	~b351322b95cb	999999
+dialog-177-9	~b351322b95cb	999999
+dialog-177-10	~b351322b95cb	999999
+dialog-177-11	~b351322b95cb	999999
+dialog-177-12	~b351322b95cb	999999
+dialog-177-13	~b351322b95cb	999999
+dialog-177-14	~75da91583880	風向
+dialog-178-0	~cb9926add7b4	待 命
+dialog-178-1	~79d70c95fc2c	移 動
+dialog-178-2	~5bd59e2b93ed	攻 擊
+dialog-178-3	~cc8343e82138	計 謀
+dialog-178-4	~5da40775a1da	資 訊
+dialog-178-5	~be96a95afb27	上 陣
+dialog-178-6	~ac2c173eb174	撤 退
+dialog-178-7	~dde862e92cb9	委 任
+dialog-178-8	~0edf90cf798f	功 能
+dialog-178-9	~d3920ccb783e	說明
+dialog-178-10	~f6cfaba131ef	？
+dialog-178-11	~de8e0b27d780	○○○大人，請對○○○下令
+dialog-179-0	~3110ba04b03b	守方武將頭像
+dialog-179-1	~7b466c050d2d	攻方武將頭像
+dialog-179-2	~7c352bf33362	事件畫面
+dialog-179-3	~deb6a224f98e	戰場背景
+dialog-180-0	~44409c114f72	開 始 新 遊 戲
+dialog-180-1	~e99f2f48ed65	載 入 存 檔
+dialog-180-2	~17db1eb314fc	登 錄 新 武 將
+dialog-180-3	~a00164769fcf	結 束 遊 戲
+dialog-181-0	~ae5f2f1130be	休　息
+dialog-181-1	~526bc9292fc0	軍　事
+dialog-181-2	~f17568106dc4	人　事
+dialog-181-3	~347e67da7843	外　交
+dialog-181-4	~c3360d745a27	資　訊
+dialog-181-5	~136905912222	開　發
+dialog-181-6	~724fe1096d40	計　謀
+dialog-181-7	~c27313e78830	商　人
+dialog-181-8	~71d1242f1ea3	特　殊
+dialog-181-9	~bc72331270a9	功　能
+dialog-181-10	~e0295be1d7ce	版本
+dialog-181-11	~cce5a218523c	\n\n武\n\n\n\n將
+dialog-181-14	~f6cfaba131ef	？
+dialog-181-15	~dd5e5483f943	
+dialog-181-17	~0fa963cec616	都市
+dialog-181-18	~b8cd0ddbc087	群雄
+dialog-181-19	~0fe8700f9baf	軍師
+dialog-181-20	~119a928c734f	太守
+dialog-181-21	~6b1e8659b95d	299年　冬　12月
+dialog-181-23	~d334d1aae727	君主頭像
+dialog-181-24	~0fa963cec616	都市
+dialog-181-25	~b8cd0ddbc087	群雄
+dialog-181-26	~0fe8700f9baf	軍師
+dialog-181-27	~119a928c734f	太守
+dialog-181-28	~6d0692de085d	左裝飾
+dialog-181-29	~6d5d7916d58a	右裝飾
+dialog-181-30	~3c92837c754c	綜合
+dialog-181-31	~53c0a62fc359	內政
+dialog-181-32	~cbc697782d33	士兵
+dialog-181-33	~faf71458e5a9	行情
+dialog-182-0	~8788f67fa567	待　命
+dialog-182-1	~b0741950ac7f	移　動
+dialog-182-2	~08fe1f4606e6	起兵
+dialog-182-3	~948c0d64de34	武　將
+dialog-182-4	~bc72331270a9	功　能
+dialog-182-5	~e0295be1d7ce	版本
+dialog-182-6	~f6cfaba131ef	？
+dialog-182-7	~dd5e5483f943	
+dialog-182-9	~0fa963cec616	都市
+dialog-182-10	~b8cd0ddbc087	群雄
+dialog-182-11	~6b1e8659b95d	299年　冬　12月
+dialog-182-12	~111bd6813e2e	流浪君主
+dialog-182-13	~9cc999954414	所在
+dialog-182-15	~1c8dc7aaf812	流浪君主頭像
+dialog-182-16	~0fa963cec616	都市
+dialog-182-17	~b8cd0ddbc087	群雄
+dialog-182-18	~6d0692de085d	左裝飾
+dialog-182-19	~6d5d7916d58a	右裝飾
+dialog-182-20	~111bd6813e2e	流浪君主
+dialog-182-21	~7658242de845	 金 
+dialog-182-24	~0ef0cd7dca1f	軍糧
+dialog-182-27	~cbc697782d33	士兵
+dialog-182-30	~6fb3f900cf81	武將
+dialog-182-33	~3c92837c754c	綜合
+dialog-182-34	~53c0a62fc359	內政
+dialog-182-35	~cbc697782d33	士兵
+dialog-182-36	~faf71458e5a9	行情
+dialog-183-0	~cb9926add7b4	待 命
+dialog-183-1	~79d70c95fc2c	移 動
+dialog-183-2	~5bd59e2b93ed	攻 擊
+dialog-183-3	~cc8343e82138	計 謀
+dialog-183-4	~5da40775a1da	資 訊
+dialog-183-5	~be96a95afb27	上 陣
+dialog-183-6	~ac2c173eb174	撤 退
+dialog-183-7	~dde862e92cb9	委 任
+dialog-183-8	~0edf90cf798f	功 能
+dialog-183-9	~e0295be1d7ce	版本
+dialog-183-10	~f6cfaba131ef	？
+dialog-183-11	~de8e0b27d780	○○○大人，請對○○○下令
+dialog-30721-title	~7c26abe56cce	開啟新檔
+dialog-30721-0	~449580e76ed1	開啟新檔(&N) 
+dialog-30721-3	~269b0f92e460	取消
+dialog-30721-4	~5bdeb503d2c5	說明(&H)
+dialog-30722-0	~9341592fd632	列印中
+dialog-30722-1	~78f7391198ad	文件:
+dialog-30722-3	~dd3f20f03203	頁數:
+dialog-30722-5	~a1a46061dafd	印表機:
+dialog-30722-7	~b756a0c333ac	連接埠:
+dialog-30722-9	~269b0f92e460	取消
+dialog-30723-0	~2fd15f0314c4	列印(&P)...
+dialog-30723-1	~4ff70e731963	下一頁(&N)
+dialog-30723-2	~05415130f09c	上一頁(&V)
+dialog-30723-4	~769580eb91a4	放大(&I)
+dialog-30723-5	~89e32c902cdc	縮小(&O)
+dialog-30723-6	~586ee4436bf1	關閉(&C)
+string-61440	~119daf93eeb9	開啟舊檔
+string-61441	~3a7f031624c3	另存新檔
+string-61442	~2221c8ee91d5	所有檔案 (*.*)
+string-61443	~cc3978b217ff	未命名標題
+string-61446	~b8ec6a9bb38d	未命名檔案
+string-61457	~291876c10fb8	隱藏(&H)
+string-61472	~d19558d8ed77	沒有錯誤訊息。
+string-61473	~7be3680a9556	執行了不支援的操作。
+string-61474	~5d8c6235c14e	無法使用必要的資源。
+string-61475	~363f0a643058	記憶體不足。
+string-61476	~6afc71af7c04	發生不明的錯誤。
+string-61477	~19a9b158d7cd	遇到無效的引數。
+string-61504	~2e6a84404f8e	正在輸出到 %1
+string-61505	~6b162dcf877f	單頁(&O)
+string-61506	~cadff4f2179c	雙頁(&T)
+string-61507	~9dd723fa7ffc	第 %u 頁
+string-61508	~96a546ce6d9c	第 %u 頁\n第 %u-%u 頁\n
+string-61511	~4c6a61213632	印表機檔案 (*.prn)|*.prn|所有檔案 (*.*)|*.*||
+string-61512	~ba2c2cdaafc9	輸出到檔案
+string-61513	~870c7b4adfaa	到 %1
+string-61696	~b40313d3bbcc	檔名無效。
+string-61697	~580149502554	開啟文件失敗。
+string-61698	~dd5871dbf65a	儲存文件失敗。
+string-61699	~894c3fc359a3	儲存修改到 %1？
+string-61700	~273c73326b93	建立空白文件失敗。
+string-61701	~2348198837ef	檔案太大，無法開啟。
+string-61702	~d61dd032a153	無法開始列印工作。
+string-61703	~ed403ff2cfe1	無法啟動說明。
+string-61704	~210848178576	應用程式內部錯誤。
+string-61705	~79051003a69d	執行命令失敗。
+string-61706	~ad82d27e3df4	記憶體不足，無法執行。
+string-61707	~a5e935f3c2ce	系統登錄項目已刪除。若有 INI 檔，INI 檔也已刪除。
+string-61708	~fe2151e17a12	部分系統登錄項目（或 INI 檔）未刪除。
+string-61709	~a170359af1c5	此程式需要檔案 %s，但在此系統上找不到。
+string-61710	~8eb75abf2753	此程式連結到遺失的匯出 %s（位於檔案 %s）。此電腦可能含有不相容版本的 %s。
+string-61712	~3fde18282d50	請輸入一整數。
+string-61713	~866267de391f	請輸入一數值。
+string-61714	~373331cea3c7	請輸入一個在 %1 到 %2 之間的整數。
+string-61715	~9cf123391b45	請輸入一個在 %1 到 %2 之間的數值。
+string-61716	~8945ba8c212c	請輸入少於 %1個文字。
+string-61717	~caced3ba74fd	請選擇一個按鈕。
+string-61718	~2687d967a3db	請輸入一個在 0 到 255 之間的整數。
+string-61719	~ebabd9565148	請輸入一正整數。
+string-61720	~e1c7dd98e835	請輸入一日期和/或時間。
+string-61721	~c769ad2b4510	請輸入一貨幣值。
+string-61722	~9cb3c698ee6c	請輸入 GUID。
+string-61723	~b46307bdb4c2	請輸入時間。
+string-61724	~6ce4a0db4248	請輸入日期。
+string-61728	~acd87bc81903	非預期的檔案格式。
+string-61729	~03a0a01ba1e2	%1\n找不到這個檔案。\n請確認路徑和檔名是否正確。
+string-61730	~4dddf6eb5d34	目的磁碟機空間不足。
+string-61731	~d2f841ea2e9c	無法讀取 %1，它已經被某人開啟。
+string-61732	~0d05abddc208	無法寫入 %1，它是唯讀檔或被某人開啟。
+string-61733	~4aec44bde693	讀取 %1 時發生非預期的錯誤。
+string-61734	~5e057a71b34c	寫入 %1 時發生非預期的錯誤。
+string-61744	~1e159e9b3330	%1: %2\n要繼續執行指令碼嗎？
+string-61745	~a63b4f336c47	分派例外：%1
+string-61836	~6444871c3b58	無法讀取唯寫屬性。
+string-61837	~e60046877aa3	無法寫入唯讀屬性。
+string-61840	~46575f5acc63	無法載入郵件系統支援。
+string-61841	~ee67e3fd00e2	郵件系統 DLL 無效。
+string-61842	~4fbee2b931c3	傳送郵件失敗。
+string-61856	~1b49516d7390	沒有發生錯誤。
+string-61857	~2054d496ec22	存取 %1 時發生不明的錯誤。
+string-61858	~66d3601cd13f	沒有找到 %1 。
+string-61859	~76bdab09e7a1	%1 含有無效的路徑。
+string-61860	~45464d55b1d9	開啟的檔案太多，無法開啟 %1。
+string-61861	~9c1026297037	拒絕存取 %1。
+string-61862	~5fb12ac71732	有無效的檔案控制代碼與 %1 相關聯。
+string-61863	~1a195f77849e	無法刪除目前目錄 %1。
+string-61864	~53bc5ec5a908	無法建立 %1，目錄已滿。
+string-61865	~0a276674a9dd	在 %1 中移動檔案指標失敗。
+string-61866	~26795c9051cf	存取 %1 時回報硬體 I/O 錯誤。
+string-61867	~1cb78920e2a7	存取 %1 時發生共用違規。
+string-61868	~e2d776b758b1	存取 %1 時發生鎖定違規。
+string-61869	~f3c6e9905b0d	存取 %1 時磁碟已滿。
+string-61870	~9dde26b0bc19	嘗試存取超過 %1 結尾的位置。
+string-61872	~1b49516d7390	沒有發生錯誤。
+string-61873	~2054d496ec22	存取 %1 時發生不明的錯誤。
+string-61874	~700737a056f5	試圖寫入正在讀取中的 %1。
+string-61875	~9dde26b0bc19	嘗試存取超過 %1 結尾的位置。
+string-61876	~76f2a7754ed4	試圖讀取正在寫入中的 %1。
+string-61877	~ceed8a5001df	%1 有一壞的格式。
+string-61878	~e54088099e2c	%1 含有非預期的物件。
+string-61879	~7a9ea40c058d	%1 含有不正確的結構描述。
+string-61888	~6a84e25b7fae	像素
+string-62177	~17b500293e98	關閉
+string-62178	~647b72dd9154	開啟
+string-62179	~a4a06e0862e1	混合

@@ -23,14 +23,14 @@ FMT = re.compile(r'%[-+ #0-9.]*\w')
 
 
 def load(path=TSV):
-    """[(rva, jp, tc)]; \\n in the tsv is a newline."""
+    """[(rva, jp, tc)]; \\n in the tsv is a newline, \\t a tab."""
     lines = open(path, encoding='utf-8').read().split('\n')
     assert lines[0] == 'rva\tjp\ttc', lines[0]
     out = []
     for line in lines[1:]:
         if line:
             rva, jp, tc = line.split('\t')
-            out.append((int(rva, 16), jp.replace('\\n', '\n'), tc.replace('\\n', '\n')))
+            out.append((int(rva, 16), *(s.replace('\\n', '\n').replace('\\t', '\t') for s in (jp, tc))))
     return out
 
 
@@ -54,12 +54,12 @@ def slot(image, rva, old):
     return end - rva - 1
 
 
-def site_problem(image, rva, site, at, kind):
+def site_problem(image, rva, site, at, kind, text=TEXT):
     """Why this reference cannot be rewritten, or None."""
     if struct.unpack_from('<I', image, site)[0] != BASE + rva:
         return f'site {site:06X} does not hold the VA'
     op = image[at]
-    in_text = TEXT[0] <= site < TEXT[1]
+    in_text = text[0] <= site < text[1]
     ok = {'push': in_text and op == 0x68 and site == at + 1,
           'mov-imm': in_text and (0xB8 <= op <= 0xBF and site == at + 1 or op == 0xC7),
           'lea': in_text and op == 0x8D and image[at + 1] & 0xC7 == 0x05 and site == at + 2,
@@ -67,7 +67,7 @@ def site_problem(image, rva, site, at, kind):
     return None if ok else f'site {site:06X}: not a {kind} reference'
 
 
-def problems(image, rva, jp, tc, enc, refs):
+def problems(image, rva, jp, tc, enc, refs, text=TEXT):
     """(original bytes, slot size, new bytes, [why the row cannot be applied])"""
     old, errors = jp.encode('cp932'), []
     if image[rva:rva + len(old) + 1] != old + b'\0':
@@ -81,7 +81,7 @@ def problems(image, rva, jp, tc, enc, refs):
         if rva not in refs:
             errors.append(f'{len(new)} bytes encoded, slot holds {size}, and no verified references to relocate')
         else:
-            errors += [p for site, at, kind in refs[rva] if (p := site_problem(image, rva, site, at, kind))]
+            errors += [p for site, at, kind in refs[rva] if (p := site_problem(image, rva, site, at, kind, text))]
     if FMT.findall(jp) != FMT.findall(tc):
         errors.append('format directives differ')
     return old, size, new, errors + tc_rules.problems(tc)
@@ -117,12 +117,12 @@ def main(dump, out):
     print(f'{len(inplace)} exe strings in place, {len(relocs)} relocated through {len(sites)} references', file=sys.stderr)
 
 
-def write_refs(strings):
+def write_refs(strings, tsv=TSV, refs_path=REFS, enc=None):
     """exe_refs.tsv for every row that outgrows its slot; refusals go to stdout."""
     rows = {int(r['rva'], 16): r for r in map(json.loads, open(strings, encoding='utf-8'))}
-    enc = codetable.encoder(codetable.table())
+    enc = enc or codetable.encoder(codetable.table())
     out, refused = [], []
-    for rva, jp, tc in load():
+    for rva, jp, tc in load(tsv):
         r = rows.get(rva)
         if r is None or len(enc(tc)) <= r['slot']:
             continue
@@ -134,7 +134,7 @@ def write_refs(strings):
             refused.append(f'{rva:06X}\t{jp!r}\t{len(enc(tc))}>{r["slot"]}\t{why}')
             continue
         out += [f"{rva:06X}\t{x['site']}\t{x.get('at', x['site'])}\t{x['kind']}" for x in refs]
-    with open(REFS, 'w', encoding='utf-8') as f:
+    with open(refs_path, 'w', encoding='utf-8') as f:
         f.write('rva\tsite\tat\tkind\n' + ''.join(line + '\n' for line in out))
     print('\n'.join(refused))
     print(f'{len(out)} references written, {len(refused)} strings refused', file=sys.stderr)

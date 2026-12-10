@@ -1,4 +1,5 @@
-/* san6cht: proxy winmm.dll for the Steam San6WPK.exe (三國志Ⅵ with PK).
+/* san6cht: proxy winmm.dll for the Steam San6WPK.exe (三國志Ⅵ with PK); built with GAME_EXE for San3.exe
+ * (三國志Ⅲ) as san3cht.
  *
  * The exe is wrapped in SteamStub, so it is never modified on disk. Windows loads this DLL from the
  * game folder in place of the system winmm.dll; it forwards the winmm functions and patches the exe's
@@ -25,6 +26,16 @@
 #include <string.h>
 #include <wchar.h>
 #include "codec.h"
+
+/* The game this build serves (build.sh passes San3's): its exe, and the name of the patch's files
+ * (<TAG>.tbl, <TAG>.ini, result\<TAG>.log, and the folder <TAG>\ of replaced data files and fonts). */
+#ifndef GAME_EXE
+#define GAME_EXE "San6WPK.exe"
+#define TAG "san6cht"
+#define DUMP "san6_dump.bin"
+#endif
+#define WTAG_(s) L##s
+#define WTAG(s) WTAG_(s)
 
 /* ---- paths, log ---------------------------------------------------------------------------- */
 
@@ -78,7 +89,7 @@ static int decode(const unsigned char *s, int n, wchar_t *out, int cap, const IN
 
 static void load_table(void) {
     char path[MAX_PATH];
-    snprintf(path, sizeof path, "%s\\san6cht.tbl", g_dir);
+    snprintf(path, sizeof path, "%s\\" TAG ".tbl", g_dir);
     FILE *f = fopen(path, "rb");
     if (!f) { slog("no code table at %s", path); return; }
     char line[256];
@@ -171,7 +182,7 @@ static void dump_image(void) {
     IMAGE_NT_HEADERS *nt = (IMAGE_NT_HEADERS *)(base + ((IMAGE_DOS_HEADER *)base)->e_lfanew);
     SIZE_T size = nt->OptionalHeader.SizeOfImage;
     char path[MAX_PATH];
-    snprintf(path, sizeof path, "%s\\result\\san6_dump.bin", g_dir);
+    snprintf(path, sizeof path, "%s\\result\\" DUMP, g_dir);
     FILE *f = fopen(path, "wb");
     if (!f) return;
     static unsigned char zero[4096];
@@ -357,13 +368,13 @@ static void load_private_fonts(void) {
     static const char *const kinds[] = {"*.ttf", "*.otf", "*.ttc"};
     for (unsigned k = 0; k < 3; k++) {
         char pattern[MAX_PATH];
-        snprintf(pattern, sizeof pattern, "%s\\san6cht\\fonts\\%s", g_dir, kinds[k]);
+        snprintf(pattern, sizeof pattern, "%s\\" TAG "\\fonts\\%s", g_dir, kinds[k]);
         WIN32_FIND_DATAA fd;
         HANDLE h = FindFirstFileA(pattern, &fd);
         if (h == INVALID_HANDLE_VALUE) continue;
         do {
             char path[MAX_PATH];
-            snprintf(path, sizeof path, "%s\\san6cht\\fonts\\%s", g_dir, fd.cFileName);
+            snprintf(path, sizeof path, "%s\\" TAG "\\fonts\\%s", g_dir, fd.cFileName);
             slog("private font %s: %d faces", fd.cFileName, AddFontResourceExA(path, FR_PRIVATE, NULL));
         } while (FindNextFileA(h, &fd));
         FindClose(h);
@@ -543,6 +554,10 @@ static int get_text_len(HWND h) {
 static int WINAPI hk_GetWindowTextA(HWND h, LPSTR buf, int cap) { return get_text("GetWindowTextA", h, buf, cap); }
 
 static int WINAPI hk_GetWindowTextLengthA(HWND h) { return get_text_len(h); }
+
+static UINT WINAPI hk_GetDlgItemTextA(HWND dlg, int id, LPSTR buf, int cap) {
+    return (UINT)get_text("GetDlgItemTextA", GetDlgItem(dlg, id), buf, cap);
+}
 
 /* ---- messages that carry text --------------------------------------------------------------- */
 
@@ -1151,10 +1166,36 @@ static DWORD path_answer(const char *fn, const wchar_t *w, DWORD n, char *buf, D
     return need < cap ? need : need + 1;
 }
 
+/* <game>\<TAG>\<name> when the game opens <name> for reading from its own folder (or by a bare name)
+ * and the patch has a replaced copy there (San3's SCEDATA*.S3); 0 otherwise. */
+static int redirect(const wchar_t *name, DWORD acc, DWORD disp, wchar_t *out) {
+    if (!name || (acc & (GENERIC_WRITE | GENERIC_ALL)) || disp != OPEN_EXISTING) return 0;
+    const wchar_t *base = name;
+    for (const wchar_t *p = name; *p; p++)
+        if (*p == '\\' || *p == '/' || *p == ':') base = p + 1;
+    if (!*base) return 0;
+    wchar_t dir[MAX_PATH];
+    int dl = MultiByteToWideChar(CP_ACP, 0, g_dir, -1, dir, MAX_PATH) - 1;
+    if (dl <= 0) return 0;
+    if (base != name && ((int)(base - name) - 1 != dl || _wcsnicmp(name, dir, dl))) return 0;
+    _snwprintf(out, WPATH, L"%ls\\" WTAG(TAG) L"\\%ls", dir, base);
+    out[WPATH - 1] = 0;
+    DWORD at = GetFileAttributesW(out);
+    return at != INVALID_FILE_ATTRIBUTES && !(at & FILE_ATTRIBUTE_DIRECTORY);
+}
+
 static HANDLE WINAPI hk_CreateFileA(LPCSTR name, DWORD acc, DWORD share, LPSECURITY_ATTRIBUTES sa, DWORD disp, DWORD fl,
                                    HANDLE tmpl) {
     Wide w;
-    HANDLE h = CreateFileW(path_in(&w, "CreateFileA", name), acc, share, sa, disp, fl, tmpl);
+    wchar_t alt[WPATH];
+    path_in(&w, "CreateFileA", name);
+    int moved = redirect(w.p, acc, disp, alt);
+    HANDLE h = CreateFileW(moved ? alt : w.p, acc, share, sa, disp, fl, tmpl);
+    if (moved) {
+        char u[WPATH * 3];
+        utf8(alt, -1, u, sizeof u);
+        slog("CreateFileA redirected to %s: %s", u, h == INVALID_HANDLE_VALUE ? "FAILED" : "ok");
+    }
     path_free(&w);
     return h;
 }
@@ -1319,6 +1360,7 @@ static Hook g_hooks[] = {
     {"user32.dll", "SetDlgItemTextA", hk_SetDlgItemTextA},
     {"user32.dll", "GetWindowTextA", hk_GetWindowTextA},
     {"user32.dll", "GetWindowTextLengthA", hk_GetWindowTextLengthA},
+    {"user32.dll", "GetDlgItemTextA", hk_GetDlgItemTextA},
     {"user32.dll", "SendMessageA", hk_SendMessageA},
     {"user32.dll", "SendDlgItemMessageA", hk_SendDlgItemMessageA},
     {"user32.dll", "CallWindowProcA", hk_CallWindowProcA},
@@ -1454,7 +1496,7 @@ BOOL WINAPI px_PlaySoundA(LPCSTR s, HMODULE m, DWORD fl) {
 
 static void read_ini(void) {
     char path[MAX_PATH], face[LF_FACESIZE * 3];
-    snprintf(path, sizeof path, "%s\\san6cht.ini", g_dir);
+    snprintf(path, sizeof path, "%s\\" TAG ".ini", g_dir);
     if (GetPrivateProfileStringA("font", "face_utf8", "", face, sizeof face, path))
         MultiByteToWideChar(CP_UTF8, 0, face, -1, g_face, LF_FACESIZE);
     if (GetPrivateProfileStringA("font", "face_prop_utf8", "", face, sizeof face, path))
@@ -1482,14 +1524,14 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID reserved) {
     if (slash) *slash = 0;
     int miss = resolve_forwards();
     /* The launcher loads this DLL too; only the game itself gets hooked. */
-    if (!slash || lstrcmpiA(slash + 1, "San6WPK.exe") != 0) return TRUE;
+    if (!slash || lstrcmpiA(slash + 1, GAME_EXE) != 0) return TRUE;
     char path[MAX_PATH];
     /* Everything the user brings back for a spike goes into <game>\\result. */
     snprintf(path, sizeof path, "%s\\result", g_dir);
     CreateDirectoryA(path, NULL);
-    snprintf(path, sizeof path, "%s\\result\\san6cht.log", g_dir);
+    snprintf(path, sizeof path, "%s\\result\\" TAG ".log", g_dir);
     g_log = fopen(path, "w");
-    slog("san6cht loaded into %s; winmm forwards missing: %d", g_dir, miss);
+    slog(TAG " loaded into %s; winmm forwards missing: %d", g_dir, miss);
     g_active = 1;
     read_ini();
     load_private_fonts();
