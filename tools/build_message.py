@@ -168,9 +168,10 @@ def problems(key, row, ctx):
     out = []
     if scope['kind'] in UNTRANSLATED:
         return [f'scope: {scope["scope"]} is {scope["kind"]}, not translated']
-    head = ctx.jp[key][0]
-    if head[-1:].isdigit() and tc[:1].isascii() and tc[:1].isdigit():  # San4: no lead-in after the head
-        out.append('digit: the head ends in a number, so a half-width digit here is read into it; write it full-width')
+    if getattr(GAME, 'msg', None) == 'msg4' and tc[:1].isascii() and tc[:1].isdigit():  # no lead-in after the head
+        head = ctx.jp[key][0]
+        if games.msg().split(head + tc[:1].encode())[0] != head:
+            out.append('digit: the head ends in a number, so a half-width digit here is read into it; write it full-width')
     bad = [b for b in re.findall(r'\{[^{}]*\}|[{}]', tc) if not msg.PLACEHOLDER.fullmatch(b)]
     if bad:
         out.append(f'placeholder: not a placeholder {bad}')
