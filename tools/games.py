@@ -1,5 +1,5 @@
 """Which game the message tools work on: San6 (MESSAGE.S6) by default, San5 (MESSAGE.S5) with
-SANGOTW_GAME=san5 in the environment. tools/build_message.py, msg_batch.py and line_caps.py read their
+SANGOTW_GAME=san5 in the environment, San4 (MESSAGE.S4) with SANGOTW_GAME=san4. tools/build_message.py, msg_batch.py and line_caps.py read their
 paths, 外字 and name-slot kinds from the profile chosen here, so one pipeline serves both games.
 
   SANGOTW_GAME=san5 python3 -I tools/msg_batch.py status"""
@@ -39,7 +39,18 @@ PROFILES = {
         slot_kinds=[(range(0x01, 0x0B), '武將'), (range(0x14, 0x1E), '都市')],
         attrs={'c8': '姓名（人）或名稱（都市）'},
         # a part mixes prompts, face dialogs and 8-line descriptions: caps per scope and window kind
-        caps_by_box=True),
+        caps_by_box=True,
+        exe=SimpleNamespace(tsv='san5_exe_tc.tsv', text=(0x1000, 0xAA000), names='san5_names')),
+    # San4's engine is San5's (docs/notes/san4pk-survey.md); its MESSAGE.S4 has no record count and no 01 22
+    'san4': SimpleNamespace(
+        name='san4', src=os.path.join(ROOT, 'original', 'San4WPK', 'MESSAGE.S4'),
+        tc_dir='san4_message_tc', parts='san4_message_parts.tsv', caps='san4_line_caps.tsv',
+        batches='san4_message_batches.tsv', out=os.path.join(ROOT, 'work', 'san4_msg_batches'), speakers=None,
+        gaiji=_gaiji_san5, names=('san4_names.tsv', 'san5_names.tsv', 'proper_nouns.tsv'),
+        slot_kinds=[(range(0x01, 0x0B), '武將'), (range(0x0B, 0x15), '都市')],
+        attrs={'64': '姓名（人）或名稱（都市）'},
+        caps_by_box=True,
+        exe=SimpleNamespace(tsv='san4_exe_tc.tsv', text=(0x1000, 0xD42A3), names='san4_names')),
 }
 
 

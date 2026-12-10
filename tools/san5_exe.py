@@ -1,4 +1,5 @@
-"""The Japanese strings of San5WPK.exe (三國志Ⅴ PK, Steam) and their translation batches.
+"""The Japanese strings of San5WPK.exe (三國志Ⅴ PK, Steam) and their translation batches; with
+SANGOTW_GAME=san4, of San4WPK.exe (三國志Ⅳ PK: the same engine, tools/data/san4_exe_tc.tsv).
 
 The input is extract_exe_strings.py's output for the decrypted image (strings jsonl) and the image itself
 (work/dump/san5_dump.bin, never committed). Kept: strings of .rdata/.data that the code references and
@@ -21,15 +22,19 @@ Rows a translator leaves with an empty tc stay Japanese: that is how bytes that 
 (pointers, tables) are kept out."""
 import bisect, json, os, re, struct, sys
 sys.path.insert(0, os.path.dirname(__file__))
-import san5_names, tc_rules
+import importlib, games, tc_rules
 
 DATA = os.path.join(os.path.dirname(__file__), 'data')
-TSV = os.path.join(DATA, 'san5_exe_tc.tsv')
+# The game: SANGOTW_GAME=san4 for San4WPK.exe (the same engine); San5 otherwise.
+GAME = games.PROFILES.get(os.environ.get('SANGOTW_GAME', ''), games.PROFILES['san5'])
+GAME = GAME if hasattr(GAME, 'exe') else games.PROFILES['san5']
+NAMES = importlib.import_module(GAME.exe.names)
+TSV = os.path.join(DATA, GAME.exe.tsv)
 RELOCATABLE = {'push', 'mov-imm', 'lea', 'pointer'}
 FMT = re.compile(r'%[-+ #0-9.]*l?[a-zA-Z]')
 KANA = re.compile('[぀-ヿｦ-ﾟ]')
 HALF_PUNCT = re.compile(r'[!?,;]')
-TEXT, BASE = (0x1000, 0xAA000), 0x400000
+TEXT, BASE = GAME.exe.text, 0x400000
 TABLE_GAP = 0x20  # pointers this close are one table (arrays of records hold one pointer every 12 or 16 bytes)
 
 
@@ -104,7 +109,7 @@ def relocatable(row):
 
 def name_rvas(img):
     out = set()
-    for o, s, *_ in san5_names.records(img)['exe']:
+    for o, s, *_ in NAMES.records(img)['exe']:
         out.update(range(o, o + s))
     return out
 
