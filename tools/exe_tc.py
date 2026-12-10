@@ -117,8 +117,9 @@ def main(dump, out):
     print(f'{len(inplace)} exe strings in place, {len(relocs)} relocated through {len(sites)} references', file=sys.stderr)
 
 
-def write_refs(strings, tsv=TSV, refs_path=REFS, enc=None):
-    """exe_refs.tsv for every row that outgrows its slot; refusals go to stdout."""
+def write_refs(strings, tsv=TSV, refs_path=REFS, enc=None, served=None):
+    """exe_refs.tsv for every row that outgrows its slot; refusals go to stdout. served(rva, ref): the
+    reference is served some other way (San3's copy stubs) and needs no rewriting."""
     rows = {int(r['rva'], 16): r for r in map(json.loads, open(strings, encoding='utf-8'))}
     enc = enc or codetable.encoder(codetable.table())
     out, refused = [], []
@@ -126,8 +127,10 @@ def write_refs(strings, tsv=TSV, refs_path=REFS, enc=None):
         r = rows.get(rva)
         if r is None or len(enc(tc)) <= r['slot']:
             continue
-        refs = [x for x in r['refs'] if x['kind'] != 'none']
+        refs = [x for x in r['refs'] if x['kind'] != 'none' and not (served and served(rva, x))]
         bad = [x for x in refs if x['kind'] not in RELOCATABLE]
+        if served and not refs and any(served(rva, x) for x in r['refs']):
+            continue
         if not refs or bad or r['inner_refs']:
             why = 'no references' if not refs else 'references into the string' if r['inner_refs'] else \
                 '; '.join(f"{x['site']} {x['insn']}" for x in bad)

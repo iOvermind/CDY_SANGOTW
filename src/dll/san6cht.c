@@ -200,6 +200,18 @@ static void dump_image(void) {
 
 typedef struct { DWORD rva; int slot; const char *jp, *tc; } ExeString;
 typedef struct { DWORD rva; int first, n; const char *jp, *tc; char *buf; } ExeReloc;
+/* A copy the compiler inlined with the original's length (tools/san3_copies.py): the DLL replaces the
+ * region start..end with a jump to a stub that copies tc to the destination, runs the block's kept
+ * instructions and jumps to resume. reg: pushad slot of the register holding the destination (plus disp),
+ * or -1 for the buffer at rva disp. lo..hi: the buffer's bytes when known; a copy never passes hi. */
+typedef struct {
+    DWORD start, end, resume;
+    int reg;
+    LONG disp;
+    DWORD lo, hi;
+    int nkeep;
+    const char *keep, *orig, *tc;
+} CopySite;
 #include "exe_tc.h"
 #define NEXESTR (sizeof g_exe_strings / sizeof g_exe_strings[0])
 
@@ -239,6 +251,88 @@ static int readable(const void *p, SIZE_T n) {
            (const unsigned char *)p + n <= (const unsigned char *)mi.BaseAddress + mi.RegionSize;
 }
 
+#ifdef COPY_SITES
+/* Called by a copy stub: tc to dst, cut at a character boundary where it would pass the buffer's end. */
+static void __cdecl copy_site(char *dst, const CopySite *c) {
+    size_t n = strlen(c->tc);
+    unsigned char *lo = g_exe ? (unsigned char *)g_exe + c->lo : NULL, *hi = lo + (c->hi - c->lo);
+    if (c->hi && (unsigned char *)dst >= lo && (unsigned char *)dst < hi && n >= (size_t)(hi - (unsigned char *)dst)) {
+        size_t room = hi - (unsigned char *)dst - 1, k = 0;
+        while (k < n) {
+            size_t step = ((unsigned char)c->tc[k] >= 0x80 && !((unsigned char)c->tc[k] >= 0xA1 && (unsigned char)c->tc[k] <= 0xDF)) ? 2 : 1;
+            if (k + step > room) break;
+            k += step;
+        }
+        static int logs;
+        if (logs++ < 10) slog("copy site %06lx: %u bytes cut to %u at the buffer's end", (unsigned long)c->start, (unsigned)n, (unsigned)k);
+        n = k;
+    }
+    memcpy(dst, c->tc, n);
+    dst[n] = 0;
+}
+
+static LONG g_copies_done;
+
+/* Replace every copy site once all of them still read their original bytes (some jump into each other's
+ * shared stores, so they go together), after SteamStub has decrypted .text. Idempotent. */
+static void patch_copies(const char *when) {
+    if (g_copies_done || !NCOPYSITES) return;
+    EnterCriticalSection(&g_lock);
+    unsigned i, differ = 0, ours = 0;
+    for (i = 0; i < NCOPYSITES; i++) {
+        const CopySite *c = &g_copy_sites[i];
+        unsigned char *p = (unsigned char *)g_exe + c->start;
+        if (!readable(p, c->end - c->start)) { differ++; continue; }
+        if (memcmp(p, c->orig, c->end - c->start)) {
+            if (*p == 0xE9) ours++;
+            else differ++;
+        }
+    }
+    static int logs;
+    if (differ || ours) {
+        if (logs++ < 3) slog("copy sites (%s): %u differ, %u already ours of %u", when, differ, ours, (unsigned)NCOPYSITES);
+        if (ours == NCOPYSITES) InterlockedExchange(&g_copies_done, 1);
+        LeaveCriticalSection(&g_lock);
+        return;
+    }
+    unsigned char *code = VirtualAlloc(NULL, NCOPYSITES * 96, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE), *q = code;
+    if (!code) { slog("copy sites: VirtualAlloc failed"); LeaveCriticalSection(&g_lock); return; }
+    for (i = 0; i < NCOPYSITES; i++) {
+        const CopySite *c = &g_copy_sites[i];
+        unsigned char *stub = q, *p = (unsigned char *)g_exe + c->start;
+        *q++ = 0x60;                                              /* pushad */
+        *q++ = 0x9C;                                              /* pushfd */
+        if (c->reg < 0) {
+            *q++ = 0xB8; *(DWORD *)q = (DWORD)(ULONG_PTR)g_exe + c->disp; q += 4;  /* mov eax, buffer */
+        } else {
+            *q++ = 0x8B; *q++ = 0x44; *q++ = 0x24; *q++ = (unsigned char)(4 + 4 * c->reg); /* mov eax, [esp+slot] */
+            *q++ = 0x05; *(LONG *)q = c->disp; q += 4;            /* add eax, disp */
+        }
+        *q++ = 0x68; *(DWORD *)q = (DWORD)(ULONG_PTR)c; q += 4;  /* push site */
+        *q++ = 0x50;                                              /* push eax */
+        *q++ = 0xB8; *(DWORD *)q = (DWORD)(ULONG_PTR)copy_site; q += 4; /* mov eax, copy_site */
+        *q++ = 0xFF; *q++ = 0xD0;                                 /* call eax */
+        *q++ = 0x83; *q++ = 0xC4; *q++ = 0x08;                    /* add esp, 8 */
+        *q++ = 0x9D;                                              /* popfd */
+        *q++ = 0x61;                                              /* popad */
+        memcpy(q, c->keep, c->nkeep); q += c->nkeep;              /* the block's other instructions */
+        *q++ = 0xE9; *(LONG *)q = (LONG)(((unsigned char *)g_exe + c->resume) - (q + 4)); q += 4; /* jmp resume */
+        DWORD old, n = c->end - c->start;
+        VirtualProtect(p, n, PAGE_EXECUTE_READWRITE, &old);
+        p[0] = 0xE9;
+        *(LONG *)(p + 1) = (LONG)(stub - (p + 5));
+        memset(p + 5, 0xCC, n - 5);
+        VirtualProtect(p, n, old, &old);
+    }
+    FlushInstructionCache(GetCurrentProcess(), NULL, 0);
+    InterlockedExchange(&g_copies_done, 1);
+    slog("copy sites (%s): %u replaced, stubs %u bytes", when, (unsigned)NCOPYSITES, (unsigned)(q - code));
+    LeaveCriticalSection(&g_lock);
+}
+#else
+static void patch_copies(const char *when) { (void)when; }
+#endif
+
 static LONG g_relocs_done;
 
 /* Point every verified reference of a relocated string (tools/data/exe_refs.tsv) at the DLL's copy of
@@ -246,6 +340,7 @@ static LONG g_relocs_done;
  * string still reads jp; code sites hold other bytes until SteamStub has decrypted .text, so this runs
  * again from later hooks until every site is done. Idempotent. */
 static void patch_relocs(const char *when) {
+    patch_copies(when);
     if (g_relocs_done || !NEXERELOC) return;
     EnterCriticalSection(&g_lock);
     int done = 0, already = 0, pending = 0;
@@ -283,6 +378,7 @@ static void patch_relocs(const char *when) {
     if (!pending) InterlockedExchange(&g_relocs_done, 1);
     LeaveCriticalSection(&g_lock);
 }
+
 
 /* ---- fonts ---------------------------------------------------------------------------------- */
 

@@ -2,7 +2,8 @@
 
   table <out.tbl>                      the 字碼表 (san3cht.tbl)
   refs <strings.jsonl>                 rewrite tools/data/san3_exe_refs.tsv (references of strings that outgrow their slot)
-  header <san3_dump.bin> <out.h>       exe_tc.h for the DLL: the exe strings, and the names of the .data tables
+  header <san3_dump.bin> <out.h>       exe_tc.h for the DLL: the exe strings, the copy sites
+                                       (tools/san3_copies.py), and the names of the .data tables
   scedata <San3 folder> <out folder>   SCEDATA1-6.S3 with Chinese names and no readings
 
 The dump is the decrypted San3.exe as mapped in memory (never committed). Names come first in the
@@ -10,7 +11,7 @@ The dump is the decrypted San3.exe as mapped in memory (never committed). Names 
 Readings (half-width katakana) are cleared: on a Chinese Windows the CRT takes A1-DF for lead bytes."""
 import os, struct, sys
 sys.path.insert(0, os.path.dirname(__file__))
-import build_rsrc, codetable, exe_tc
+import build_rsrc, codetable, exe_tc, san3_copies
 
 DATA = codetable.DATA
 RSRC = os.path.join(DATA, 'san3_rsrc_tc.tsv')
@@ -18,6 +19,7 @@ EXE = os.path.join(DATA, 'san3_exe_tc.tsv')
 REFS = os.path.join(DATA, 'san3_exe_refs.tsv')
 NAMES = os.path.join(DATA, 'san3_names.tsv')
 TEXT = (0x1000, 0xB348E)
+PUSHAD = ['edi', 'esi', 'ebp', 'esp', 'ebx', 'edx', 'ecx', 'eax']  # pushad's slots from the stack top
 SCENARIOS, OFFICERS, RECORD, FIRST = 6, 531, 62, 0x49C
 # .data tables: (first rva, count, record size, name offset, name bytes, reading offset, reading bytes)
 TABLES = {'officer': (0xE0980, 600, 0x4C, 0x3B, 7, 0x42, 8),
@@ -73,9 +75,17 @@ def header(dump, out):
     t = table()
     enc, gaiji, nm = codetable.encoder(t), codetable.gaiji(), names()
     refs = exe_tc.load_refs(REFS) if os.path.exists(REFS) else {}
-    inplace, relocs, sites, errors = [], [], [], []
+    copies = san3_copies.load()
+    copied = {s['rva'] for s in copies}
+    inplace, relocs, sites, errors, encoded = [], [], [], [], {}
     for rva, jp, tc in exe_rows():
         old, size, new, why = exe_tc.problems(image, rva, jp, tc, enc, refs, TEXT)
+        encoded[f'{rva:06X}'] = new
+        if f'{rva:06X}' in copied and rva not in refs:  # only the copy stubs read it
+            why = [w for w in why if 'no verified references' not in w]
+            if len(new) > size:
+                errors += [f'{rva:06X} {jp!r}: {w}' for w in why]
+                continue
         errors += [f'{rva:06X} {jp!r}: {w}' for w in why]
         if len(new) <= size:
             inplace.append(f'    {{0x{rva:06x}, {size + 1}, {exe_tc.c_bytes(old)}, {exe_tc.c_bytes(new)}}},')
@@ -97,6 +107,23 @@ def header(dump, out):
                 if reading and ended:
                     inplace.append(f'    {{0x{base + rat:06x}, {rsize}, {exe_tc.c_bytes(reading)}, ""}},')
                     count += 1
+    stubs = []
+    for c in copies:
+        if c['rva'] not in encoded:
+            errors.append(f"copy site {c['start']:06X}: {c['rva']} has no translation")
+            continue
+        if len(c['keep']) > 48 or c['end'] - c['start'] < 5:
+            errors.append(f"copy site {c['start']:06X}: {len(c['keep'])} kept bytes, {c['end'] - c['start']} to overwrite")
+        if image[c['start']:c['end']] != c['orig']:
+            errors.append(f"copy site {c['start']:06X}: the image differs from {san3_copies.SITES}")
+        reg, disp = c['dst'].split(' ') if c['dst'].startswith('abs') else (c['dst'][:3], c['dst'][3:])
+        reg = -1 if reg == 'abs' else PUSHAD.index(reg)
+        disp = int(disp, 16) if reg < 0 else int(disp)
+        lo = int(c['buffer'][4:], 16) if c['buffer'] in san3_copies.CAPACITY else 0
+        hi = lo + san3_copies.CAPACITY[c['buffer']] if lo else 0
+        stubs.append(f"    {{0x{c['start']:06x}, 0x{c['end']:06x}, 0x{c['resume']:06x}, {reg}, {disp}, 0x{lo:06x}, "
+                     f"0x{hi:06x}, {len(c['keep'])}, {exe_tc.c_bytes(c['keep'])}, {exe_tc.c_bytes(c['orig'])}, "
+                     f"{exe_tc.c_bytes(encoded[c['rva']])}}},")
     if errors:
         sys.exit('\n'.join(errors))
     with open(out, 'w') as f:
@@ -107,8 +134,13 @@ def header(dump, out):
         f.write('static ExeReloc g_exe_relocs[] = {\n' + '\n'.join(relocs or ['    {0}']) + '\n};\n')
         f.write('static const DWORD g_exe_sites[] = {' + ', '.join(sites or ['0']) + '};\n')
         f.write(f'#define NEXERELOC {len(relocs)}\n')
+        f.write('/* {start, end, resume, pushad slot of the destination register or -1, displacement or buffer rva,\n'
+                ' * buffer rva and end (0: not known), kept bytes, kept instructions, original bytes, tc bytes} */\n')
+        f.write('#define COPY_SITES 1\n')
+        f.write('static CopySite g_copy_sites[] = {\n' + '\n'.join(stubs or ['    {0}']) + '\n};\n')
+        f.write(f'#define NCOPYSITES {len(stubs)}\n')
     print(f'{len(inplace) - count} exe strings in place, {len(relocs)} relocated through {len(sites)} references, '
-          f'{count} name and reading fields', file=sys.stderr)
+          f'{len(stubs)} copy sites, {count} name and reading fields', file=sys.stderr)
 
 
 def scedata(src, out):
@@ -137,6 +169,8 @@ if __name__ == '__main__':
         codetable.write(t, args[0])
         print(codetable.stats(t), file=sys.stderr)
     elif cmd == 'refs':
-        exe_tc.write_refs(args[0], EXE, REFS, codetable.encoder(table()))
+        done = san3_copies.handled(san3_copies.load())
+        served = lambda rva, x: any(s <= int(x.get('at', x['site']), 16) < e for s, e in done.get(f'{rva:06X}', []))
+        exe_tc.write_refs(args[0], EXE, REFS, codetable.encoder(table()), served)
     else:
         {'header': header, 'scedata': scedata}[cmd](*args)

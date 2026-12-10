@@ -13,16 +13,16 @@ byte per ASCII character, two per other character).
   draft <strings.jsonl> <outdir> [N]   write N batch files B1..BN.jsonl (rva, jp, max_bytes, calls, tc, notes)
   check <batch.jsonl>...               list each row's problems
   merge <strings.jsonl> <batch.jsonl>...   write tools/data/san3_exe_tc.tsv (rva, jp, tc)
-  fixed <strings.jsonl> <san3_dump.bin>    write tools/data/san3_fixed_copies.tsv: strings the code copies
-                                       with a fixed length (mov esi, string; ... rep movs), which caps them
-                                       at the original's bytes wherever they live"""
+
+Copies the compiler inlined with the original's length (tools/data/san3_copy_sites.tsv, written by
+tools/san3_copies.py) do not cap a translation at its own Japanese: the DLL copies the whole translation,
+and the cap is the longest Japanese copied to the same buffer."""
 import json, os, re, sys
 sys.path.insert(0, os.path.dirname(__file__))
-import tc_rules
+import san3_copies, tc_rules
 
 DATA = os.path.join(os.path.dirname(__file__), 'data')
 TSV = os.path.join(DATA, 'san3_exe_tc.tsv')
-FIXED = os.path.join(DATA, 'san3_fixed_copies.tsv')
 RELOCATABLE = {'push', 'mov-imm', 'lea', 'pointer'}
 FMT = re.compile(r'%[-+ #0-9.]*[a-zA-Z]')
 KANA = re.compile('[぀-ヿｦ-ﾟ]')
@@ -30,6 +30,7 @@ HALF_PUNCT = re.compile(r'[!?,:;.]')
 CITY = re.compile(r'(%[0-9]*d)\.(?=%s)')  # %d.%s: city number and name
 FULL_NUMBER = re.compile('[０-９]+')
 LINE_CHARS = 29        # the widest line of the original messages
+MAX_LINES = 3          # the most lines of an original message
 FORMAT_BUFFER = 255    # wvsprintfA into 0x104 bytes
 ARG_BYTES = {'s': 12, 'd': 4, 'u': 4, 'l': 10}
 
@@ -63,23 +64,26 @@ def relocatable(row):
     return bool(refs) and not row['inner_refs'] and all(x['kind'] in RELOCATABLE for x in refs)
 
 
-def fixed_copies():
-    if not os.path.exists(FIXED):
-        return set()
-    return {l.split('\t')[0] for l in open(FIXED, encoding='utf-8').read().splitlines()[1:]}
+def copy_sites():
+    """{string rva: [site]} from tools/data/san3_copy_sites.tsv."""
+    out = {}
+    for site in san3_copies.load():
+        out.setdefault(site['rva'], []).append(site)
+    return out
 
 
-def limit(row, fixed=None):
-    """Bytes a translation may take, or None when it can move. Code that reads the string itself (a
-    refused reference, often inline dwords) or copies it with a fixed count takes the original's bytes:
-    no more than those."""
-    if row['rva'] in (fixed_copies() if fixed is None else fixed):
-        return min(row['slot'], size(row['text']))
-    if relocatable(row):
-        return None
-    if any(x['kind'] == 'refused' for x in row['refs']):
-        return min(row['slot'], size(row['text']))
-    return row['slot']
+def limit(row, sites=None):
+    """Bytes a translation may take, or None when it can move. A copy the compiler inlined with the
+    original's length is the DLL's to replace (tools/san3_copies.py): the string is capped by its kind, the
+    longest Japanese copied to the same buffer. Code that reads the string itself in any other way (a
+    refused reference) leaves it its slot."""
+    mine = (copy_sites() if sites is None else sites).get(row['rva'], [])
+    inside = lambda x: any(s['start'] <= int(x.get('at', x['site']), 16) < s['end'] for s in mine)
+    rest = [x for x in row['refs'] if x['kind'] != 'none' and not inside(x)]
+    kind = max((s['cap'] for s in mine), default=row['slot'])
+    if any(x['kind'] not in RELOCATABLE for x in rest) or row['inner_refs'] and rest or not rest and not mine:
+        return min(row['slot'], kind)
+    return kind if mine else None
 
 
 def size(text):
@@ -125,9 +129,9 @@ def problems(row):
     out += tc_rules.problems(tc)
     if row.get('max_bytes') is not None and size(tc) > row['max_bytes']:
         out.append(f'{size(tc)} bytes, the slot holds {row["max_bytes"]}')
-    lines, jlines = tc.split('\n'), jp.split('\n')
-    if len(lines) > max(len(jlines), 1) + (1 if len(jlines) < 3 else 0):
-        out.append(f'{len(lines)} lines, the original has {len(jlines)}')
+    lines = tc.split('\n')
+    if len(lines) > MAX_LINES:
+        out.append(f'{len(lines)} lines, the longest message has {MAX_LINES}')
     wide = [l for l in lines if width(l) > LINE_CHARS]
     if wide:
         out.append(f'line wider than {LINE_CHARS}: {wide[0]!r}')
@@ -172,27 +176,7 @@ def merge(strings, *batches):
     print(f'{len(out) - 1} rows -> {TSV}', file=sys.stderr)
 
 
-def fixed(strings, dump):
-    import capstone
-    image = open(dump, 'rb').read()
-    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
-    out = ['rva\tat']
-    for line in open(strings, encoding='utf-8'):
-        r = json.loads(line)
-        for x in r['refs']:
-            if x['kind'] != 'mov-imm':
-                continue
-            at = int(x['at'], 16)
-            ins = list(md.disasm(image[at:at + 60], 0x400000 + at))[:10]
-            if ins and ins[0].op_str.startswith('esi,') and any('movs' in i.mnemonic for i in ins):
-                out.append(f"{r['rva']}\t{x['at']}")
-                break
-    with open(FIXED, 'w', encoding='utf-8') as f:
-        f.write('\n'.join(out) + '\n')
-    print(f'{len(out) - 1} strings copied with a fixed length -> {FIXED}', file=sys.stderr)
-
-
 if __name__ == '__main__':
     cmd, *args = sys.argv[1:]
-    r = {'draft': draft, 'check': check, 'merge': merge, 'fixed': fixed}[cmd](*args)
+    r = {'draft': draft, 'check': check, 'merge': merge}[cmd](*args)
     sys.exit(1 if cmd == 'check' and r else 0)
