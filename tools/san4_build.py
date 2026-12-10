@@ -19,6 +19,8 @@ GAME = os.path.join(os.path.dirname(__file__), '..', 'original', 'San4WPK')
 # The game keeps p00 at 0 of a 0x36B0-byte buffer and the part in use at 0x16CF (0x48BB10, 0x498DF1):
 # p00 may not outgrow the Japanese, the others may hold 0x36B0 - 0x16CF bytes.
 P00, PART = 0x16CF, 0x36B0 - 0x16CF
+# PREMSG.S4 (the endings) is loaded into the p00 place (0x48F3F9); tools/games.py profile san4pre
+PREMSG_TC = os.path.join(codetable.DATA, 'san4_premsg_tc')
 
 
 def exe_rows():
@@ -27,13 +29,28 @@ def exe_rows():
 
 def table():
     return codetable5.build(sorted(set(san4_names.load().values())) + sorted(san5_names.gaiji().values())
-                            + [t for _, _, t in exe_rows()] + [row['tc'] for _, row in sorted(bm.load_tc().items())])
+                            + [t for _, _, t in exe_rows()] + [row['tc'] for _, row in sorted(bm.load_tc().items())]
+                            + [row['tc'] for _, row in sorted(bm.load_tc(PREMSG_TC).items())])
 
 
 def calls(parts):
     """The p00 records that some record calls (01 43 id, id < 1000)."""
     return {i for recs in parts for rec in recs for seg in rec.split(msg4.END) for kind, b in msg4.tokens(seg)
             if kind == 'call' and int.from_bytes(b[2:4], 'little') < 1000 for i in [int.from_bytes(b[2:4], 'little')]}
+
+
+def premsg(enc):
+    """PREMSG.S4 bytes with the translated endings."""
+    src = os.path.join(GAME, 'PREMSG.S4')
+    parts = msg4.parts(src)
+    by_record = {}
+    for key, row in bm.load_tc(PREMSG_TC).items():
+        p, r, m = (int(x) for x in key[1:].replace('-r', ' ').replace('-m', ' ').split())
+        by_record.setdefault((p, r), {})[m] = row['tc']
+    for (p, r), texts in by_record.items():
+        parts[p][r] = msg4.rebuild(parts[p][r], texts, enc)
+    assert len(msg4.part(parts[0])) <= P00, f'PREMSG.S4 {len(msg4.part(parts[0]))} bytes, holds {P00}'
+    return msg4.pack(parts, msg4.dictionary(src)), len(by_record)
 
 
 def messages(enc, tc):
@@ -75,6 +92,9 @@ def data(out):
     back = msg4.messages(path, t)
     kept = lambda keys: {k for k in keys if k[:8] not in emptied}
     assert set(back) == kept(jp) and all(back[k][2] == tc[k]['tc'] for k in kept(tc)), 'messages read back differently'
+    blob, n = premsg(enc)
+    open(os.path.join(out, 'san4cht', 'PREMSG.S4'), 'wb').write(blob)
+    print(f'{n} endings in PREMSG.S4 in Chinese', file=sys.stderr)
     san4_names.build(out, None, enc)
     codetable5.write(t, os.path.join(out, 'san4cht.tbl'))
     print(f'{len(tc)} of {len(jp)} messages in Chinese; {len(emptied)} p00 pieces no longer used emptied; '

@@ -54,6 +54,11 @@ PROFILES = {
         exe=SimpleNamespace(tsv='san4_exe_tc.tsv', text=(0x1000, 0xD42A3), names='san4_names'),
         msg='msg4'),
 }
+# PREMSG.S4: San4's endings (one part, read before the game starts), with San4's names and rules
+PROFILES['san4pre'] = SimpleNamespace(**{**vars(PROFILES['san4']),
+    'name': 'san4pre', 'src': os.path.join(ROOT, 'original', 'San4WPK', 'PREMSG.S4'),
+    'tc_dir': 'san4_premsg_tc', 'parts': 'san4_premsg_parts.tsv', 'caps': 'san4_premsg_caps.tsv',
+    'batches': 'san4_premsg_batches.tsv', 'out': os.path.join(ROOT, 'work', 'san4_premsg_batches')})
 
 
 def current():
