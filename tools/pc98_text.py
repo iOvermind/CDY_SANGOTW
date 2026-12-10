@@ -10,7 +10,7 @@ NULs. Control sequences (ESC and its arguments, other control bytes, printf form
 through unchanged and in order, and the ASCII the string starts with stays (some segments begin with a
 table's bytes). Characters Shift-JIS lacks get codes in the rows the emulator draws blank (tools/data/
 GAME_codes.tsv), drawn by the font the emulator is given (pc98_font.py).
-TSV columns: offset (hex), jp, tc; text escapes \\n, \\e (ESC), \\1 (01), \\a (07), \\\\; an empty tc
+TSV columns: offset (hex), jp, tc; text escapes \\n, \\e (ESC), \\1 (01), \\a (07), \\b (08), \\\\; an empty tc
 leaves the original."""
 import csv, os, re, sys
 sys.path.insert(0, os.path.dirname(__file__))
@@ -74,11 +74,11 @@ CONTROL = re.compile('\x1b(?:' + '|'.join(re.escape(k) + '.' * n for k, n in ESC
 
 
 def escape(s):
-    return s.replace('\\', '\\\\').replace('\n', '\\n').replace('\x1b', '\\e').replace('\x01', '\\1').replace('\x07', '\\a')
+    return s.replace('\\', '\\\\').replace('\n', '\\n').replace('\x1b', '\\e').replace('\x01', '\\1').replace('\x07', '\\a').replace('\x08', '\\b')
 
 
 def unescape(s):
-    return re.sub(r'\\(.)', lambda m: {'n': '\n', 'e': '\x1b', '1': '\x01', 'a': '\x07', '\\': '\\'}[m.group(1)], s)
+    return re.sub(r'\\(.)', lambda m: {'n': '\n', 'e': '\x1b', '1': '\x01', 'a': '\x07', 'b': '\x08', '\\': '\\'}[m.group(1)], s)
 
 
 def controls(s):
@@ -90,7 +90,7 @@ def strings(game, body):
     segment that a table's bytes run into is taken from its first ESC after which it reads as text."""
     g = GAMES[game]
     lo, hi = g['region']
-    bad = lambda c: ('\ue000' <= c <= '\uf8ff' or (c < ' ' and c not in '\n\x1b\x01\x07') or
+    bad = lambda c: ('\ue000' <= c <= '\uf8ff' or (c < ' ' and c not in '\n\x1b\x01\x07\x08') or
                      (not g['hankaku'] and '\uff61' <= c <= '\uff9f' and c != '\uff65'))
 
     def text(b):

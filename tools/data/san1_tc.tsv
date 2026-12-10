@@ -200,6 +200,7 @@ offset	jp	tc
 0xa9a7	~58adf78bc142	1: 開   2: 關
 0xa9bb	~3deba23b27df	等待時間\n數值越大越久
 0xa9dc	~fbed8f114fa5	在哪國
+0xa9e3	~91ee7f0325a1	\b\b\b\b\b\b\b\b 此國(%d)
 0xa9f7	~581822739582	\eRK\eC6\1\e=%K1: 現役武將\n2: 出征中的武將\n3: 在野武將\n4: 流浪中的武將
 0xaa46	~b586c3211b6d	沒有現役武將
 0xaa5b	~e0ee3d5f20f7	那個國家並未交戰
@@ -221,6 +222,7 @@ offset	jp	tc
 0xac70	~042f7e46a173	\e=7I\eT可以嗎
 0xac83	~31aaadf8fa70	 成為您的臣下了。\n這可說是您仁德所致。
 0xacc0	~2734e41487d9	 恐怕\n 不太容易延攬。
+0xace8	~d2b21a1c587d	
 0xacfa	~9f18c4b4f8c9	\e=4I\eT剩餘士兵數:%7ld
 0xad10	~644ccdd4cca2	\e=5I要調整誰
 0xad25	~60fddad38c9e	(結束:RET)
