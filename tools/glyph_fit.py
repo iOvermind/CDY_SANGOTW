@@ -18,7 +18,7 @@ counter filled. Pure Python and Pillow."""
 from PIL import Image, ImageDraw
 
 K = 12          # the large glyph is K times the small one
-LEVEL = 0.8     # coverage above which an undecided cell is ink (high: the centre lines carry the strokes)
+LEVEL = 1.01    # coverage above which an undecided cell is ink: never, strokes are one pixel wide like hand-drawn ones
 TOUCH = K // 3  # centre-line pixels a cell needs to count as crossed
 MOVE = 0.75     # the farthest (in small pixels) a stroke is moved to sit on the grid
 
@@ -65,6 +65,33 @@ def thin(ink):
                 changed = True
         if not changed:
             return ink
+
+
+def prune(bone, length):
+    """bone without the spurs: branches from an end to a fork shorter than length (the bumps of a thick
+    stroke's outline, such as 隸書's 蠶頭燕尾, each grow one)."""
+    bone = set(bone)
+    nb = lambda p: [(p[0] + dx, p[1] + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1) if (dx or dy) and (p[0] + dx, p[1] + dy) in bone]
+    for _ in range(3):
+        cut = []
+        for e in [p for p in bone if len(nb(p)) == 1]:
+            path, prev, cur = [e], None, e
+            while True:
+                nxt = [q for q in nb(cur) if q != prev and q not in path]
+                if len(nxt) != 1 or len(nb(nxt[0])) > 2:
+                    fork = len(nxt) == 1
+                    break
+                prev, cur = cur, nxt[0]
+                path.append(cur)
+                if len(path) > length:
+                    fork = False
+                    break
+            if fork and len(path) <= length:
+                cut += path
+        if not cut:
+            break
+        bone.difference_update(cut)
+    return bone
 
 
 def stems(bone, axis, size):
@@ -169,7 +196,7 @@ def _small(ch, font, scale, box):
     for X, Y in big:
         c = (X // K, Y // K)
         cover[c] = cover.get(c, 0) + 1
-    for X, Y in thin(big):
+    for X, Y in prune(thin(big), K):
         c = (X // K, Y // K)
         bone[c] = bone.get(c, 0) + 1
     for X, Y in thin(paper):
@@ -180,9 +207,10 @@ def _small(ch, font, scale, box):
     for y in range(box[1]):
         for x in range(box[0]):
             c = (x, y)
-            if bone.get(c, 0) >= TOUCH:
+            k, p = bone.get(c, 0), gap.get(c, 0)
+            if k >= TOUCH and k >= p:  # a stroke's centre line, more of it than of a gap's
                 out.add(c)
-            elif gap.get(c, 0) >= TOUCH:
+            elif p >= TOUCH or k >= TOUCH:
                 continue
             elif cover.get(c, 0) >= LEVEL * K * K:
                 out.add(c)
