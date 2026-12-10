@@ -48,8 +48,9 @@ PROFILES = {
         batches='san4_message_batches.tsv', out=os.path.join(ROOT, 'work', 'san4_msg_batches'), speakers=None,
         gaiji=_gaiji_san5, names=('san4_names.tsv', 'san5_names.tsv', 'proper_nouns.tsv'),
         slot_kinds=[(range(0x01, 0x0B), '武將'), (range(0x0B, 0x15), '都市')],
-        attrs={'64': '姓名（人）或名稱（都市）'},
-        caps_by_box=True,
+        attrs={'64': '姓名（人）或名稱（都市）', '32': '另一種名稱（只見於「…の捜索」「…の情報収集」，推測是派去的地點）'},
+        # one window per part or scope: a 3-line biography sits in the same 4-line box as a 4-line one
+        caps_by_scope=True,
         exe=SimpleNamespace(tsv='san4_exe_tc.tsv', text=(0x1000, 0xD42A3), names='san4_names'),
         msg='msg4'),
 }

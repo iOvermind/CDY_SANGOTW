@@ -14,7 +14,7 @@ check() holds every row to these rules:
   end-punct     ends in sentence punctuation, unless the scope says no, the message is a piece
                 (another record calls it), it ends in a placeholder, or the row waives end-punct
   width         no more lines and no wider line than the part's cap (tools/data/line_caps.tsv);
-                width() counts a name or %s/%d as 3, a call as its widest branch, ASCII as 1/2
+                width() counts a name, a raw name print {#02..} or %s/%d as 3, a call as its widest branch, ASCII as 1/2
   scope         no row for a message the scope table leaves untranslated (grammar, reserve)
 
 Usage: python3 -I tools/build_message.py <steam MESSAGE.S6> <out_dir>   writes message.s6, san6cht.tbl
@@ -106,7 +106,10 @@ def box(text):
 
 def cap_key(key, ctx):
     """Which row of the caps table holds key's cap: its part, or with GAME.caps_by_box its narrowest
-    scope and box (scope/box), so each kind of window has the cap of the longest Japanese of that kind."""
+    scope and box (scope/box), so each kind of window has the cap of the longest Japanese of that kind.
+    With GAME.caps_by_scope (San4, whose window goes by part, not by line count) its narrowest scope."""
+    if getattr(GAME, 'caps_by_scope', False):
+        return scope_of(key, ctx.scopes)['scope']
     if not getattr(GAME, 'caps_by_box', False):
         return key[:3]
     return f"{scope_of(key, ctx.scopes)['scope']}/{box(ctx.jp[key][2])}"
@@ -147,6 +150,8 @@ def width(line, ctx=None, depth=0):
             continue
         if piece.startswith('{p') and ctx:
             w += ctx.call_width(piece[1:-1], depth)
+        elif piece.startswith('{#02'):  # a name print kept raw (San4 02 ss 30 64: a person's city)
+            w += 3
         elif piece.startswith('{#') or (piece.startswith('{p') and not ctx):
             continue
         elif msg.PLACEHOLDER.fullmatch(piece) or PRINTF.fullmatch(piece):
@@ -163,6 +168,9 @@ def problems(key, row, ctx):
     out = []
     if scope['kind'] in UNTRANSLATED:
         return [f'scope: {scope["scope"]} is {scope["kind"]}, not translated']
+    head = ctx.jp[key][0]
+    if head[-1:].isdigit() and tc[:1].isascii() and tc[:1].isdigit():  # San4: no lead-in after the head
+        out.append('digit: the head ends in a number, so a half-width digit here is read into it; write it full-width')
     bad = [b for b in re.findall(r'\{[^{}]*\}|[{}]', tc) if not msg.PLACEHOLDER.fullmatch(b)]
     if bad:
         out.append(f'placeholder: not a placeholder {bad}')
