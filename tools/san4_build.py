@@ -1,9 +1,6 @@
 """Data files and the DLL header of the 三國志Ⅳ PK (San4WPK) patch. San4's text engine is San5's
 (docs/notes/san4pk-survey.md), so the inside encoding is San5's: cp932 plus codetable5's custom codes.
 
-Spike: only the scenario screen is Chinese (p06 r03, r20, r21), and r21 carries ten characters pinned to
-the ends of the custom ranges, so a screenshot shows whether each range reaches the screen.
-
 The exe strings come from tools/data/san4_exe_tc.tsv (tools/san5_exe.py with SANGOTW_GAME=san4), the names
 from san4_names.tsv; both go in the DLL header, the names also into the data files.
 
@@ -14,17 +11,11 @@ from san4_names.tsv; both go in the DLL header, the names also into the data fil
 import os, sys
 os.environ['SANGOTW_GAME'] = 'san4'
 sys.path.insert(0, os.path.dirname(__file__))
-import codetable, codetable5, exe_tc, msg4, san4_names, san5_exe, san5_names
+import build_message as bm, codetable, codetable5, exe_tc, ls11, msg4, san4_names, san5_exe, san5_names
 
 REFS = os.path.join(codetable.DATA, 'san4_exe_refs.tsv')
 TEXT = san5_exe.TEXT
 GAME = os.path.join(os.path.dirname(__file__), '..', 'original', 'San4WPK')
-END = b'\x05\x05\x05'
-PROBE = '啟說錄黃擊戶溫嗎歲檔'
-PINS = dict(zip((0x8540, 0x86FC, 0xEAA5, 0xEAFC, 0xEB40, 0xEB9E, 0xEC9F, 0xECFC, 0xEF40, 0xEFFC), PROBE))
-SPIKE = {(6, 3): '請選擇劇本',
-         (6, 20): '189年 12月 董卓廢少帝 火燒洛陽',
-         (6, 21): '194年 11月 ' + PROBE}
 
 
 def exe_rows():
@@ -32,26 +23,42 @@ def exe_rows():
 
 
 def table():
-    return codetable5.build(list(SPIKE.values()) + sorted(set(san4_names.load().values()))
-                            + sorted(san5_names.gaiji().values()) + [t for _, _, t in exe_rows()], PINS)
+    return codetable5.build(sorted(set(san4_names.load().values())) + sorted(san5_names.gaiji().values())
+                            + [t for _, _, t in exe_rows()] + [row['tc'] for _, row in sorted(bm.load_tc().items())])
+
+
+def messages(enc, tc):
+    """MESSAGE.S4 bytes with every translated message in Chinese."""
+    src = os.path.join(GAME, 'MESSAGE.S4')
+    parts = msg4.parts(src)
+    by_record = {}
+    for key, row in tc.items():
+        p, r, m = (int(x) for x in key[1:].replace('-r', ' ').replace('-m', ' ').split())
+        by_record.setdefault((p, r), {})[m] = row['tc']
+    for (p, r), texts in by_record.items():
+        parts[p][r] = msg4.rebuild(parts[p][r], texts, enc)
+    blob = msg4.pack(parts, msg4.dictionary(src))
+    assert [msg4.records(x) for x in ls11.unpack(blob)] == parts, 'round trip'
+    return blob
 
 
 def data(out):
+    jp = msg4.messages(bm.GAME.src, bm.GAME.gaiji())
+    tc = bm.load_tc()
+    bad = bm.check(jp, tc)
+    if bad:
+        sys.exit('\n'.join(f'{k}\t{p}' for k, p in bad))
     t = table()
     enc = codetable5.encoder(t)
-    src = os.path.join(GAME, 'MESSAGE.S4')
-    parts = msg4.parts(src)
-    for (p, r), tc in SPIKE.items():
-        assert parts[p][r].endswith(END), (p, r)
-        parts[p][r] = enc(tc) + END
-    blob = msg4.pack(parts, msg4.dictionary(src))
     os.makedirs(os.path.join(out, 'san4cht'), exist_ok=True)
-    open(os.path.join(out, 'san4cht', 'MESSAGE.S4'), 'wb').write(blob)
-    back = [msg4.records(p) for p in __import__('ls11').unpack(blob)]
-    assert back == parts, 'round trip'
+    path = os.path.join(out, 'san4cht', 'MESSAGE.S4')
+    open(path, 'wb').write(messages(enc, tc))
+    back = msg4.messages(path, t)
+    assert set(back) == set(jp) and all(back[k][2] == tc[k]['tc'] for k in tc), 'messages read back differently'
     san4_names.build(out, None, enc)
     codetable5.write(t, os.path.join(out, 'san4cht.tbl'))
-    print(f'{len(SPIKE)} messages in Chinese; {len(t)} custom codes', file=sys.stderr)
+    print(f'{len(tc)} of {len(jp)} messages in Chinese; {len(t)} custom codes of {len(codetable5.CUSTOM)}',
+          file=sys.stderr)
 
 
 def header(dump, out):
