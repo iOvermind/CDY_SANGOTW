@@ -34,6 +34,9 @@ LABEL_TC = ('賞賜 寶物 任免 編組 酒宴 軍事 人事 內政 計略 外�
             '屬領 結束 部下 武將 持有 都市 君主 災害 豐收 歉收 颱風 蝗災 '
             '瘟疫 洪水 次頁 特殊 倒戈 環境 存檔 讀取 前頁 後退 土石 目標 '
             '編輯 條件 戰績').split()
+# the fitted glyphs fill the 16 px cell from row 0; the original lettering starts on row 1 or 2, so the
+# labels go 1 px down (where a glyph reaches row 15, its shadow under that row falls off the label)
+LABEL_DROP = 1
 COMMAND_TC = '移動 戰爭 君主 資訊 機能 負責 休息 外交 軍事 計略 人事 特殊 內政'.split()
 FONT = (os.environ.get('SAN5_BUTTON_FONT', 'Libian.ttc#1').split('#')[0], int((os.environ.get('SAN5_BUTTON_FONT', 'Libian.ttc#1') + '#0').split('#')[1]))  # SAN5_BUTTON_FONT=LiHeiPro.ttf, Libian.ttc#1 (隸變-繁), or a path to the 教育部隸書 or a Noto TC font, to compare
 FONT_DIRS = ('/System/Library/AssetsV2/com_apple_MobileAsset_Font*/*/AssetData', '/Library/Fonts',
@@ -129,12 +132,17 @@ def build(game, out):
     assert len(LABEL_TC) == len(LABEL_OFFS), len(LABEL_TC)
     for o, tc in zip(LABEL_OFFS, LABEL_TC):
         px = bytearray([BG] * 512)
-        letter(px, 32, 16, glyphs(tc, 16, font), (0, 0))
+        letter(px, 32, 16, glyphs(tc, 16, font), (0, LABEL_DROP))
         d[o:o + 256] = encode(px)
+    # the plate has face-coloured pixels of its own (the red frame's highlight on row 2): those that every
+    # button of a kind (red 0-13 or green 14-25, normal or pressed) has are plate, not lettering
+    btn = [img_san5.planar_px(d[480 * i + (16 if i >= 14 else 0):][:480]) for i in range(26)]
+    kind = lambda i: (i >= 14, i % 2)
+    plate = {kind(j): {k for k in range(40 * 24) if all(btn[i][k] == FACE for i in range(26) if kind(i) == kind(j))} for j in (0, 1, 14, 15)}
     for i in range(26):
         o = 480 * i + (16 if i >= 14 else 0)
-        px = img_san5.planar_px(d[o:o + 480])
-        face = [(k % 40, k // 40) for k, v in enumerate(px) if v == FACE and 2 <= k // 40 < 22]
+        px = btn[i]
+        face = [(k % 40, k // 40) for k, v in enumerate(px) if v == FACE and 2 <= k // 40 < 22 and k not in plate[kind(i)]]
         x0, x1 = min(x for x, _ in face), max(x for x, _ in face) + 1
         y0, y1 = min(y for _, y in face), max(y for _, y in face) + 1
         erase(px, 40, (x0, y0, min(x1 + 1, 40), min(y1 + 1, 24)))

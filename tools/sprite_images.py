@@ -24,7 +24,7 @@ How a label is redrawn:
   narrowed to 17-18 px gives the larger single glyphs without emboldening. The ink is centred on the old
   lettering, or on its first glyph where the style says so;
 - the command and battle buttons are Ming lettering, 儷宋 (LiSong Pro), antialiased: a one-colour face
-  and soft edges blended into the plate (GLYPHS, entries with grey);
+  and soft edges blended into the plate (GLYPHS, entries with grey), outlined in the dark colour;
 - a style's glyph source can be switched (GLYPHS; SANGOTW_GLYPHS below). The 'songti' option draws the
   labels in Songti TC instead of the strikes: each glyph rendered 8x larger, grown by a fraction of a
   pixel, box-averaged down (at the sub-pixel phase whose coverage is most nearly black and white), ink
@@ -178,12 +178,13 @@ STYLE = {
     # city names on the strategy map: yellow 16-dot glyphs, 1 px strokes as in the original
     'city': dict(px=16, bold=0, pred='opaque', bg='clear', parts=()),
     # command panel buttons, 32x32 framed stone: light face with a dark drop shadow. The originals are
-    # 13 px wide glyphs, 2 px stems and 1-2 px bars, 27 px for two
+    # 13 px wide glyphs, 2 px stems and 1-2 px bars, 27 px for two. The Chinese glyphs are denser and hide a
+    # drop shadow on the textured stone, so they get a dark outline all round (user's choice 2026-12-11)
     'command': dict(px=16, cell=(12, None, 'x', 14), glyphs='lisong', fonts=GLYPHS['command'], pred='light', area=(2, 6, 29, 26), bg='plate', erase=1,
-                    parts=(('shadow', ((1, 1),), 'dark'),)),
+                    parts=(('ring', N8, 'dark'),)),
     # battle buttons, 32x32 striped plate between two colour bars: 14 px glyphs, 2 px strokes, 29 px for two
     'battle': dict(px=16, cell=(13, None, 'xy', 15), glyphs='lisong', fonts=GLYPHS['battle'], pred='light', area=(1, 4, 31, 28), bg='plate', erase=1,
-                   parts=(('shadow', ((1, 1),), 'dark'),)),
+                   parts=(('ring', N8, 'dark'),)),  # outlined like the command buttons
     # 24x24 beige key with one dark 17 px glyph
     'key': dict(px=24, cell=(17, 17, '', 0), glyphs='songti_thin', fonts=GLYPHS['key'], pred='darkface', area=(3, 3, 21, 22), bg='plate', erase=0, parts=()),
     # 64x32 mode banners (軍議 国政 戦争 戦闘): white 24-dot face, dark outline, drop shadow; all three ink
