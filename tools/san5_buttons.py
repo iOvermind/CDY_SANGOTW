@@ -34,18 +34,24 @@ LABEL_TC = ('賞賜 寶物 任免 編組 酒宴 軍事 人事 內政 計略 外�
             '瘟疫 洪水 次頁 特殊 倒戈 環境 存檔 讀取 前頁 後退 土石 目標 '
             '編輯 條件 戰績').split()
 COMMAND_TC = '移動 戰爭 君主 資訊 機能 負責 休息 外交 軍事 計略 人事 特殊 內政'.split()
-FONT = ('LiSongPro.ttf', 'Light')
+FONT = (os.environ.get('SAN5_BUTTON_FONT', 'LiSongPro.ttf'), '')  # SAN5_BUTTON_FONT=LiHeiPro.ttf or a path to the 教育部隸書 TTF to compare
 FONT_DIRS = ('/System/Library/AssetsV2/com_apple_MobileAsset_Font*/*/AssetData', '/Library/Fonts',
              os.path.expanduser('~/Library/Fonts'))
-SCALE, LEVEL, GROW = 8, 104, 2   # render 8x, ink from coverage 104/255, outline grown by 2/8 px
+# rendered 8x, then box-averaged down
+SCALE = 8
+# (size px, ink from coverage /255, outline grown by /8 px) per face: 儷宋 thin, 儷黑 bold, 教育部隸書 wide and flat
+STYLE = {'LiSongPro.ttf': (14, 104, 2), 'LiHeiPro.ttf': (14, 140, 0), 'moe': (17, 110, 2)}
+SIZE, LEVEL, GROW = STYLE['moe' if 'moe' in FONT[0].lower() else os.path.basename(FONT[0])]
 
 
 def font_path():
+    if os.path.isfile(FONT[0]):
+        return FONT[0]
     for d in FONT_DIRS:
         hits = glob.glob(os.path.join(d, FONT[0]))
         if hits:
             return hits[0]
-    sys.exit(f'{FONT[0]} not found (Font Book: 儷宋 Pro)')
+    sys.exit(f'{FONT[0]} not found (Font Book: 儷宋 Pro / 儷黑 Pro)')
 
 
 def encode(px, n=4):
@@ -107,7 +113,7 @@ def erase(px, w, area):
 
 def build(game, out):
     d = bytearray(img_san5.load(game, 'BTNGRP.S5'))
-    font = ImageFont.truetype(font_path(), 14 * SCALE, index=0)
+    font = ImageFont.truetype(font_path(), SIZE * SCALE, index=0)
     assert len(LABEL_TC) == len(LABEL_OFFS), len(LABEL_TC)
     for o, tc in zip(LABEL_OFFS, LABEL_TC):
         px = bytearray([BG] * 512)
