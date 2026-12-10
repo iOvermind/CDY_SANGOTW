@@ -1057,6 +1057,10 @@ static HGLOBAL WINAPI hk_LoadResource(HMODULE h, HRSRC r) {
 
 static DWORD WINAPI hk_SizeofResource(HMODULE h, HRSRC r) { return SizeofResource(in_self(r) ? g_self : h, r); }
 
+static HBITMAP WINAPI hk_LoadBitmapA(HINSTANCE h, LPCSTR name) {
+    return LoadBitmapA(ours(h, name, (LPCSTR)RT_BITMAP) ? g_self : h, name);
+}
+
 static HMENU WINAPI hk_LoadMenuA(HINSTANCE h, LPCSTR name) {
     return LoadMenuA(ours(h, name, (LPCSTR)RT_MENU) ? g_self : h, name);
 }
@@ -1473,6 +1477,7 @@ static Hook g_hooks[] = {
     {"kernel32.dll", "LoadResource", hk_LoadResource},
     {"kernel32.dll", "SizeofResource", hk_SizeofResource},
     {"user32.dll", "LoadMenuA", hk_LoadMenuA},
+    {"user32.dll", "LoadBitmapA", hk_LoadBitmapA},
     {"user32.dll", "LoadStringA", hk_LoadStringA},
     {"kernel32.dll", "CreateFileA", hk_CreateFileA},
     {"kernel32.dll", "CreateDirectoryA", hk_CreateDirectoryA},
