@@ -5,7 +5,7 @@ messages use (pc98_text.py), so a name and a message never disagree about what a
   python tools/pc98_names.py san2 apply DISK_A DISK_B TSV OUT_A OUT_B  write them into copies of the disks
 
 Run apply on disk A after pc98_text.py apply: both add to tools/data/san2_codes.tsv. Name fields are
-fixed-width and NUL-padded. A character the game draws itself (FONT.DAT) keeps that code. The tc column is filled from the San6 name
+fixed-width and NUL-padded. The kana readings (KANA) are emptied. A character the game draws itself (FONT.DAT) keeps that code. The tc column is filled from the San6 name
 tables (names_tc.tsv) where the whole name is there, else character by character from them; a name
 neither covers is left empty and reported."""
 import csv, os, re, sys
@@ -19,6 +19,22 @@ TABLES = {
     'san2': [('B', f'SNDATA{n}.CIM', 30, 255, 43, 20, 6) for n in range(1, 7)] + [
         ('A', 'MAIN.EXE', 0x360A2 + 30, 255, 43, 20, 6),   # SNDATA1's copy, the defaults
         ('A', 'MAIN.EXE', 0x39A24, 16, 24, 2, 12),          # treasures
+    ],
+}
+
+# Half-width kana readings, same layout. San2 prints them in a small font of its own that has kana only,
+# so a Chinese name there comes out as garbage: they are emptied.
+KANA = {
+    'san2': [('B', f'SNDATA{n}.CIM', 30, 255, 43, 27, 7) for n in range(1, 7)] + [
+        ('A', 'MAIN.EXE', 0x360A2 + 30, 255, 43, 27, 7),
+        ('A', 'MAIN.EXE', 0x39A24, 16, 24, 15, 9),          # treasures
+        ('A', 'MAIN.EXE', 0x397DE, 14, 7, 3, 4),            # the 14 provinces' first syllable
+        ('A', 'MAIN.EXE', 0x3C508, 1, 0, 0, 3),             # the ｼｭｳ (州) printed after it
+        ('A', 'MAIN.EXE', 0x3DF8A, 1, 0, 0, 3),
+        ('A', 'MAIN.EXE', 0x3E3E4, 1, 0, 0, 3),
+        ('A', 'MAIN.EXE', 0x40BDE, 1, 0, 0, 4),             # 司馬徽, 許子将, 華陀
+        ('A', 'MAIN.EXE', 0x40BE4, 1, 0, 0, 6),
+        ('A', 'MAIN.EXE', 0x40BEC, 1, 0, 0, 3),
     ],
 }
 
@@ -119,13 +135,22 @@ def apply(game, a, b, tsv, out_a, out_b):
         new = encode(game, tc[jp], codes, own)
         assert len(new) <= len(raw), f'{jp} -> {tc[jp]}: {len(new)} bytes > {len(raw)}'
         body[o:o + len(raw)] = new + b'\0' * (len(raw) - len(new))
+    blanked = 0
+    for dk, name, first, count, size, at, width in KANA[game]:
+        body = bodies.setdefault((dk, name), bytearray(disks[dk].read(name)))
+        for k in range(count):
+            o = first + k * size + at
+            kana = bytes(body[o:o + width]).split(b'\0')[0]
+            assert all(0xA1 <= c <= 0xDF for c in kana), f'{name} {o:#x}: {kana} is not a kana reading'
+            body[o:o + len(kana)] = bytes(len(kana))
+            blanked += bool(kana)
     for (dk, name), body in bodies.items():
         disks[dk].write(name, bytes(body))
     T.save_codes(game, codes)
     for dk, path in (('A', out_a), ('B', out_b)):
         with open(path, 'wb') as f:
             f.write(disks[dk].d)
-    print(f'{len(tc)} names into {len(bodies)} files, {len(codes)} own codes -> {out_a} {out_b}')
+    print(f'{len(tc)} names into {len(bodies)} files, {blanked} kana readings emptied, {len(codes)} own codes -> {out_a} {out_b}')
 
 
 if __name__ == '__main__':
