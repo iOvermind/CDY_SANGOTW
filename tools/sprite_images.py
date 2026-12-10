@@ -47,7 +47,7 @@ Run with the repo's .venv (Pillow). Fonts: see FONT_DIRS; SANGOTW_FONTS names on
 
 SANGOTW_GLYPHS picks other glyph sources, for a preview build: 'songti' for every style that offers it,
 or style=name pairs, which win over a bare name: SANGOTW_GLYPHS=songti,city=libian (choices: GLYPHS, and
-NUMERALS for round; city also offers the clerical fonts baoli and libian). Unset, the shipped defaults are built."""
+NUMERALS for round; city also offers the clerical fonts baoli, libian and libian_fit). Unset, the shipped defaults are built."""
 import csv, glob, os, struct, sys
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
@@ -111,6 +111,8 @@ GLYPHS = {
     'city': {'songti': dict(font=SONGTI, px=16, h=14, pitch=16, grow=0, aa=96, valley=192),    # 1.37 1.28 | 1.38 1.38
              'baoli': dict(font=BAOLI, px=16, h=21, pitch=16, grow=0, aa=192, valley=192),     # 1.37 1.28 | 1.51 1.41
              'libian': dict(font=LIBIAN, px=18, h=18, pitch=16, grow=1, aa=160, valley=192),   # 1.37 1.28 | 1.43 1.31
+             # stroke by stroke (tools/glyph_fit.py): 1 px strokes on the centre lines, in the original's 14x13 box
+             'libian_fit': dict(font=LIBIAN, fit=(14, 13), pitch=16),
              'fusion': dict(font=FUSION, px=12, track=2), 'cubic': dict(font=CUBIC, px=12, track=2)},
     'command': {'songti': dict(font=SONGTI, px=14, pitch=14, grow=2, aa=128, valley=192),      # 1.56 1.46 | 1.73 1.62
                 'fusion': dict(font=FUSION, px=12, cell=(12, None, 'x', 14)),
@@ -319,6 +321,24 @@ def hinted(text, st):
     return out
 
 
+def fitted(text, st):
+    """Set of (x, y) ink pixels of text fitted stroke by stroke into st['fit'] (tools/glyph_fit.py): one
+    scale for every glyph of the style's texts, stretched to the box like the original's square glyphs."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import glyph_fit
+    f = font(st['font'], max(st['fit']) * glyph_fit.K)
+    key = (st['font'], st['fit'])
+    if key not in FIT_SCALE:
+        chars = ''.join(r['tc'] for r in csv.DictReader(open(DATA, encoding='utf-8'), delimiter='\t')
+                        if r['style'] == st.get('style_name', 'city'))
+        FIT_SCALE[key] = glyph_fit.fit(chars, f, st['fit'], square=True)
+    return {(k * st['pitch'] + x, y) for k, c in enumerate(text)
+            for x, y in glyph_fit.small(c, f, FIT_SCALE[key], st['fit'])[0]}
+
+
+FIT_SCALE = {}
+
+
 def strike(text, st, advance):
     """Set of (x, y) ink pixels of text, from the font's bitmap strike (no antialiasing)."""
     px = st['px']
@@ -401,6 +421,8 @@ def text_mask(text, st):
         return embolden(text_mask(text, {k: v for k, v in st.items() if k not in ('thick', 'glyphs')}), st['thick'])
     if 'grey' in st:
         return {p for p, v in coverage(text, st).items() if v >= st['aa']}
+    if 'fit' in st:
+        return fitted(text, st)
     if 'pitch' in st:
         return hinted(text, st)
     if 'aa' in st:

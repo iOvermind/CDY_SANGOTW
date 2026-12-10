@@ -7,8 +7,9 @@ The lettering is colour 15 (face) with colour 8 (shadow) one pixel right and bel
 the command buttons on a textured plate, where the new lettering is centred on the old (the green buttons
 are stored rotated by 8 pixels, so their lettering is not where the red ones' is). Only the lettering's pixels change and the file keeps its size.
 
-The new lettering is 儷宋 (LiSong Pro), the buttons' face chosen for the San6 buttons (user, 2026-12-09):
-rendered large, box-averaged down to the 16x16 cell, ink from a coverage level, then the shadow. On a plate
+The new lettering is 隸變-繁 (Libian TC, a macOS font; user's choice 2026-12-10), the clerical face of the
+original's own labels, fitted stroke by stroke (tools/glyph_fit.py: 1 px strokes, stretched to the square
+cell like the original glyphs), then the shadow. SAN5_BUTTON_FONT / SAN5_BUTTON_FIT render other faces. On a plate
 the old lettering is erased by copying, for each pixel, the plate pixel the same distance from the
 lettering's edge along the row (left first), so the dither carries on.
 
@@ -34,7 +35,7 @@ LABEL_TC = ('賞賜 寶物 任免 編組 酒宴 軍事 人事 內政 計略 外�
             '瘟疫 洪水 次頁 特殊 倒戈 環境 存檔 讀取 前頁 後退 土石 目標 '
             '編輯 條件 戰績').split()
 COMMAND_TC = '移動 戰爭 君主 資訊 機能 負責 休息 外交 軍事 計略 人事 特殊 內政'.split()
-FONT = (os.environ.get('SAN5_BUTTON_FONT', 'LiSongPro.ttf').split('#')[0], int((os.environ.get('SAN5_BUTTON_FONT', '') + '#0').split('#')[1]))  # SAN5_BUTTON_FONT=LiHeiPro.ttf, Libian.ttc#1 (隸變-繁), or a path to the 教育部隸書 or a Noto TC font, to compare
+FONT = (os.environ.get('SAN5_BUTTON_FONT', 'Libian.ttc#1').split('#')[0], int((os.environ.get('SAN5_BUTTON_FONT', 'Libian.ttc#1') + '#0').split('#')[1]))  # SAN5_BUTTON_FONT=LiHeiPro.ttf, Libian.ttc#1 (隸變-繁), or a path to the 教育部隸書 or a Noto TC font, to compare
 FONT_DIRS = ('/System/Library/AssetsV2/com_apple_MobileAsset_Font*/*/AssetData', '/Library/Fonts',
              os.path.expanduser('~/Library/Fonts'))
 # rendered 8x, then box-averaged down
@@ -121,10 +122,10 @@ def erase(px, w, area):
 def build(game, out):
     d = bytearray(img_san5.load(game, 'BTNGRP.S5'))
     font = ImageFont.truetype(font_path(), SIZE * SCALE, index=FONT[1])
-    if os.environ.get('SAN5_BUTTON_FIT'):  # stroke-preserving fit (glyph_fit), e.g. for 教育部隸書; =square stretches
+    if os.environ.get('SAN5_BUTTON_FIT', 'square'):  # stroke-preserving fit (glyph_fit); square: stretched like the originals; empty: plain
         global FIT
         big = ImageFont.truetype(font_path(), 15 * glyph_fit.K, index=FONT[1])
-        FIT = big, glyph_fit.fit(''.join(LABEL_TC + COMMAND_TC), big, square=os.environ['SAN5_BUTTON_FIT'] == 'square')
+        FIT = big, glyph_fit.fit(''.join(LABEL_TC + COMMAND_TC), big, square=os.environ.get('SAN5_BUTTON_FIT', 'square') == 'square')
     assert len(LABEL_TC) == len(LABEL_OFFS), len(LABEL_TC)
     for o, tc in zip(LABEL_OFFS, LABEL_TC):
         px = bytearray([BG] * 512)
