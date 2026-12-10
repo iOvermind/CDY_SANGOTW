@@ -16,6 +16,9 @@ import build_message as bm, codetable, codetable5, exe_tc, ls11, msg4, san4_name
 REFS = os.path.join(codetable.DATA, 'san4_exe_refs.tsv')
 TEXT = san5_exe.TEXT
 GAME = os.path.join(os.path.dirname(__file__), '..', 'original', 'San4WPK')
+# The game keeps p00 at 0 of a 0x36B0-byte buffer and the part in use at 0x16CF (0x48BB10, 0x498DF1):
+# p00 may not outgrow the Japanese, the others may hold 0x36B0 - 0x16CF bytes.
+P00, PART = 0x16CF, 0x36B0 - 0x16CF
 
 
 def exe_rows():
@@ -27,19 +30,34 @@ def table():
                             + [t for _, _, t in exe_rows()] + [row['tc'] for _, row in sorted(bm.load_tc().items())])
 
 
+def calls(parts):
+    """The p00 records that some record calls (01 43 id, id < 1000)."""
+    return {i for recs in parts for rec in recs for seg in rec.split(msg4.END) for kind, b in msg4.tokens(seg)
+            if kind == 'call' and int.from_bytes(b[2:4], 'little') < 1000 for i in [int.from_bytes(b[2:4], 'little')]}
+
+
 def messages(enc, tc):
-    """MESSAGE.S4 bytes with every translated message in Chinese."""
+    """MESSAGE.S4 bytes with every translated message in Chinese. p00 is full in the Japanese, and Chinese
+    drops the 語尾 and particles it holds: a p00 record that the Japanese calls and no record calls any more
+    becomes one empty message, which makes room for the pieces Chinese keeps."""
     src = os.path.join(GAME, 'MESSAGE.S4')
     parts = msg4.parts(src)
     by_record = {}
     for key, row in tc.items():
         p, r, m = (int(x) for x in key[1:].replace('-r', ' ').replace('-m', ' ').split())
         by_record.setdefault((p, r), {})[m] = row['tc']
+    called = calls(parts)
     for (p, r), texts in by_record.items():
         parts[p][r] = msg4.rebuild(parts[p][r], texts, enc)
+    emptied = called - calls(parts)
+    for r in emptied:
+        parts[0][r] = msg4.END
+    sizes = [len(msg4.part(rs)) for rs in parts]
+    over = [f'p{k:02d} {n} bytes' for k, n in enumerate(sizes) if n > (P00 if k == 0 else PART)]
+    assert not over, f'parts too large (p00 holds {P00}, the others {PART}): ' + ', '.join(over)
     blob = msg4.pack(parts, msg4.dictionary(src))
     assert [msg4.records(x) for x in ls11.unpack(blob)] == parts, 'round trip'
-    return blob
+    return blob, {f'p00-r{r:03d}' for r in emptied}
 
 
 def data(out):
@@ -52,12 +70,15 @@ def data(out):
     enc = codetable5.encoder(t)
     os.makedirs(os.path.join(out, 'san4cht'), exist_ok=True)
     path = os.path.join(out, 'san4cht', 'MESSAGE.S4')
-    open(path, 'wb').write(messages(enc, tc))
+    blob, emptied = messages(enc, tc)
+    open(path, 'wb').write(blob)
     back = msg4.messages(path, t)
-    assert set(back) == set(jp) and all(back[k][2] == tc[k]['tc'] for k in tc), 'messages read back differently'
+    kept = lambda keys: {k for k in keys if k[:8] not in emptied}
+    assert set(back) == kept(jp) and all(back[k][2] == tc[k]['tc'] for k in kept(tc)), 'messages read back differently'
     san4_names.build(out, None, enc)
     codetable5.write(t, os.path.join(out, 'san4cht.tbl'))
-    print(f'{len(tc)} of {len(jp)} messages in Chinese; {len(t)} custom codes of {len(codetable5.CUSTOM)}',
+    print(f'{len(tc)} of {len(jp)} messages in Chinese; {len(emptied)} p00 pieces no longer used emptied; '
+          f'{len(t)} custom codes of {len(codetable5.CUSTOM)}',
           file=sys.stderr)
 
 
