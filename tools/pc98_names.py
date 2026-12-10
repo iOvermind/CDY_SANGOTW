@@ -6,8 +6,8 @@ a code draws.
   python tools/pc98_names.py GAME apply DISK_A DISK_B TSV OUT_A OUT_B  write them into copies of the disks
 
 Run apply on disk A after pc98_text.py apply: both add to tools/data/GAME_codes.tsv. Name fields are
-fixed-width and NUL-padded. San2 names are Shift-JIS; a character it draws itself (FONT.DAT) keeps that
-code. San1 names are JIS, low byte first; its KOEI characters (row 0x76) are read off KANJIF.DAT's glyphs
+fixed-width and NUL-padded. San2 names are Shift-JIS; the characters it draws itself (FONT.DAT) are
+only read. San1 names are JIS, low byte first; its KOEI characters (row 0x76) are read off KANJIF.DAT's glyphs
 (GAIJI1) and get ordinary codes. Each record's half-width kana reading is printed over or under the name
 and, in San1, used to address the player: San1's gets the Chinese name, San2's is emptied (its small font
 has kana only). The tc column is filled from the San6 name tables (names_tc.tsv) where the whole name is
@@ -77,9 +77,9 @@ def decode(game, raw, own):
 
 
 def sjis(game, text, codes, own):
-    """text in the Shift-JIS codes the messages use (San2's own glyphs keep their codes)."""
-    back = {c: b for b, c in own.items()} if game == 'san2' else {}
-    return b''.join(back[c] if c in back else T.encode(game, c, codes) for c in text)
+    """text in the Shift-JIS codes the messages use. San2's own glyphs (FONT.DAT) are not used: KOEI's
+    bitmaps would stand out among the font's, so those characters get ordinary codes too."""
+    return b''.join(T.encode(game, c, codes) for c in text)
 
 
 def encode(game, text, codes, own, old):
