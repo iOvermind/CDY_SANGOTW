@@ -1,4 +1,5 @@
-"""Generate winmm.def and forwards.S: every winmm export not hooked in san6cht.c jumps to the system winmm.
+"""Generate winmm.def and forwards.S in the current folder: every winmm export not hooked jumps to the
+system winmm. The hooked exports are san6cht.c's, or NAME@ARGBYTES arguments (src/dll98: joyGetNumDevs@0 ...).
 
 Steam's steamclient.dll also resolves winmm.dll from the game folder, so the proxy must export everything.
 Export names come from mingw's libwinmm.a import library.
@@ -6,6 +7,8 @@ Export names come from mingw's libwinmm.a import library.
 import re, subprocess, sys
 
 HOOKED = {'timeGetTime': 0, 'mciSendCommandA': 16, 'mciSendStringA': 16, 'waveOutOpen': 24, 'PlaySoundA': 12}
+if sys.argv[1:]:
+    HOOKED = {n: int(b) for n, b in (a.split('@') for a in sys.argv[1:])}
 
 lib = subprocess.check_output(['i686-w64-mingw32-gcc', '-print-file-name=libwinmm.a'], text=True).strip()
 nm = subprocess.check_output(['i686-w64-mingw32-nm', lib], text=True)
