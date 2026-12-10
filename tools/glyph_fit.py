@@ -30,7 +30,13 @@ def large(ch, font):
     im = Image.new('L', (w, h), 0)
     ImageDraw.Draw(im).text((-box[0], -box[1]), ch, fill=255, font=font)
     px = im.load()
-    return w, h, {(x, y) for y in range(h) for x in range(w) if px[x, y] >= 128}
+    ink = {(x, y) for y in range(h) for x in range(w) if px[x, y] >= 128}
+    if not ink:
+        return w, h, ink
+    # the font's box can be larger than its ink (this 隸書 gives 一 a box three times its height)
+    x0, y0 = min(x for x, _ in ink), min(y for _, y in ink)
+    w, h = max(x for x, _ in ink) - x0 + 1, max(y for _, y in ink) - y0 + 1
+    return w, h, {(x - x0, y - y0) for x, y in ink}
 
 
 def fit(chars, font, box=(15, 15), square=False):
@@ -191,6 +197,10 @@ def _small(ch, font, scale, box):
                 continue
             elif cover.get(c, 0) >= LEVEL * K * K:
                 out.add(c)
+    if out:  # centred on its own pixels, after the strokes were moved
+        dx = (box[0] - 1 - max(x for x, _ in out) - min(x for x, _ in out)) // 2
+        dy = (box[1] - 1 - max(y for _, y in out) - min(y for _, y in out)) // 2
+        out = {(x + dx, y + dy) for x, y in out}
     return out, big
 
 
