@@ -33,10 +33,14 @@ def large(ch, font):
     return w, h, {(x, y) for y in range(h) for x in range(w) if px[x, y] >= 128}
 
 
-def fit(chars, font, box=(15, 15)):
-    """(sx, sy): one scale for every character so the widest or the tallest just fills box * K."""
+def fit(chars, font, box=(15, 15), square=False):
+    """(sx, sy): one scale for every character so the widest or the tallest just fills box * K; with
+    square, the widest fills the width and the tallest the height."""
     dims = [large(c, font)[:2] for c in set(chars) if c.strip()]
-    s = min(box[0] * K / max(w for w, _ in dims), box[1] * K / max(h for _, h in dims))
+    sx, sy = box[0] * K / max(w for w, _ in dims), box[1] * K / max(h for _, h in dims)
+    if square:  # stretched to the square cell, as hand-drawn 16-dot faces (San5's own 隸書 labels) are
+        return sx, sy
+    s = min(sx, sy)
     return s, s  # one scale both ways: the face keeps its proportions (隸書 stays wide and flat)
 
 
@@ -65,33 +69,6 @@ def thin(ink):
                 changed = True
         if not changed:
             return ink
-
-
-def prune(bone, length):
-    """bone without the spurs: branches from an end to a fork shorter than length (the bumps of a thick
-    stroke's outline, such as 隸書's 蠶頭燕尾, each grow one)."""
-    bone = set(bone)
-    nb = lambda p: [(p[0] + dx, p[1] + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1) if (dx or dy) and (p[0] + dx, p[1] + dy) in bone]
-    for _ in range(3):
-        cut = []
-        for e in [p for p in bone if len(nb(p)) == 1]:
-            path, prev, cur = [e], None, e
-            while True:
-                nxt = [q for q in nb(cur) if q != prev and q not in path]
-                if len(nxt) != 1 or len(nb(nxt[0])) > 2:
-                    fork = len(nxt) == 1
-                    break
-                prev, cur = cur, nxt[0]
-                path.append(cur)
-                if len(path) > length:
-                    fork = False
-                    break
-            if fork and len(path) <= length:
-                cut += path
-        if not cut:
-            break
-        bone.difference_update(cut)
-    return bone
 
 
 def stems(bone, axis, size):
@@ -196,7 +173,7 @@ def _small(ch, font, scale, box):
     for X, Y in big:
         c = (X // K, Y // K)
         cover[c] = cover.get(c, 0) + 1
-    for X, Y in prune(thin(big), K):
+    for X, Y in thin(big):
         c = (X // K, Y // K)
         bone[c] = bone.get(c, 0) + 1
     for X, Y in thin(paper):
@@ -208,7 +185,7 @@ def _small(ch, font, scale, box):
         for x in range(box[0]):
             c = (x, y)
             k, p = bone.get(c, 0), gap.get(c, 0)
-            if k >= TOUCH and k >= p:  # a stroke's centre line, more of it than of a gap's
+            if k >= K // 2 or k >= TOUCH and k >= p:  # a stroke's centre line: half a cell of it, or more than of a gap's
                 out.add(c)
             elif p >= TOUCH or k >= TOUCH:
                 continue

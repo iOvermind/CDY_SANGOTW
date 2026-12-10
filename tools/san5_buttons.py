@@ -121,10 +121,10 @@ def erase(px, w, area):
 def build(game, out):
     d = bytearray(img_san5.load(game, 'BTNGRP.S5'))
     font = ImageFont.truetype(font_path(), SIZE * SCALE, index=0)
-    if os.environ.get('SAN5_BUTTON_FIT'):  # stroke-preserving fit (glyph_fit), e.g. for 教育部隸書
+    if os.environ.get('SAN5_BUTTON_FIT'):  # stroke-preserving fit (glyph_fit), e.g. for 教育部隸書; =square stretches
         global FIT
         big = ImageFont.truetype(font_path(), 15 * glyph_fit.K, index=0)
-        FIT = big, glyph_fit.fit(''.join(LABEL_TC + COMMAND_TC), big)
+        FIT = big, glyph_fit.fit(''.join(LABEL_TC + COMMAND_TC), big, square=os.environ['SAN5_BUTTON_FIT'] == 'square')
     assert len(LABEL_TC) == len(LABEL_OFFS), len(LABEL_TC)
     for o, tc in zip(LABEL_OFFS, LABEL_TC):
         px = bytearray([BG] * 512)
