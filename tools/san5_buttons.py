@@ -34,13 +34,14 @@ LABEL_TC = ('賞賜 寶物 任免 編組 酒宴 軍事 人事 內政 計略 外�
             '瘟疫 洪水 次頁 特殊 倒戈 環境 存檔 讀取 前頁 後退 土石 目標 '
             '編輯 條件 戰績').split()
 COMMAND_TC = '移動 戰爭 君主 資訊 機能 負責 休息 外交 軍事 計略 人事 特殊 內政'.split()
-FONT = (os.environ.get('SAN5_BUTTON_FONT', 'LiSongPro.ttf'), '')  # SAN5_BUTTON_FONT=LiHeiPro.ttf or a path to the 教育部隸書 TTF to compare
+FONT = (os.environ.get('SAN5_BUTTON_FONT', 'LiSongPro.ttf'), '')  # SAN5_BUTTON_FONT=LiHeiPro.ttf, or a path to the 教育部隸書 or a Noto TC font, to compare
 FONT_DIRS = ('/System/Library/AssetsV2/com_apple_MobileAsset_Font*/*/AssetData', '/Library/Fonts',
              os.path.expanduser('~/Library/Fonts'))
 # rendered 8x, then box-averaged down
 SCALE = 8
 # (size px, ink from coverage /255, outline grown by /8 px) per face: 儷宋 thin, 儷黑 bold, 教育部隸書 wide and flat
-STYLE = {'LiSongPro.ttf': (14, 104, 2), 'LiHeiPro.ttf': (14, 140, 0), 'moe': (17, 110, 2)}
+STYLE = {'LiSongPro.ttf': (14, 104, 2), 'LiHeiPro.ttf': (14, 140, 0), 'moe': (17, 110, 2),
+         'NotoSerifTC-Bold.otf': (14, 96, 1), 'NotoSansTC-Medium.otf': (14, 128, 0)}
 SIZE, LEVEL, GROW = STYLE['moe' if 'moe' in FONT[0].lower() else os.path.basename(FONT[0])]
 
 
