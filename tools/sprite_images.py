@@ -47,7 +47,7 @@ Run with the repo's .venv (Pillow). Fonts: see FONT_DIRS; SANGOTW_FONTS names on
 
 SANGOTW_GLYPHS picks other glyph sources, for a preview build: 'songti' for every style that offers it,
 or style=name pairs, which win over a bare name: SANGOTW_GLYPHS=songti,city=libian (choices: GLYPHS, and
-NUMERALS for round; city also offers the clerical fonts baoli, libian and libian_fit). Unset, the shipped defaults are built."""
+NUMERALS for round; city also offers the clerical fonts baoli, baoli_fit, libian and libian_fit). Unset, the shipped defaults are built."""
 import csv, glob, os, struct, sys
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
@@ -115,6 +115,7 @@ GLYPHS = {
              'libian': dict(font=LIBIAN, px=18, h=18, pitch=16, grow=1, aa=160, valley=192),   # 1.37 1.28 | 1.43 1.31
              # stroke by stroke (tools/glyph_fit.py): 1 px strokes on the centre lines, in the original's 14x13 box
              'libian_fit': dict(font=LIBIAN, fit=(14, 13), pitch=16),
+             'baoli_fit': dict(font=BAOLI, fit=(14, 13), pitch=16),
              'fusion': dict(font=FUSION, px=12, track=2), 'cubic': dict(font=CUBIC, px=12, track=2)},
     'command': {'songti': dict(font=SONGTI, px=14, pitch=14, grow=2, aa=128, valley=192),      # 1.56 1.46 | 1.73 1.62
                 'fusion': dict(font=FUSION, px=12, cell=(12, None, 'x', 14)),
