@@ -224,6 +224,7 @@ static void patch_strings(const char *when) {
     int done = 0, already = 0, bad = 0;
     for (unsigned i = 0; i < NEXESTR; i++) {
         const ExeString *e = &g_exe_strings[i];
+        if (!e->jp) continue; /* the {0} of a table with no strings */
         char *p = (char *)g_exe + e->rva;
         MEMORY_BASIC_INFORMATION mi;
         if (!VirtualQuery(p, &mi, sizeof mi) || mi.State != MEM_COMMIT || (mi.Protect & (PAGE_NOACCESS | PAGE_GUARD))) {
