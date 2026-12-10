@@ -245,7 +245,7 @@ def build(src, out_dir):
 
 if __name__ == '__main__':
     if sys.argv[1] == '--check':
-        bad = check(msg.messages(sys.argv[2] if len(sys.argv) > 2 else GAME.src, GAME.gaiji()), load_tc())
+        bad = check(games.msg().messages(sys.argv[2] if len(sys.argv) > 2 else GAME.src, GAME.gaiji()), load_tc())
         print('\n'.join(f'{k}\t{p}' for k, p in bad))
         print(f'# {len(bad)} problem(s)', file=sys.stderr)
         sys.exit(1 if bad else 0)

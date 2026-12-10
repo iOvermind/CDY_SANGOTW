@@ -5,9 +5,9 @@ Writes tools/data/line_caps.tsv.
 Usage: python3 -I tools/line_caps.py [<steam MESSAGE.S6>]   (SANGOTW_GAME=san5: MESSAGE.S5, san5_line_caps.tsv)"""
 import collections, os, sys
 sys.path.insert(0, os.path.dirname(__file__))
-import build_message, codetable, msg
+import build_message, codetable, games, msg
 
-jp = msg.messages(sys.argv[1] if len(sys.argv) > 1 else build_message.GAME.src, build_message.GAME.gaiji())
+jp = games.msg().messages(sys.argv[1] if len(sys.argv) > 1 else build_message.GAME.src, build_message.GAME.gaiji())
 ctx = build_message.Context(jp, {})
 width, lines = collections.Counter(), collections.Counter()
 for key, (_, _, text) in jp.items():

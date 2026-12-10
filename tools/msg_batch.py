@@ -22,7 +22,7 @@ Usage: python3 -I tools/msg_batch.py <command> [args]   (reads original/San6WPK/
        SANGOTW_GAME=san5 python3 -I tools/msg_batch.py ...  (MESSAGE.S5; paths in tools/games.py)"""
 import json, os, re, sys
 sys.path.insert(0, os.path.dirname(__file__))
-import build_message as bm, codetable, msg
+import build_message as bm, codetable, games, msg
 
 GAME = bm.GAME  # SANGOTW_GAME=san5 for MESSAGE.S5 (tools/games.py)
 SRC = GAME.src
@@ -202,7 +202,7 @@ def check_rows(rows, jp, tc):
 
 
 def main(cmd, *args):
-    jp = msg.messages(SRC, GAME.gaiji())
+    jp = games.msg().messages(SRC, GAME.gaiji())
     tc = bm.load_tc()
     if cmd == 'plan':
         plan(jp)

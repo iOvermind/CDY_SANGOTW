@@ -50,9 +50,16 @@ PROFILES = {
         slot_kinds=[(range(0x01, 0x0B), '武將'), (range(0x0B, 0x15), '都市')],
         attrs={'64': '姓名（人）或名稱（都市）'},
         caps_by_box=True,
-        exe=SimpleNamespace(tsv='san4_exe_tc.tsv', text=(0x1000, 0xD42A3), names='san4_names')),
+        exe=SimpleNamespace(tsv='san4_exe_tc.tsv', text=(0x1000, 0xD42A3), names='san4_names'),
+        msg='msg4'),
 }
 
 
 def current():
     return PROFILES[os.environ.get('SANGOTW_GAME', 'san6')]
+
+
+def msg():
+    """The module that reads the current game's MESSAGE file: msg (San5, San6) or msg4 (San4)."""
+    import importlib
+    return importlib.import_module(getattr(current(), 'msg', 'msg'))
