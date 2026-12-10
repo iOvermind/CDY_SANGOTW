@@ -8,9 +8,9 @@ pictures of the glyph drawn K times larger:
   the skeleton of the paper: a cell the centre line of a gap crosses, and no stroke's, is always paper,
     so strokes that are apart stay apart;
   the coverage: the other cells are ink when at least LEVEL of them is.
-One scale is used for the whole set (fit(): the widest and the tallest glyph just fill the box), so 一 stays
-a line and every character keeps its size relative to the others; a wide flat face like 隸書 is
-stretched vertically to use the square cell.
+One scale is used for the whole set and both directions (fit()), so the face keeps its proportions
+(隸書 stays wide and flat), 一 stays a line and every character keeps its size relative to the others.
+Strokes are moved onto the grid by less than a pixel, so no part of a character changes place.
 
 check() compares the strokes (8-connected ink pieces) and the closed counters (4-connected paper not
 reaching the edge) of the large glyph and the small one: a difference is a stroke broken or lost, or a
@@ -20,6 +20,7 @@ from PIL import Image, ImageDraw
 K = 12          # the large glyph is K times the small one
 LEVEL = 0.8     # coverage above which an undecided cell is ink (high: the centre lines carry the strokes)
 TOUCH = K // 3  # centre-line pixels a cell needs to count as crossed
+MOVE = 0.75     # the farthest (in small pixels) a stroke is moved to sit on the grid
 
 
 def large(ch, font):
@@ -32,12 +33,11 @@ def large(ch, font):
     return w, h, {(x, y) for y in range(h) for x in range(w) if px[x, y] >= 128}
 
 
-def fit(chars, font, box=(15, 15), max_stretch=1.6):
-    """(sx, sy): one scale for every character so the widest and tallest fill box * K."""
+def fit(chars, font, box=(15, 15)):
+    """(sx, sy): one scale for every character so the widest or the tallest just fills box * K."""
     dims = [large(c, font)[:2] for c in set(chars) if c.strip()]
-    sx = box[0] * K / max(w for w, _ in dims)
-    sy = min(box[1] * K / max(h for _, h in dims), sx * max_stretch)
-    return sx, sy
+    s = min(box[0] * K / max(w for w, _ in dims), box[1] * K / max(h for _, h in dims))
+    return s, s  # one scale both ways: the face keeps its proportions (隸書 stays wide and flat)
 
 
 def thin(ink):
@@ -90,20 +90,22 @@ def stems(bone, axis, size):
 
 
 def snap(centres, n):
-    """A row (0..n-1) for each stroke: as close as can be to where it falls, in order, one row of paper
-    between strokes where there is room (a touching pair costs 3 rows of distance)."""
+    """A row (0..n-1) for each stroke, in order: moved at most MOVE rows from where it falls (so the
+    character keeps its shape), with a row of paper between strokes where that allows (touching costs
+    3 rows of distance, sharing a row 5)."""
     want = [c / K - 0.5 for c in centres]
     if not want:
         return []
     inf = float('inf')
-    best = [[abs(r - want[0]), None] for r in range(n)]
+    move = lambda r, w: abs(r - w) if abs(r - w) <= MOVE else 100 + abs(r - w)
+    best = [[move(r, want[0]), None] for r in range(n)]
     table = [best]
     for w in want[1:]:
         row = []
         for r in range(n):
-            options = [(table[-1][q][0] + (3 if r - q == 1 else 0), q) for q in range(r) if table[-1][q][0] < inf]
+            options = [(table[-1][q][0] + {0: 5, 1: 3}.get(r - q, 0), q) for q in range(r + 1) if table[-1][q][0] < inf]
             c, q = min(options) if options else (inf, None)
-            row.append([c + abs(r - w), q])
+            row.append([c + move(r, w), q])
         table.append(row)
     r = min(range(n), key=lambda i: table[-1][i][0])
     rows = [r]
