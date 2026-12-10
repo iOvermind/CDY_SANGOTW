@@ -71,7 +71,9 @@ LIBIAN = ('Libian.ttc', 'Libian TC', 'Regular')  # 隸變-繁, clerical script
 FUSION = ('FusionPixel12_zh_tw.ttf', 'Fusion Pixel 12px Prop zh-TW', 'Regular')
 CUBIC = ('Cubic_11.ttf', 'Cubic 11', 'Regular')
 LISONG = ('LiSongPro.ttf', 'LiSong Pro', 'Light')  # 儷宋 Pro, Ming
-MINGLIU = ('mingliu.ttc', 'PMingLiU', 'Regular')  # 新細明體: a Windows font, name its directory in SANGOTW_FONTS
+PMINGLIU = ('mingliu.ttc', 'PMingLiU', 'Regular')  # 新細明體: a Windows font, name its directory in SANGOTW_FONTS
+MINGLIU = ('mingliu.ttc', 'MingLiU', 'Regular')  # 細明體, the same file
+JHENGHEI = ('msjh.ttc', 'Microsoft JhengHei', 'Regular')  # 微軟正黑體, Windows too
 
 # The duel round numerals 壹 貳 參 stand next to the untouched originals 肆 伍, a bold Ming face about 20x19 px
 # with 2 px stems and 1 px bars. Each candidate below draws them in one font: px: size, at which the font's
@@ -121,7 +123,9 @@ GLYPHS = {
                 'lisong': dict(font=LISONG, px=14, adv=14, grow=2, aa=160, grey=48),
                 'biaukai': dict(font=BIAUKAI, px=15, adv=14, grow=1, aa=160, grey=48),
                 'noto': dict(font=NOTO_SERIF, px=14, adv=14, grow=1, aa=160, grey=48),
-                'mingliu': dict(font=MINGLIU, px=14, adv=14, grow=1, aa=160, grey=48)},
+                'pmingliu': dict(font=PMINGLIU, px=14, adv=14, grow=1, aa=160, grey=48),
+                'mingliu': dict(font=MINGLIU, px=14, adv=14, grow=1, aa=160, grey=48),
+                'jhenghei': dict(font=JHENGHEI, px=14, adv=14, grow=1, aa=160, grey=48)},
     'battle': {'songti': dict(font=SONGTI, px=15, pitch=15, grow=2, aa=128, valley=192),       # 1.82 1.63 | 1.84 1.52
                'fusion': dict(font=FUSION, px=12, cell=(13, None, 'xy', 15)),
                'cubic': dict(font=CUBIC, px=12, cell=(13, None, 'xy', 15)),
@@ -129,13 +133,17 @@ GLYPHS = {
                'lisong': dict(font=LISONG, px=15, adv=15, grow=1, aa=160, grey=48),
                'biaukai': dict(font=BIAUKAI, px=16, adv=15, grow=1, aa=160, grey=48),
                'noto': dict(font=NOTO_SERIF, px=15, adv=15, grow=1, aa=160, grey=48),
-               'mingliu': dict(font=MINGLIU, px=15, adv=15, grow=1, aa=160, grey=48)},
+               'pmingliu': dict(font=PMINGLIU, px=15, adv=15, grow=1, aa=160, grey=48),
+               'mingliu': dict(font=MINGLIU, px=15, adv=15, grow=1, aa=160, grey=48),
+               'jhenghei': dict(font=JHENGHEI, px=15, adv=15, grow=1, aa=160, grey=48)},
     'key': {'songti': dict(font=SONGTI_BOLD, px=19, pitch=0, grow=1, aa=128, valley=192),      # 2.27 1.58 | 1.88 1.63
             **ming(19, 0, 2),
             'songti_thin': dict(font=SONGTI, px=19, adv=0, grow=0, aa=160, grey=48)},  # user's choice 2026-12-10
     'banner': {'songti': dict(font=SONGTI, px=27, pitch=27, grow=1, aa=128, valley=192),       # 1.91 1.53 | 1.96 1.48
                **ming(26, 27, 2)},
     'duel': {**ming(16, 16, 2, grey=256),
+             **{k: dict(font=f, px=16, adv=16, grow=2, aa=160, grey=256)
+                for k, f in (('pmingliu', PMINGLIU), ('mingliu', MINGLIU), ('jhenghei', JHENGHEI))},
              'songti': dict(font=SONGTI, px=16, pitch=16, grow=2, aa=128, valley=192),         # 1.92 1.65 | 1.89 1.66
              'fusion': dict(font=FUSION, px=12, cell=(None, None, 'xy', 14)),
              'cubic': dict(font=CUBIC, px=12, cell=(None, None, 'xy', 14))},
