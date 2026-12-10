@@ -109,10 +109,10 @@ def patches(enc, image=None):
     return out
 
 
-def build(out, tbl=None):
+def build(out, tbl=None, enc=None):
     import codetable5
     table = codetable.load(tbl) if tbl else None
-    enc = codetable5.encoder(table or codetable5.build(load().values()))
+    enc = enc or codetable5.encoder(table or codetable5.build(load().values()))
     p = patches(enc)
     os.makedirs(os.path.join(out, 'san4cht'), exist_ok=True)
     for f in FILES:

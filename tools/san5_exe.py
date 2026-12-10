@@ -16,7 +16,7 @@ Caps follow the longest Japanese of the same kind, never the string's own length
 
   draft <strings.jsonl> <dump> <outdir> [N]   N batch files B1..BN.jsonl (rva, jp, group, cap, max_bytes, tc, notes)
   check <batch.jsonl>...                      each row's problems
-  merge <strings.jsonl> <batch.jsonl>...      write tools/data/san5_exe_tc.tsv (rva, jp, tc)
+  merge <batch.jsonl>...                      write tools/data/san5_exe_tc.tsv (rva, jp, tc)
 
 Rows a translator leaves with an empty tc stay Japanese: that is how bytes that only look like text
 (pointers, tables) are kept out."""
