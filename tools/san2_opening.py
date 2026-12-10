@@ -20,7 +20,7 @@ from pc98_strdat import NO_START
 
 DATA = os.path.join(os.path.dirname(__file__), 'data')
 PROLOGUE, PROLOGUE_W, PROLOGUE_H = 0x604, 304, 540
-COLUMNS, PITCH = PROLOGUE_W // 16, 18
+COLUMNS, PITCH = PROLOGUE_W // 16, 21     # the original: 30 lines 18 apart; the shorter Chinese is spaced out to fill it
 INTRO = 27
 INTROS = {0x611c, 0x6156, 0x618d, 0x61c4, 0x61fb}
 
