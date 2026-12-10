@@ -41,6 +41,15 @@ KANA = {
         ('A', 'MAIN.EXE', 0x40BEC, 3)],
 }
 READING = {'san1': 'name', 'san2': 'empty'}
+# San1 prints an officer's (and a province's) reading under the large name in SANMAIN.EXE 0x192C (0x1977):
+# `if (reading_row >= 0) { locate(...); puts(record); }`. Now the reading is the name itself, that line is a
+# second copy of it: the `jl` is made a `jmp`. Messages print the reading elsewhere and keep it.
+# (disk, file, offset, old bytes, new bytes)
+CODE = {
+    'san1': [('A', 'SANMAIN.EXE', 0x1D59, bytes.fromhex('837e0a007c13'), bytes.fromhex('837e0a00eb13')),
+             ('A', 'SANMAIN.EXE', 0x1DA4, bytes.fromhex('837e0a007c13'), bytes.fromhex('837e0a00eb13'))],
+    'san2': [],
+}
 
 # San1's KOEI characters, JIS 0x7620 on, in the order of KANJIF.DAT's first glyphs; each one agrees with the
 # officers' kana readings
@@ -188,6 +197,10 @@ def apply(game, a, b, tsv, out_a, out_b):
         bd = body(dk, name)
         n = kana(bd, o, width)
         bd[o:o + n] = bytes(n)
+    for dk, name, o, old, new in CODE[game]:
+        bd = body(dk, name)
+        assert bd[o:o + len(old)] == old, f'{name} {o:#x}: not the code expected'
+        bd[o:o + len(new)] = new
     for (dk, name), bd in bodies.items():
         disks[dk].write(name, bytes(bd))
     T.save_codes(game, codes)
