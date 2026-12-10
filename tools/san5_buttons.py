@@ -18,7 +18,7 @@ import glob, os, sys
 from PIL import Image, ImageDraw, ImageFont
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import img_san5
+import glyph_fit, img_san5
 
 FACE, SHADOW, BG = 15, 8, 0
 LABELS = 0x42C0
@@ -66,8 +66,14 @@ def encode(px, n=4):
     return bytes(out)
 
 
+FIT = None  # (font, scale) when glyphs are fitted stroke by stroke (tools/glyph_fit.py)
+
+
 def glyphs(text, cell, font):
     """{(x, y)}: ink of text, one cell x cell square per character, centred."""
+    if FIT:
+        f, scale = FIT
+        return {(i * cell + x, y) for i, ch in enumerate(text) for x, y in glyph_fit.small(ch, f, scale)[0]}
     w = cell * len(text)
     big = Image.new('L', (w * SCALE, cell * SCALE), 0)
     dr = ImageDraw.Draw(big)
@@ -115,6 +121,10 @@ def erase(px, w, area):
 def build(game, out):
     d = bytearray(img_san5.load(game, 'BTNGRP.S5'))
     font = ImageFont.truetype(font_path(), SIZE * SCALE, index=0)
+    if os.environ.get('SAN5_BUTTON_FIT'):  # stroke-preserving fit (glyph_fit), e.g. for 教育部隸書
+        global FIT
+        big = ImageFont.truetype(font_path(), 15 * glyph_fit.K, index=0)
+        FIT = big, glyph_fit.fit(''.join(LABEL_TC + COMMAND_TC), big)
     assert len(LABEL_TC) == len(LABEL_OFFS), len(LABEL_TC)
     for o, tc in zip(LABEL_OFFS, LABEL_TC):
         px = bytearray([BG] * 512)
