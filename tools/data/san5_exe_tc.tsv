@@ -1,0 +1,498 @@
+rva	jp	tc
+0AB6B4	~63e8ec10cf68	單挑平手
+0AB6C0	~46e63351f87f	單挑敗北
+0AB6CC	~284b4812050f	單挑勝利
+0AB6D8	~f3dec5ad7e45	攻占城池
+0AB6E0	~2d93bf00b64c	被俘數
+0AB6E8	~b0d83143fd3f	俘敵數
+0AB6F0	~c872aa24221b	敗北數
+0AB6F8	~6a3c6eabf686	勝利數
+0AB700	~49f31cba6ee1	上陣數
+0AB708	~a65afc076e38	能否出戰
+0AB714	~d711d949c9bc	寶物
+0AB71C	~3ed33beb9842	晉升
+0AB724	~e19facca68d8	負責
+0AB72C	~33551faa7b72	將軍
+0AB740	~295d510c30ef	上陣陣形
+0AB74C	~281b08a834ae	士氣
+0AB75C	~cbc697782d33	士兵
+0AB76C	~5e295a86ce01	經驗值
+0AB774	~1910bd12dfde	年齡
+0AB794	~830c3fa1db6d	智力
+0AB7AC	~bdade66a66c8	氣力
+0AB7CC	~b255fe320af7	武將名
+0AB8D8	~1a2e920ba7c6	無
+0AB8E0	~e2b902230d41	‧
+0AB8F8	~7d9d79ceed55	%*u件
+0AB900	~d78d7e1fb992	%*u天
+0AB910	~21ff2332d295	可以
+0AB928	~15908a766585	 完
+0AB930	~ff63b2b57fa7	預備兵:%8ld  訓練:%3d  士氣:%3d
+0AB9A0	~a749678be738	平原
+0AB9BC	~394a38160b71	請決定陣形。
+0ABB28	~bdbaa604c5eb	獻寶使
+0ABB40	~469d47ec1bc2	細作
+0ABB48	~0ffdca583233	老武將
+0ABB50	~25e6ba694a0e	民眾Ｃ
+0ABB58	~4c1b6f3aee6e	民眾Ｂ
+0ABB60	~d9d4f5dece5c	民眾Ａ
+0ABB70	~6fb3f900cf81	武將
+0ABBA0	~a16e569e463c	掠奪
+0ABBA8	~b591aa58c6ea	徵兵
+0ABBC0	~b957f60caeee	煽動
+0ABBC8	~17b488c0d226	策反
+0ABBD0	~e99b485519ad	籠絡
+0ABBE0	~ed22e0edb185	錄用
+0ABBE8	~558e4a776760	搜索
+0ABC20	~f2320723a749	%s與%s似乎結盟了。
+0ABCE0	~44577d4654c1	要由誰擔任玩家君主？
+0ABCFC	~352c3a5c71e5	辛苦了。
+0ABD0C	~97254a262543	要結束遊戲嗎？
+0ABD28	~c699b5444567	選擇任一君主遊玩
+0ABD40	~595c36fae708	繼續觀看展示
+0ABD54	~ab3c490a0fbe	結束遊戲
+0ABDB8	~36dce989ca8d	敵對
+0ABDC0	~c21f27813d6e	名聲
+0ABDC8	~ee7f305751a5	軍糧
+0ABDD0	~38ace018b818	城防禦
+0ABDE8	~2dfb21e54ead	開發
+0ABDF0	~6487cd3dbaf5	預備士氣
+0ABDFC	~81cb188d146f	預備訓練
+0ABE08	~bcd3fe67a9d6	預備兵
+0ABE34	~5efb08194766	惡人
+0ABE3C	~22fa233017aa	極惡
+0ABE44	~8403dc857b49	改臉譜
+0ABE4C	~dde603d8d967	壽命
+0ABE5C	~634f62ab9f21	善惡
+0ABE64	~28e99d50b576	經驗
+0ABE74	~8cfc7ef1c385	冷靜
+0ABE7C	~165c65d85970	野心
+0ABE8C	~442ee7eb767e	還原
+0ABE94	~74a1fd37d1ba	繪圖
+0ABE9C	~349d3697242a	×8
+0ABEA4	~d3d3cdd28c8a	×4
+0ABEAC	~dd0e28fdb477	筆5
+0ABEB4	~91577628d30d	筆4
+0ABEBC	~1acd87569c92	筆3
+0ABEC4	~4918c58b7663	筆2
+0ABECC	~fd0b3183d948	筆1
+0ABED4	~0a3d94010527	磚2
+0ABEDC	~64d630dbc2b3	磚1
+0ABEF0	~333228ec5cc0	完
+0ABF14	~f3e1998b4fe9	在野武將
+0ABF20	~33444406a57a	無法變更%s。
+0ABFCC	~8550a9f7312b	(單位：100人)
+0ABFDC	~5a961c3e48d7	請輸入%s。
+0AC020	~b48a9d205a46	\n(單位：100)
+0AC030	~aa708c68369b	 毀棄同盟 
+0AC048	~23e9b2882c99	毀棄同盟
+0AC060	~d626d6e57302	敵對度
+0AC098	~e379607481c0	還原
+0AC0D8	~64042d379290	敵 盟
+0AC0F0	~0df1c67c70ce	參謀 %-8s
+0AC0FC	~32dd273a1c20	哪位君主？
+0AC110	~744bf565b285	哪座都市？
+0AC124	~18c39f00ff7d	哪位武將？
+0AC138	~7b1938a111b8	武將資料
+0AC144	~8de84000184c	都市資料
+0AC150	~1b0e6861c160	君主資料
+0AC15C	~2a3c983b0bba	參謀
+0AC168	~b77160816a96	 血  緣 \n 相  性 \n 性  格 \n 人  格 \n特殊能力\n 寶  物 \n 敵對度 \n武術大會
+0AC1B0	~568d09997f90	虛構模式
+0AC1BC	~7ee78da4632d	戰爭\n背景音樂\n音效\n顯示時間
+0AC1D8	~cf102a8defb9	模式\n難度\n登錄武將\n
+0AC1F0	~f38369bda8cd	史實
+0AC1F8	~ee20f70cb3df	虛構
+0AC248	~c87eaa668073	高級
+0AC250	~fc8d5a314396	出場
+0AC25C	~2742c57ad807	不出場
+0AC268	~c88ba17eb422	觀看
+0AC270	~55a231286b8e	不觀看
+0AC278	~ef7eccad883d	開啟
+0AC280	~d33210ea8896	關閉
+0AC298	~78236cc102bc	所需勇名
+0AC2A4	~977c8dc95199	士兵上限
+0AC304	~c2eb5c79364f	%s的戰術
+0AC310	~0518e243934d	%s方的戰術
+0AC31C	~4793e41f8a46	就憑你這傢伙？\n看我一舉擊潰你！
+0AC344	~66b0cf76b353	想贏本大爺？\n再練一千年吧！呸！
+0AC368	~ba6f63bdd107	哈哈哈哈！\n真是笑死人了！
+0AC38C	~63d8f43c5bda	攻擊
+0AC394	~a352766be58e	防備
+0AC39C	~c29637a429e6	東南
+0AC3A8	~8364fd50d3f2	東北
+0AC3B4	~45b4e8f59314	西北
+0AC3C0	~62769b3793ed	西南
+0AC3E0	~d40ec0965ea8	陰
+0AC3E4	~0324f8ecbb96	晴
+0AC3EC	~63d503fadde5	%s方士氣上升了。
+0AC448	~e46d517c2e6c	攻擊/防禦 %-2u/%2u\n
+0AC468	~efa6d477e598	兵%6u 體%4u\n
+0AC554	~247c2ff8f547	成功了。
+0AC560	~5a7c17c99829	失敗了。
+0AC570	~1ca4ccc6f96d	看招！
+0AC57C	~81c04ad4e143	喝啊－
+0AC588	~4f31c49621ad	下降
+0AC590	~5681ddcd7d16	上升
+0AC5B0	~b02b1e413b61	火牆
+0AC5B8	~6505fad9b7da	大蛇斬
+0AC5D8	~83e0b14e3637	解除全軍委任
+0AC5E8	~a90838dffbb5	解除部隊委任
+0AC5F8	~4ae21c1883ae	單一部隊撤退
+0AC608	~c90a5f1105d7	全軍撤退
+0AC614	~a12c8b2487c6	待命武將撤退
+0AC624	~7511a8523e5a	解除委任到此結束，\n確定嗎？
+0AC64C	~af3325c9b1a8	城池守住
+0AC65C	~94163e717e83	投降
+0AC668	~a230307bda94	撤離戰場
+0AC67C	~679d92487878	所有城池都失守
+0AC690	~763b5387827f	所有城池都攻下
+0AC6A8	~094e806e8f7a	了。
+0AC6B0	~dc80b9019796	全軍覆沒
+0AC6BC	~4a9522eb4d55	被殲滅
+0AC6C8	~fe53ccf9277c	倒下
+0AC6D4	~b2ac3dcbfbf6	被擊敗
+0AC6DC	~f1f00f930743	的君主
+0AC718	~e0ac74e3821d	部隊一覽
+0AC724	~3369fc18a9cc	陣形資訊
+0AC738	~4206e700e511	撤退
+0AC740	~d0a15ecf9629	結束命令
+0AC74C	~3c018f22d633	%s軍的軍糧\n被我軍奪得了！
+0AC768	~b54c0f809695	我軍的軍糧\n被%s軍奪走！
+0AC784	~c153d46bb669	%s負責人 %s
+0AC790	~e86e4abd456c	參謀 %s
+0AC7A8	~8998f339a134	連勝
+0AC7B4	~2681c0910a79	團體冠軍
+0AC7C0	~7d512b785c3d	個人冠軍
+0AC7CC	~23151a287af8	大將
+0AC7D4	~0d3d745077bf	副將
+0AC7F4	~a47f2ed9892a	決賽
+0AC7FC	~1f8f0ec82486	準決賽
+0AC804	~a34fb6b835c1	第2輪
+0AC80C	~5e7add7002b0	第1輪
+0AC814	~54466cb9b015	第%u人
+0AC824	~c8ae067b1949	連勝%u人
+0AC89C	~3cf9e645e259	個人戰
+0AC8A4	~f88cb9b98258	團體戰
+0AC8DC	~0496b0b83b6a	%2u名 %8s %8s
+0AC8F8	~5b722ab4152c	次
+0AC8FC	~28c7dacf4ddf	%3u名
+0AC904	~85aa82327de5	---名
+0AC90C	~5f8a1f28beaa	連勝%5u人
+0AC918	~2398f6cdb17c	敗北數 %5u
+0AC924	~82fdcfead59b	勝利數 %5u
+0AC930	~cad2d5af29ff	冠軍   %5u次
+0AC940	~4ab719407b90	擂臺賽
+0AC94C	~8ad53858bd90	團體淘汰賽
+0AC958	~0f562242a757	個人淘汰賽
+0AC96C	~3ad24d950de2	要查看誰的成績？
+0AC984	~4ffb6372553e	成績前十名
+0AC9A8	~35211a6fb4f5	替換
+0AC9B0	~b9fa67abcaf9	選擇
+0ACA38	~a46086bc9c00	讓渡寶物
+0ACA44	~e4811875acbb	清除成績
+0ACA50	~270de72df2c8	對戰成績
+0ACA5C	~17d65d8a0246	淘汰賽
+0ACA68	~16edc74431e1	練習賽
+0ACA74	~ff3beb8e45b8	持有者
+0ACA7C	~f24d326beefc	種類
+0ACA84	~ae3a4ddbc94a	寶物名
+0ACAAC	~ec2a840a2f09	醫書
+0ACAC4	~e084f4a68b6d	書籍
+0ACB24	~2a8f26af42c8	之陣
+0ACB80	~8e552ec05bad	天下重歸太平。
+0ACB9C	~39ac7ce08ae8	召集武將
+0ACBB0	~7223c0080711	置之不理
+0ACBBC	~b03207c61e5b	斬首
+0ACBC4	~96341f6c86ef	在城內全面搜索
+0ACBD4	~0bc018eafe74	上升
+0ACBDC	~187d61bae872	下降
+0ACBEC	~af81dc9988e5	%s一族就此從歷史上消失了。
+0ACC10	~413515d5f18d	名震天下的%s，如今就此殞落……
+0ACC38	~2d588a98dbc4	說服
+0ACC44	~1418011439c8	鎮壓
+0ACC50	~a76dd2a8fa41	給予金錢
+0ACC6C	~e6a163343801	鄰接
+0ACC74	~0ef0cd7dca1f	軍糧
+0ACD1C	~a2f54f997180	應射
+0ACD24	~ae369e97be6c	土石
+0ACD3C	~aeb1a6c16f92	布陣
+0ACD44	~466f2741cc97	沉著
+0ACD54	~915cefc07208	遠射
+0ACD5C	~472626b2e1e4	無雙
+0ACD74	~15871be18fb7	亂射
+0ACD84	~56e61458fcf6	火箭
+0ACD94	~cb9b6146548d	激勵
+0ACDC4	~f24399f1c8c9	滅火
+0ACDCC	~1bfd7e024ea6	天變
+0ACDD4	~a4cba7667ee7	祈雨
+0ACDF4	~0f995c3cbb88	鎮定
+0ACDFC	~759ac15d9db9	內訌
+0ACE04	~3216abca99d9	混亂
+0ACE14	~fdb66efa0002	發石車
+0ACE1C	~52c09e772fa0	樓船
+0ACE40	~26cad7ddf6c7	戰車
+0ACE48	~7b4528d7d281	民眾
+0ACE50	~6fe9524357a3	貂蟬
+0ACE58	~1431b8aa7c82	獻帝
+0ACE78	~0572530b8e2b	遼‧濡水
+0ACE84	~1939ef1d0cdd	湘‧‧水
+0ACEB0	~8da1f48e6ea8	黃河下
+0ACEB8	~42a6bea41982	黃河中
+0ACEC0	~441247c7665d	黃河上
+0ACED8	~53c0a62fc359	內政
+0ACF00	~5e5efe805116	待命
+0ACF08	~325e45900337	未發現
+0ACF30	~0f8e5b4de960	確定
+0ACF70	~552e23abe662	%s使用了%s。
+0ACF80	~04cbd071784d	%s占領了城池。
+0ACF98	~e9b1131f211a	寶物
+0ACFA4	~bd0daa60603b	軍糧 %u
+0ACFB4	~e0ff0fa09952	%s\n%u個月\n%s\n%s
+0ACFE4	~533d3a0c8161	%-9s金%5u 期間%2u個月
+0ACFFC	~c9cb079a078d	 同意 
+0AD004	~2d0cc45ee635	拒絕
+0AD014	~13283133be59	內容:同盟%2u個月  條件:%s
+0AD030	~e83fc68f691c	內容:共同作戰  條件:%s  目標都市:%s
+0AD054	~339416dd80b1	內容:送禮  禮物:%s
+0AD06C	~588297d9d80b	內容:脅迫
+0AD078	~a9ff06954b92	內容:援助
+0AD084	~fe062a7fd183	內容:共同研發  費用:%u  兵器:%s
+0AD0C0	~acf3135d9e15	三國志武將列傳
+0AD0D8	~c07944b26838	奇書
+0AD0E0	~f9b670ca441b	地圖
+0AD0E8	~967882ff4375	玉璽
+0AD110	~022a17c1bc83	智力 +%u
+0AD11C	~b4589f421fb5	一個月內恢復健康
+0AD130	~6d73e1fdbc90	速攻‧強行->%s
+0AD140	~c1b6a4ee82da	雲南‧\n建寧
+0AD14C	~40261c011ec1	成都‧\n梓潼‧永安‧江州
+0AD164	~034e7bf103db	僅限君主\n魅力100 名聲+100
+0AD184	~a3192f1d47b6	撤退必定成功
+0AD198	~2d2a812cc4f3	魅力100 名聲+100
+0AD214	~1cdd04f5332e	氣力 %3u
+0AD220	~1fd637dbd5bd	負責 %s
+0AD240	~e8b2c6fa3f75	體力 %3u
+0AD24C	~2158489e1418	負責 －－
+0AD264	~c34a6d439f93	身分 不明
+0AD284	~a03aa14b688a	士兵數 %5u
+0AD2AC	~1bf199f124a8	士氣%7u
+0AD2D4	~f76834ef8bb8	智力 %3u
+0AD2EC	~58c8965646a5	年齡 %3u
+0AD2F8	~c54197cc0e05	年齡  --
+0AD33C	~284ec5c5d85d	士兵數
+0AD344	~314c528e80c6	現役數
+0AD34C	~771ced637090	在野數
+0AD354	~2029e612c90d	防禦
+0AD38C	~06d72a1808d4	目標武將已死亡，無法達成目標。
+0AD3B0	~55bd402ddf1c	\n我沒記錯吧？
+0AD3BC	~b78807bcc3cb	\n應該沒錯吧？
+0AD3CC	~775b5474a1c0	%s大人，今年目標是？
+0AD420	~789530eec557	持有兵器:
+0AD42C	~490b0461cd75	%2u個月後
+0AD438	~d96db9de492e	--個月後
+0AD448	~1acc3db4f22d	--個月
+0AD450	~98a957ad97f6	%2u個月
+0AD458	~26b5b6f92123	武將數
+0AD460	~6f52aba42631	都市數
+0AD468	~799b90614001	鄰接都市
+0AD484	~904465e96d96	進攻都市
+0AD50C	~a591f1bd397f	錄   用
+0AD514	~bcfccaf17170	釋   放
+0AD524	~a6f92fcee819	%s改由電腦操控。
+0AD544	~380209585c1f	所有君主改由電腦操控。
+0AD568	~47b445a84356	只有自己退出
+0AD578	~d75d349a7726	靜觀其變
+0AD58C	~7b19e48b1d60	從頭開始
+0AD5D0	~74b4488e1ff0	確定嗎？
+0AD5EC	~488ee9524571	將會損失士兵，\n確定嗎？
+0AD614	~c83736a79ddb	參 謀
+0AD61C	~f00bb0573041	將 軍
+0AD644	~a195717ba8dc	參加武將
+0AD650	~bff0b6997516	授與
+0AD658	~adeaa6dba799	沒收
+0AD660	~b7f65fea5587	軍糧要多少？\n（%u可用30天）
+0AD68C	~d26a62483d15	%s%s萬
+0AD694	~988326e0a1e2	%s萬
+0AD6B0	~0efa62545d13	要對%s放火嗎？
+0AD6C4	~04c0f012e74b	要帶百姓同行嗎？
+0AD6EC	~88e11082eb73	要交易多少？
+0AD6FC	~1c2492ff91d6	賣出軍糧
+0AD704	~0ec49bb08d15	買進軍糧
+0AD70C	~a5f00857f776	下令中止
+0AD718	~e24c8e1a0350	參加
+0AD724	~56386f38b957	觀看
+0AD730	~7cbb5b046d45	發放金錢(%lu)
+0AD740	~b932d65a9bbe	發放軍糧(%lu)
+0AD750	~abd27fa5c930	進行治水
+0AD75C	~f0acd7bdb27d	鼓勵
+0AD764	~83c84f75d6ca	談判
+0AD770	~f80a94e4a2b5	討伐
+0AD77C	~ed171c500cb0	什麼都不做
+0AD788	~975cdd9b12e2	給予金1000
+0AD798	~71954eba687e	發放金錢
+0AD7A4	~dbcd652c8e14	發放軍糧
+0AD7B0	~754196c4630a	接納
+0AD820	~39abb07cab95	尚未任命%s負責人。
+0AD840	~347e9e9e9d1b	%s負責人一覽
+0AD9BC	~1883dec3f3c5	沒有結束條件！
+0AD9F0	~0132de1a5a4a	%3u  %2u名
+0ADA08	~f666618bdb57	剩餘期限 : %2u年%2u個月(%3u年%2u月)
+0ADA2C	~91f48a55958b	經過年月 : %2u年%2u個月
+0ADA50	~753d82b258a6	總  合  評  價
+0ADA68	~24a36eeaee49	達成度  排名
+0ADA78	~66750a0d4964	達成度  等級
+0ADA84	~eb192ce31315	%-10s結束條件
+0ADA94	~250ad1639316	紅字：麾下武將
+0ADAB4	~974652af5ba4	%-10s目標麾下武將
+0ADAC8	~5c7e05db1a1a	紅字：已占都市
+0ADADC	~706ddc16ebe1	%-10s目標攻略都市
+0ADAF0	~d19c69dd99c4	紅字：持有寶物
+0ADB14	~a9df704bdd68	所需寶物%5u/%-3u
+0ADB2C	~d10fbe324b59	%-10s擁有陣形
+0ADB3C	~57d7c8397fbd	%-10s目前勇名%6u
+0ADB50	~75d57d986fcd	%2u名%10s%8u
+0ADB60	~c0cb3393261b	單挑成績    %8u勝%4u敗%4u平
+0ADB7C	~7a1846e87876	敗北數%4u%4u名  占城數%4u%4u名\n
+0ADB9C	~5e5c36861362	勝利數%4u%4u名  被俘數%4u%4u名\n
+0ADBBC	~5aa33657ce96	上陣數%4u%4u名  俘敵數%4u%4u名\n
+0ADBDC	~23949f01b64c	%8s      戰  績
+0ADBEC	~36be716b5471	狀況
+0ADBF4	~b2d0b81426cc	寶物數
+0ADBFC	~a98b4b9e7f10	陣形數
+0ADC10	~f929510afa18	無法開啟影片檔。
+0ADC60	~80bfd5123230	請準備好\n《三國義士列傳ＰＫ》。
+0ADC88	~4be1507b70d6	無主地
+0ADC90	~ed690ebb15cc	已滿
+0ADC98	~5a9c94d77741	沒有效果
+0ADCB0	~8949747a1f4f	%s內政結果\n開發力 → %3u %s\n治水度 → %3u %s\n商業值 → %3u %s\n防禦度 → %3u %s
+0ADD00	~65a93ecc3f5a	歷史事件錯誤 no.%d
+0ADD1C	~711d56d7dcc4	反董卓聯軍　響應者\n
+0ADD30	~94b7836c760f	%s於%d年統一天下。
+0ADD60	~b9c035f24367	硬碟
+0ADD70	~f8027ba41500	存檔磁碟
+0ADD80	~05c068672686	存檔
+0ADD88	~3081d7739206	遊戲
+0ADE14	~9d62c41347d3	存檔完成。
+0ADE24	~32093962caac	沒有存檔資料。
+0ADE98	~5e5b4d4fc148	存檔資料轉換中   0%%
+0ADEC8	~53283c8d2af8	排序
+0ADED8	~1bff2d2a5a18	升
+0ADEE8	~8cb5599c3c37	擴
+0ADEEC	~e1b4ae4fb9fd	音樂欣賞模式
+0ADF18	~96949e7fa2bc	糧 %7lu 士兵 %7lu
+0ADF2C	~b190b13197bb	金 %7lu 都市 %3u 武將 %3u
+0ADF48	~7d1e45fd3fd6	名聲 %3u
+0ADF54	~90e6e29e2a2b	糧 ------- 士兵 -------
+0ADF6C	~17cddb779cda	金 ------- 都市 %3u 武將 %3u
+0ADF8C	~dc06f2aba53e	名聲 ---
+0ADF98	~19d42974c38d	智力 %3u   魅力 %3u
+0ADFFC	~e95c45089cf6	        翠華之宴        
+0AE034	~811567ff2558	          狼將          
+0AE0DC	~03166869493e	        鬼道之將        
+0AE0F8	~ff830c407653	          龍戰          
+0AE114	~d5606fcd476c	        桃天之地        
+0AE130	~f94c6a3dc495	        海龍到來        
+0AE168	~23d28864c66b	        故山之夏        
+0AE184	~0453c85c8b66	         銀之舞         
+0AE1BC	~4a533a8690fb	        雷龍擊碎        
+0AE1D8	~97362a42d530	        冬之群星        
+0AE210	~0be32e43cfd9	        光芒之龍        
+0AE520	~78e2217af0d2	記憶體不足，無法變更畫面大小。請先結束部分Windows應用程式，再重新輸入。
+0AE598	~2992079cc9cf	視窗大小　640 × 480
+0AE5B8	~6abd82fc9dc8	視窗大小　800 × 600
+0AE5D8	~8e5a9708189d	記憶體不足，無法執行。請先結束部分Windows應用程式，再試一次。
+0AE66C	~e6e78049a07f	符號
+0AE674	~1c1ce4680f4f	英數
+0AE694	~2e516003cf84	片假名
+0AE69C	~3febb2651881	平假名
+0AE73C	~99cd916a32d4	獎勵點數
+0AE750	~c47f59bf3c7d	 智力 
+0AE764	~37489ff202ca	請選擇性別。
+0AE7A8	~9a8ab19f3f23	 萬能型 
+0AE7B4	~5604cf1d1559	 智謀型 
+0AE7CC	~f38d6844be19	尚未輸入。
+0AE7F0	~38ce3b595c1a	沒有能成為%s的武將。
+0AE80C	~219e08c96026	子女
+0AE810	~2995b69f5a42	父母
+0AE814	~518f8a6531b3	要斷絕與父母的關係，\n確定嗎？
+0AE838	~cdfb607afab2	要認此人為父母嗎？
+0AE854	~ceaae94dc7b7	變更父母
+0AE864	~71b8f0c656d0	與父母斷緣
+0AE874	~82fab3fa109e	要斷絕關係，\n確定嗎？
+0AE894	~a95dcc623f2e	要和誰斷絕關係？
+0AE8AC	~f7c0650addb4	要和%s斷絕關係嗎？
+0AE8C4	~48c7cf3fb8ed	要承認嗎？
+0AE8D4	~5187413bc45d	要斷絕血緣關係嗎？
+0AE8E8	~b9d7556ca50e	要變更子女設定嗎？
+0AE904	~106ebe839972	沒有其他能成為子女的武將，\n要斷絕與子女的關係嗎？
+0AE938	~dc3014a92662	變更子女
+0AE948	~b7b7f8030625	與子女斷緣
+0AE958	~863f3869f1cb	登錄內容
+0AEA28	~3e7d04f83eda	  歲
+0AEA30	~8bf65bc5fc7c	類型
+0AEA38	~c6cab9ad45ed	登錄新武將
+0AEA50	~3fe18cb3927b	能  力  值  變  更
+0AEA64	~367e94cdaa01	頭像
+0AEA68	~2f1088dfc9e2	刪除武將
+0AEA74	~606918028bcc	修改內容
+0AEA80	~970120020d61	新增登錄
+0AEA8C	~9642b4857ff2	存檔
+0AEA94	~010e8f010642	選單
+0AEACC	~e6724c7a3509	等級
+0AEAD8	~9778b1ece76b	  %s級
+0AEAE0	~6eff79fb2b1a	特殊效果
+0AEAEC	~ef5a049ed84a	處理
+0AEAF4	~8e1902311fa0	新增
+0AEB30	~c85e3ca8d827	   登錄內容   
+0AEBA0	~9cfadca2143a	圖像
+0AEBB4	~f11e32f4cf40	效果
+0AEBBC	~b7a86d6b346c	刪除寶物
+0AEBC8	~e345db292f44	歉收
+0AEBD0	~896257f7fe70	豐收
+0AEBD8	~785e422c5e41	颱風
+0AEBE8	~737468b9013d	蝗災
+0AEBF0	~afcb6a64f2b9	瘟疫
+0AEBF8	~842c14fa446f	鄰接敵數
+0AEC7C	~eb37c03adb9b	要休息嗎？
+0AEC8C	~986a3b31241f	即將結束《三國志Ⅴ威力加強版》。
+0AECBC	~0e8db689999d	結束《三國志Ⅴ威力加強版》
+0AECE4	~d1143fe0f5cc	《三國志Ⅴ威力加強版》執行錯誤
+0AED1C	~63f5a32f69a8	需要 640x480 以上的顯示解析度。
+0BD0BC	~e6b88650c1b3	預備兵:          訓練:     士氣:   
+0BDE60	~c11845df13f5	對象君主
+0BDE6C	~c20962dc2b5a	對象都市
+0BDE78	~904465e96d96	攻入都市
+0BDE84	~8bc8da6d4847	目的地
+0BDE8C	~82576a05f336	對象武將
+0BDE98	~9fa56c9a52db	執行武將
+0BDEA4	~7e8fb627e08e	移動武將
+0BDEB0	~26802e02a8be	上陣武將
+0BDEBC	~3a13f5f4fc7d	使者武將
+0BDED4	~7b8f974c432e	  軍糧  
+0BDEE0	~e9b1131f211a	寶物
+0BDF04	~8729381eb523	 交易量 
+0BDF10	~154421b64a52	 禮物名 
+0BDF28	~415c8c67eb86	  條件  
+0BE714	~4bbf08b54ddf	%s學會了「%s」！
+0BE740	~07f1dd5601eb	%s拒絕了\n單挑的要求。
+0BE76C	~b89098da4206	%s未等命令，\n就擅自接受了單挑。
+0BF0A4	~9b9d4295dced	不能執行。
+0BF0C8	~417242235e01	從混亂中恢復了！
+0BF0DC	~8da67afc3ad0	治療了%s的部隊。
+0BF0FC	~cbbb64cd0586	要往哪個方向放火？\n（所需體力：50）
+0BF138	~2faa4225a0fe	即將放火，\n確定嗎？（所需體力：30）
+0BF168	~33111b37c38c	即將降下天雷，\n確定嗎？（所需體力：80）
+0BF198	~7f41d852ee5b	即將放火，\n確定嗎？（所需體力：80）
+0BF1C8	~6c4d6cb161ad	要中止嗎？
+0BF1D8	~dd0d46c90c89	燒個精光！
+0BF1E8	~cff206aed96b	這就送你上路！
+0BF1FC	~619d340b04e8	接受上天的制裁吧！
+0BF2D0	~92402c68780e	即將取消全軍撤退，\n確定嗎？
+0BF310	~0c9fd82f895c	無法變更！
+0BF324	~d904e2209868	即將取消變更陣形，\n確定嗎？
+0BF510	~6e551e45274e	不在移動範圍內。
+0BF53C	~74b4488e1ff0	確定嗎？
+0C0D88	~b2fa02723f15	無
+0C4374	~4cfea7a0c6ef	請選擇第%s行第%u列的臉譜。
+0CCD10	~60d0b389e0c3	三國志Ⅴ威力加強版

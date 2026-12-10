@@ -21,9 +21,9 @@ NO_ELLIPSIS = {'dialog-221-0', 'dialog-230-0'}
 
 
 def load_tsv(path=TSV):
-    """{id: (jp, tc)}; cells write a newline as \\n."""
+    """{id: (jp, tc)}; cells write a newline as \\n. Lines end in \\n only: San5's menus hold 1E and 1F."""
     out = {}
-    lines = open(path, encoding='utf-8').read().splitlines()
+    lines = open(path, encoding='utf-8').read().rstrip('\n').split('\n')
     assert lines[0] == 'id\tjp\ttc', lines[0]
     for n, line in enumerate(lines[1:], 2):
         key, jp, tc = line.split('\t')

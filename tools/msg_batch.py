@@ -18,23 +18,21 @@ field is context and is ignored on import:
   terms (專名表 and term decisions found in the Japanese)
 emit, then import with no change, then emit again gives the same file.
 
-Usage: python3 -I tools/msg_batch.py <command> [args]   (reads original/San6WPK/MESSAGE.S6)"""
+Usage: python3 -I tools/msg_batch.py <command> [args]   (reads original/San6WPK/MESSAGE.S6)
+       SANGOTW_GAME=san5 python3 -I tools/msg_batch.py ...  (MESSAGE.S5; paths in tools/games.py)"""
 import json, os, re, sys
 sys.path.insert(0, os.path.dirname(__file__))
 import build_message as bm, codetable, msg
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = os.path.join(ROOT, 'original', 'San6WPK', 'MESSAGE.S6')
-BATCHES = os.path.join(codetable.DATA, 'message_batches.tsv')
-OUT = os.path.join(ROOT, 'work', 'msg_batches')
-SPEAKERS = os.path.join(ROOT, 'work', 'jp', 'event_speakers.tsv')
+GAME = bm.GAME  # SANGOTW_GAME=san5 for MESSAGE.S5 (tools/games.py)
+SRC = GAME.src
+BATCHES = os.path.join(codetable.DATA, GAME.batches)
+OUT = GAME.out
+SPEAKERS = GAME.speakers
 MAX_MESSAGES, MAX_CHARS = 450, 12000  # close a batch inside a part past either
 PART_MESSAGES, PART_CHARS = 200, 6000  # close it at the end of a part past either
 TAIL = 60  # never leave this few messages of a part for the next batch
-SLOT_KINDS = [(range(0x01, 0x0B), '武將'), (range(0x0B, 0x15), '都市'), (range(0x15, 0x1F), '勢力'),
-              (range(0x1F, 0x20), '皇帝'), (range(0x29, 0x2C), '寶物'), (range(0x33, 0x34), '將軍號'),
-              (range(0x3D, 0x3E), '官爵'), (range(0x47, 0x48), '州'), (range(0x51, 0x52), '地名')]
-ATTRS = {'65': '名稱（人是姓名，勢力是君主）', '66': '另一種名稱（人是姓加字，勢力是國號）', 'bf': '字'}
+SLOT_KINDS, ATTRS = GAME.slot_kinds, GAME.attrs
 
 
 def jp_chars(text):
@@ -120,11 +118,13 @@ class Info:
     def __init__(self, jp, tc):
         self.jp, self.tc = jp, tc
         self.ctx = bm.Context(jp, tc)
-        self.nouns = tsv(os.path.join(codetable.DATA, 'proper_nouns.tsv'))
+        self.nouns = {}
+        for f in reversed(GAME.names):
+            self.nouns.update(tsv(os.path.join(codetable.DATA, f)))
         self.terms = {jp_: tc_ for jp_, tc_ in self.nouns.items() if len(jp_) >= 2 and jp_ != tc_}
         self.terms.update(tsv(os.path.join(codetable.DATA, 'term_decisions.tsv')))
         self.speakers = {}
-        if os.path.exists(SPEAKERS):
+        if SPEAKERS and os.path.exists(SPEAKERS):
             for l in open(SPEAKERS, encoding='utf-8').read().splitlines()[1:]:
                 key, kind, who, *_ = l.split('\t')
                 self.speakers[key] = '旁白' if kind == 'narration' else self.nouns.get(who, who)
@@ -150,7 +150,7 @@ class Info:
     def row(self, key):
         jp = self.jp[key][2]
         scope = bm.scope_of(key, self.ctx.scopes)
-        chars, nlines = self.ctx.caps[key[:3]]
+        chars, nlines = self.ctx.caps[bm.cap_key(key, self.ctx)]
         out = {'id': key, 'scope': f'{scope["kind"]}：{scope["note"]}', 'cap': f'{nlines}行 x {chars}字'}
         if key in self.speakers:
             out['speaker'] = self.speakers[key]
@@ -202,7 +202,7 @@ def check_rows(rows, jp, tc):
 
 
 def main(cmd, *args):
-    jp = msg.messages(SRC, codetable.gaiji())
+    jp = msg.messages(SRC, GAME.gaiji())
     tc = bm.load_tc()
     if cmd == 'plan':
         plan(jp)

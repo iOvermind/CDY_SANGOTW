@@ -24,7 +24,7 @@ END = b'\x05\x05\x05'
 LIT = b'\x01\x22'
 CALL = b'\x01\x43'
 PLACEHOLDER = re.compile(r'\{(p\d\d-r\d\d\d|[0-9a-f]{2}:[0-9a-f]{2}|[0-9a-f]{2}|#[0-9a-f]+)\}')
-TRAILING_PRINTS = re.compile(rb'(?:\x01\x43..|\x02[\x00-\x7f][\x65\x66])+\Z', re.S)
+TRAILING_PRINTS = re.compile(rb"(?:\x01\x43..|\x02[\x00-\x7f][\x65\x66\xc8])+\Z", re.S)  # c8: San5 names
 
 
 def records(part: bytes):

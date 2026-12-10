@@ -1,7 +1,7 @@
 #!/bin/sh
 # Build the proxy winspool.drv (32-bit) for a launcher with mingw-w64, then check it.
 #   src/launcher/build.sh          San6WPK_Launcher.exe -> build/winspool.drv
-#   src/launcher/build.sh san1     San1_Launcher.exe    -> build/san1/winspool.drv (also san2, san3)
+#   src/launcher/build.sh san1     San1_Launcher.exe    -> build/san1/winspool.drv (also san2, san3, san5)
 # San1, San2 and San3 share San6's launcher text (tools/data/launcher_tc.tsv) and button bitmaps; their own
 # title strings come from tools/data/launcher_sanN_tc.tsv, and their background (no Japanese) stays the
 # exe's. The output sits next to the launcher. Needs the repo's .venv (Pillow).
@@ -10,9 +10,11 @@ cd "$(dirname "$0")"
 ROOT=../..
 PY=$ROOT/.venv/bin/python
 case "$1" in
-  san1|san2|san3)
+  san1|san2|san3|san5)
     N=${1#san}; DIR=$ROOT/original/San$N; EXE=$DIR/San${N}_Launcher.exe; GAME=$DIR/San$N.exe
-    OUT=build/$1; BG=keep; DEFS="-DLAUNCHER=\\\"San${N}_Launcher\\\" -DLOGNAME=\\\"san${N}launcher\\\""
+    if [ $N = 5 ]; then DIR=$ROOT/original/San5WPK; EXE=$DIR/San5WPK_Launcher.exe; GAME=$DIR/San5WPK.exe; fi
+    NAME=$(basename $EXE .exe)
+    OUT=build/$1; BG=keep; DEFS="-DLAUNCHER=\\\"$NAME\\\" -DLOGNAME=\\\"san${N}launcher\\\""
     TSV=$OUT/launcher_tc.tsv
     mkdir -p $OUT
     python3 -I - $ROOT/tools/data/launcher_tc.tsv $ROOT/tools/data/launcher_$1_tc.tsv $TSV <<'PY'

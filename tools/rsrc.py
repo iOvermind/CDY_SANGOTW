@@ -313,7 +313,8 @@ def texts(tokens):
 # Dialogs name Japanese faces. On a Chinese system Windows would still find ＭＳ Ｐ明朝 if Japanese fonts
 # are installed and draw Chinese with Japanese glyph shapes (黃, 之), so every dialog gets 新細明體/細明體.
 FONTS = {'ＭＳ Ｐ明朝': 'PMingLiU', 'ＭＳ 明朝': 'MingLiU', 'ＭＳ Ｐゴシック': 'PMingLiU',
-         'ＭＳ ゴシック': 'MingLiU', 'MS UI Gothic': 'PMingLiU', 'MS Shell Dlg': 'MS Shell Dlg'}
+         'ＭＳ ゴシック': 'MingLiU', 'MS UI Gothic': 'PMingLiU', 'MS Shell Dlg': 'MS Shell Dlg',
+         'System': 'PMingLiU'}  # San5's version dialog
 
 
 def fonts(tokens):

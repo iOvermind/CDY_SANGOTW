@@ -18,14 +18,17 @@ check() holds every row to these rules:
   scope         no row for a message the scope table leaves untranslated (grammar, reserve)
 
 Usage: python3 -I tools/build_message.py <steam MESSAGE.S6> <out_dir>   writes message.s6, san6cht.tbl
-       python3 -I tools/build_message.py --check <steam MESSAGE.S6>     rules only"""
+       python3 -I tools/build_message.py --check [<steam MESSAGE.S6>]   rules only
+SANGOTW_GAME=san5 checks MESSAGE.S5 with tools/data/san5_message_tc, san5_message_parts.tsv and san5_line_caps.tsv
+(tools/games.py); San5's MESSAGE.S5 is written by tools/san5_build.py."""
 import json, math, os, re, sys
 sys.path.insert(0, os.path.dirname(__file__))
-import codetable, ls11, msg, tc_rules
+import codetable, games, ls11, msg, tc_rules
 
-TC_DIR = os.path.join(codetable.DATA, 'message_tc')
-PARTS = os.path.join(codetable.DATA, 'message_parts.tsv')
-CAPS = os.path.join(codetable.DATA, 'line_caps.tsv')
+GAME = games.current()  # SANGOTW_GAME=san5: MESSAGE.S5 (tools/games.py)
+TC_DIR = os.path.join(codetable.DATA, GAME.tc_dir)
+PARTS = os.path.join(codetable.DATA, GAME.parts)
+CAPS = os.path.join(codetable.DATA, GAME.caps)
 END_PUNCT = ('。', '！', '？', '」', '』', '…', '）', '〉', '》')
 PRINTF = re.compile(r'%[dsu]')
 TAG = re.compile(r'N\[[0-9A-Z-]*\]')
@@ -92,6 +95,21 @@ def scope_of(key, table):
 def caps(path=CAPS):
     rows = [l.split('\t') for l in open(path, encoding='utf-8').read().splitlines()[1:]]
     return {p: (int(c), int(n)) for p, c, n in rows}
+
+
+def box(text):
+    """The window a message is drawn in, told by its Japanese line count: 'line' (1-2 lines: prompts and
+    reports), 'face' (3 lines: the face dialog), 'tall' (4 or more: descriptions)."""
+    n = text.count('\n') + 1
+    return 'line' if n <= 2 else 'face' if n == 3 else 'tall'
+
+
+def cap_key(key, ctx):
+    """Which row of the caps table holds key's cap: its part, or with GAME.caps_by_box its narrowest
+    scope and box (scope/box), so each kind of window has the cap of the longest Japanese of that kind."""
+    if not getattr(GAME, 'caps_by_box', False):
+        return key[:3]
+    return f"{scope_of(key, ctx.scopes)['scope']}/{box(ctx.jp[key][2])}"
 
 
 def calls(text):
@@ -175,7 +193,7 @@ def problems(key, row, ctx):
               or t.endswith(END_PUNCT) or re.search(r'(\{[^{}]*\}|%[dsu])$', t))
     if not end_ok:
         out.append(f'end-punct: ends in {tc.rstrip()[-6:]!r}')
-    chars, nlines = ctx.caps[key[:3]]
+    chars, nlines = ctx.caps[cap_key(key, ctx)]
     lines = tc.split('\n')
     widest = max(width(l, ctx) for l in lines)
     if len(lines) > nlines or widest > chars:
@@ -186,7 +204,7 @@ def problems(key, row, ctx):
 def check(jp, tc):
     """[(id, problem)] over every translated row."""
     ctx = Context(jp, tc)
-    out = [(key, 'id: no such message in MESSAGE.S6') for key in tc if key not in jp]
+    out = [(key, 'id: no such message in ' + os.path.basename(GAME.src)) for key in tc if key not in jp]
     for key, row in sorted(tc.items()):
         if key in jp:
             out += [(key, p) for p in problems(key, row, ctx)]
@@ -194,6 +212,7 @@ def check(jp, tc):
 
 
 def build(src, out_dir):
+    assert GAME.name == 'san6', 'San5 builds its MESSAGE.S5 in tools/san5_build.py'
     table = codetable.table()
     enc = codetable.encoder(table)
     jp = msg.messages(src, codetable.gaiji())
@@ -226,7 +245,7 @@ def build(src, out_dir):
 
 if __name__ == '__main__':
     if sys.argv[1] == '--check':
-        bad = check(msg.messages(sys.argv[2], codetable.gaiji()), load_tc())
+        bad = check(msg.messages(sys.argv[2] if len(sys.argv) > 2 else GAME.src, GAME.gaiji()), load_tc())
         print('\n'.join(f'{k}\t{p}' for k, p in bad))
         print(f'# {len(bad)} problem(s)', file=sys.stderr)
         sys.exit(1 if bad else 0)

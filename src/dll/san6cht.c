@@ -200,6 +200,7 @@ static void dump_image(void) {
 
 typedef struct { DWORD rva; int slot; const char *jp, *tc; } ExeString;
 typedef struct { DWORD rva; int first, n; const char *jp, *tc; char *buf; } ExeReloc;
+typedef struct { DWORD rva; int n; const char *jp, *tc; } CodePatch;
 /* A copy the compiler inlined with the original's length (tools/san3_copies.py): the DLL replaces the
  * region start..end with a jump to a stub that copies tc to the destination, runs the block's kept
  * instructions and jumps to resume. reg: pushad slot of the register holding the destination (plus disp),
@@ -333,6 +334,35 @@ static void patch_copies(const char *when) {
 static void patch_copies(const char *when) { (void)when; }
 #endif
 
+#ifdef CODE_PATCHES
+/* Bytes of .text rewritten once SteamStub has decrypted it: each only where the code still reads jp (San5:
+ * the message buffer's size). exe_tc.h holds {rva, length, jp bytes, tc bytes}. */
+static LONG g_code_done;
+static void patch_code(const char *when) {
+    if (g_code_done) return;
+    int done = 0, already = 0, pending = 0;
+    for (unsigned i = 0; i < NCODEPATCHES; i++) {
+        const CodePatch *c = &g_code_patches[i];
+        unsigned char *p = (unsigned char *)g_exe + c->rva;
+        if (!readable(p, c->n)) { pending++; continue; }
+        if (!memcmp(p, c->tc, c->n)) { already++; continue; }
+        if (memcmp(p, c->jp, c->n)) { pending++; continue; }
+        DWORD old;
+        VirtualProtect(p, c->n, PAGE_EXECUTE_READWRITE, &old);
+        memcpy(p, c->tc, c->n);
+        VirtualProtect(p, c->n, old, &old);
+        done++;
+    }
+    if (done) FlushInstructionCache(GetCurrentProcess(), NULL, 0);
+    if (done || already == (int)NCODEPATCHES)
+        slog("code patches (%s): %d done, %d already, %d pending of %u", when, done, already, pending, (unsigned)NCODEPATCHES);
+    if (!pending) InterlockedExchange(&g_code_done, 1);
+}
+#else
+static const LONG g_code_done = 1;
+static void patch_code(const char *when) { (void)when; }
+#endif
+
 static LONG g_relocs_done;
 
 /* Point every verified reference of a relocated string (tools/data/exe_refs.tsv) at the DLL's copy of
@@ -341,6 +371,7 @@ static LONG g_relocs_done;
  * again from later hooks until every site is done. Idempotent. */
 static void patch_relocs(const char *when) {
     patch_copies(when);
+    patch_code(when);
     if (g_relocs_done || !NEXERELOC) return;
     EnterCriticalSection(&g_lock);
     int done = 0, already = 0, pending = 0;
@@ -1546,6 +1577,8 @@ static FARPROC real(const char *name) {
 }
 
 DWORD WINAPI px_timeGetTime(void) {
+    /* San5 sizes its message buffer early in WinMain, right after a timeGetTime: patch the code at once. */
+    if (g_active && !g_code_done) patch_code("time");
     /* SteamStub may restore the import table while unpacking; re-patch once after start-up. */
     if (g_active && g_late_patch < 2 && InterlockedIncrement(&g_late_patch) == 2) {
         int n = patch_iat(g_exe);
