@@ -33,14 +33,17 @@ def sjis_to_jis(b):
     return hi, s2 - (0x20 if s2 >= 0x80 else 0x1F)
 
 
-def build(out, codes_tsv):
-    own = {}
+def own_codes(codes_tsv):
+    """{(JIS hi, lo): character} of a game's own codes."""
     with open(codes_tsv, encoding='utf-8') as f:
-        for r in csv.DictReader(f, delimiter='\t', quoting=csv.QUOTE_NONE):
-            own[sjis_to_jis(bytes.fromhex(r['sjis']))] = r['char']
+        return {sjis_to_jis(bytes.fromhex(r['sjis'])): r['char']
+                for r in csv.DictReader(f, delimiter='\t', quoting=csv.QUOTE_NONE)}
+
+
+def drawer(im):
+    """draw(ch, x, y, w): ch in black on the 1-bit image im, centred in a w x 16 cell at (x, y)."""
     tc, ja = font(GOTHIC, 16), font(HIRAGINO, 16)
     has = set(TTFont(tc.path, fontNumber=getattr(tc, 'index', 0)).getBestCmap())
-    im = Image.new('1', (2048, 2048), 1)
     d = ImageDraw.Draw(im)
     d.fontmode = '1'
 
@@ -58,6 +61,13 @@ def build(out, codes_tsv):
         ox = x + (w - gw) // 2 - box[0]
         oy = y + (14 - asc)
         d.text((ox, oy), ch, font=f, fill=0)
+    return draw
+
+
+def build(out, codes_tsv):
+    own = own_codes(codes_tsv)
+    im = Image.new('1', (2048, 2048), 1)
+    draw = drawer(im)
 
     for c in range(0x20, 0x7F):
         draw(chr(c), c * 8, 0, 8)
