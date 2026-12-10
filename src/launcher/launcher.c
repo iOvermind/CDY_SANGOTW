@@ -1,4 +1,5 @@
-/* Proxy winspool.drv for San6WPK_Launcher.exe: serves Chinese button bitmaps, menus, dialogs and strings.
+/* Proxy winspool.drv for San6WPK_Launcher.exe (or the launcher LAUNCHER names, San1/San2 builds): serves
+ * Chinese button bitmaps, menus, dialogs and strings.
  *
  * The launcher imports WINSPOOL.DRV, which is not a KnownDLL, so Windows loads this file from the game
  * folder before the launcher's entry point (and before SteamStub decrypts it). Every export forwards to
@@ -7,6 +8,11 @@
 #include <windows.h>
 #include <stdio.h>
 #include <string.h>
+
+#ifndef LAUNCHER
+#define LAUNCHER "San6WPK_Launcher"
+#define LOGNAME "san6launcher"
+#endif
 
 static HMODULE g_self, g_exe, g_spool;
 static unsigned char *g_self_end;
@@ -146,15 +152,15 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID reserved) {
     char dir[MAX_PATH], path[MAX_PATH + 32];
     GetModuleFileNameA(NULL, dir, MAX_PATH);
     char *slash = strrchr(dir, '\\');
-    /* San6WPK.exe imports winspool.drv too: there this file only forwards. */
-    if (!slash || lstrcmpiA(slash + 1, "San6WPK_Launcher.exe") != 0) return TRUE;
+    /* The game exe imports winspool.drv too: there this file only forwards. */
+    if (!slash || lstrcmpiA(slash + 1, LAUNCHER ".exe") != 0) return TRUE;
     *slash = 0;
     /* Everything the user brings back for a spike goes into <game>\\result. */
     snprintf(path, sizeof path, "%s\\result", dir);
     CreateDirectoryA(path, NULL);
-    snprintf(path, sizeof path, "%s\\result\\san6launcher.log", dir);
+    snprintf(path, sizeof path, "%s\\result\\" LOGNAME ".log", dir);
     g_log = fopen(path, "w");
-    slog("loaded into %s\\San6WPK_Launcher.exe; winspool forwards missing: %d", dir, miss);
+    slog("loaded into %s\\" LAUNCHER ".exe; winspool forwards missing: %d", dir, miss);
     for (unsigned i = 0; i < NHOOKS; i++)
         g_hooks[i].orig = (void *)GetProcAddress(GetModuleHandleA(g_hooks[i].dll), g_hooks[i].name);
     int already, n = patch_iat(&already);

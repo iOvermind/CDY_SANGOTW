@@ -6,7 +6,8 @@
 - each Chinese button bitmap and the background 200 (logo subtitle) is in it with the exe's
   BITMAPINFOHEADER and size, and different pixels; LINKMG (my GAMECITY) and the other bitmaps are left
   to the exe.
-Usage: python3 -I check.py <San6WPK_Launcher.exe> <San6WPK.exe> <winspool.drv> <winspool.def>"""
+Usage: python3 -I check.py <San6WPK_Launcher.exe> <San6WPK.exe> <winspool.drv> <winspool.def> [keep]
+       (keep: the background 200 is left to the exe, as for San1 and San2)"""
 import os, re, struct, sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', 'tools'))
 import rsrc
@@ -15,7 +16,7 @@ from launcher_bitmaps import BACKGROUND, LABELS, STATES
 SYSTEM = {'kernel32.dll', 'user32.dll', 'msvcrt.dll', 'gdi32.dll', 'advapi32.dll'}
 
 
-def main(launcher, game, dll, deffile):
+def main(launcher, game, dll, deffile, background='title'):
     exe, ours = rsrc.open_image(launcher), rsrc.open_image(dll)
     errors = []
     machine = struct.unpack_from('<H', ours.d, struct.unpack_from('<I', ours.d, 0x3c)[0] + 4)[0]
@@ -33,7 +34,7 @@ def main(launcher, game, dll, deffile):
 
     bms = {n: b for t, n, _, b in exe.resources() if t == 2}
     mine = {n: b for t, n, _, b in ours.resources() if t == 2}
-    expect = {name + s for name in LABELS for s in STATES} | {BACKGROUND}
+    expect = {name + s for name in LABELS for s in STATES} | ({BACKGROUND} if background != 'keep' else set())
     for res in sorted(expect, key=str):
         b = mine.get(res)
         if b is None:

@@ -1,18 +1,42 @@
 #!/bin/sh
-# Build the proxy winspool.drv (32-bit) for San6WPK_Launcher.exe with mingw-w64, then check it.
-# Output: build/winspool.drv, to sit next to San6WPK_Launcher.exe. Needs the repo's .venv (Pillow).
+# Build the proxy winspool.drv (32-bit) for a launcher with mingw-w64, then check it.
+#   src/launcher/build.sh          San6WPK_Launcher.exe -> build/winspool.drv
+#   src/launcher/build.sh san1     San1_Launcher.exe    -> build/san1/winspool.drv (also san2)
+# San1 and San2 share San6's launcher text (tools/data/launcher_tc.tsv) and button bitmaps; their own
+# title strings come from tools/data/launcher_sanN_tc.tsv, and their background (no Japanese) stays the
+# exe's. The output sits next to the launcher. Needs the repo's .venv (Pillow).
 set -e
 cd "$(dirname "$0")"
 ROOT=../..
 PY=$ROOT/.venv/bin/python
-EXE=$ROOT/original/San6WPK/San6WPK_Launcher.exe
-mkdir -p build
+case "$1" in
+  san1|san2)
+    N=${1#san}; DIR=$ROOT/original/San$N; EXE=$DIR/San${N}_Launcher.exe; GAME=$DIR/San$N.exe
+    OUT=build/$1; BG=keep; DEFS="-DLAUNCHER=\\\"San${N}_Launcher\\\" -DLOGNAME=\\\"san${N}launcher\\\""
+    TSV=$OUT/launcher_tc.tsv
+    mkdir -p $OUT
+    python3 -I - $ROOT/tools/data/launcher_tc.tsv $ROOT/tools/data/launcher_$1_tc.tsv $TSV <<'PY'
+import sys
+base, own, out = sys.argv[1:]
+rows = {}
+for path in (base, own):
+    lines = open(path, encoding='utf-8').read().splitlines()
+    rows.update((l.split('\t', 1)[0], l) for l in lines[1:])
+open(out, 'w', encoding='utf-8').write('id\tjp\ttc\n' + '\n'.join(rows.values()) + '\n')
+PY
+    ;;
+  *)
+    EXE=$ROOT/original/San6WPK/San6WPK_Launcher.exe; GAME=$ROOT/original/San6WPK/San6WPK.exe
+    OUT=build; BG=title; DEFS=; TSV=$ROOT/tools/data/launcher_tc.tsv
+    ;;
+esac
+mkdir -p $OUT
 python3 -I gen_forwards.py
-$PY -I $ROOT/tools/build_rsrc.py $EXE build/rsrc $ROOT/tools/data/launcher_tc.tsv launcher.rc
-$PY -I $ROOT/tools/launcher_bitmaps.py build $EXE build/bmp
-cat build/rsrc/launcher.rc build/bmp/bitmaps.rc > build/launcher.rc
-i686-w64-mingw32-windres -c 65001 -I build/rsrc -I build/bmp build/launcher.rc -O coff -o build/rsrc.o
-i686-w64-mingw32-gcc -O2 -Wall -Wextra -Wno-missing-field-initializers -shared -static-libgcc \
-  -o build/winspool.drv launcher.c forwards.S winspool.def build/rsrc.o -luser32 -Wl,--kill-at
-$PY -I $ROOT/tools/check_rsrc.py $EXE build/winspool.drv launcher.c $ROOT/tools/data/launcher_tc.tsv
-$PY -I check.py $EXE $ROOT/original/San6WPK/San6WPK.exe build/winspool.drv winspool.def
+$PY -I $ROOT/tools/build_rsrc.py $EXE $OUT/rsrc $TSV launcher.rc
+$PY -I $ROOT/tools/launcher_bitmaps.py build $EXE $OUT/bmp $BG
+cat $OUT/rsrc/launcher.rc $OUT/bmp/bitmaps.rc > $OUT/launcher.rc
+i686-w64-mingw32-windres -c 65001 -I $OUT/rsrc -I $OUT/bmp $OUT/launcher.rc -O coff -o $OUT/rsrc.o
+eval i686-w64-mingw32-gcc -O2 -Wall -Wextra -Wno-missing-field-initializers $DEFS -shared -static-libgcc \
+  -o $OUT/winspool.drv launcher.c forwards.S winspool.def $OUT/rsrc.o -luser32 -Wl,--kill-at
+$PY -I $ROOT/tools/check_rsrc.py $EXE $OUT/winspool.drv launcher.c $TSV
+$PY -I check.py $EXE $GAME $OUT/winspool.drv winspool.def $BG

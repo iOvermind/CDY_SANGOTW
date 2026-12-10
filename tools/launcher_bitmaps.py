@@ -11,7 +11,8 @@ and two swords, with 歴史シミュレーションゲーム above Ⅵ and "with
 Those two lines are erased and the background under them rebuilt (see title()), then 歷史模擬遊戲 and
 威力加強版 are drawn in the original's manner, without the underline; the wording and faces are in tools/data/image_tc.tsv.
 
-  python3 -I tools/launcher_bitmaps.py build <launcher.exe> <out dir>   BMPs, previews, bitmaps.rc
+  python3 -I tools/launcher_bitmaps.py build <launcher.exe> <out dir> [keep]   BMPs, previews, bitmaps.rc
+      (keep: leave bitmap 200 to the exe, for San1 and San2, whose logos carry no Japanese)
   python3 -I tools/launcher_bitmaps.py fit <launcher.exe>               re-derive GLOW from the originals
 Run with the repo's .venv (Pillow)."""
 import csv, glob, io, math, os, struct, sys
@@ -125,7 +126,7 @@ def relabel(orig, text):
     return base, label_alpha(text, SIZE[h], (w, h, (x0 + x1) / 2, (y0 + y1) / 2))
 
 
-def build(exe, out):
+def build(exe, out, background='title'):
     bms = bitmaps(exe)
     os.makedirs(out, exist_ok=True)
     rc, pairs = [], []
@@ -143,13 +144,14 @@ def build(exe, out):
                 f.write(b'BM' + struct.pack('<IHHI', 14 + len(dib), 0, 0, 14 + 40) + dib)
             rc.append(f'{res} BITMAP "{res}.bmp"')
             pairs.append((res, orig, new))
-    res = BACKGROUND
-    orig = dib_image(bms[res])
-    new = title(orig, out)
-    dib = image_dib(new, bms[res])
-    with open(os.path.join(out, f'{res}.bmp'), 'wb') as f:
-        f.write(b'BM' + struct.pack('<IHHI', 14 + len(dib), 0, 0, 14 + 40) + dib)
-    rc.append(f'{res} BITMAP "{res}.bmp"')
+    if background != 'keep':
+        res = BACKGROUND
+        orig = dib_image(bms[res])
+        new = title(orig, out)
+        dib = image_dib(new, bms[res])
+        with open(os.path.join(out, f'{res}.bmp'), 'wb') as f:
+            f.write(b'BM' + struct.pack('<IHHI', 14 + len(dib), 0, 0, 14 + 40) + dib)
+        rc.append(f'{res} BITMAP "{res}.bmp"')
     with open(os.path.join(out, 'bitmaps.rc'), 'w') as f:
         f.write('\n'.join(rc) + '\n')
     side_by_side(pairs, os.path.join(out, 'buttons_preview.png'))
@@ -193,7 +195,8 @@ def mock(exe, bms, out):
     pos = layout(exe)
     shots = []
     for chinese in (False, True):
-        screen = Image.open(os.path.join(out, '200.bmp')).convert('RGB') if chinese else dib_image(bms[200])
+        bg = os.path.join(out, '200.bmp')
+        screen = Image.open(bg).convert('RGB') if chinese and os.path.exists(bg) else dib_image(bms[200])
         for name, (x, y) in pos.items():
             if chinese and name in LABELS:
                 im = Image.open(os.path.join(out, name + 'U.bmp')).convert('RGB')
