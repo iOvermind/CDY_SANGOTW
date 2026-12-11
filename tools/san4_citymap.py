@@ -7,26 +7,27 @@ Both pictures letter a name as a face of 1 px strokes ringed (8 around) by a dar
 - MMAP.S4, the 256-colour map (1536x1280, one byte a pixel, uncompressed): each city's name under it, on a
   16 px pitch; face colour 31 (some 45, 47, 180, 189), ring 50 and 16 (some 245).
   代県 -> 代縣, 晋陽 -> 晉陽, 寿春 -> 壽春, 呉 -> 吳, 会稽 -> 會稽, 下弁 -> 下辨 (as tools/data/san4_names.tsv).
-Each new glyph takes the box (place and size) of the old one, but 壽 is a row taller (13; in 12 rows of
-1 px strokes it loses one) and keeps the old bottom (on the map it then lines up with 春 beside it). The
+Each new glyph takes the box (place and size) of the old one, but 壽 is a row taller (13, for its strokes)
+and keeps the old bottom (on the map it then lines up with 春 beside it). The
 face and ring colours follow no rule of place or direction (they look painted), so a new pixel keeps the
 old colour where it falls on the old face or ring, and elsewhere takes the picture's colours in the old
 glyphs' proportions from a fixed hash of the place. Where the old glyph was and the new one is not, the
 terrain is filled in from its neighbours.
 
-吳 and 辨 are fitted (tools/glyph_fit.py, the font of tools/san4_graph.py); 壽, 會, 晉 and 縣 have too many
-strokes for 12-13 rows of a fitted font (they run together), so they are drawn by hand like the old 1 px
-strokes (HAND).
+壽, 吳 and 縣 are fitted (tools/glyph_fit.py) in 隸變-繁 like San5's buttons, 辨 in the font of
+tools/san4_graph.py; 會 and 晉 run together in 12 rows of a fitted font, so they are drawn by hand like the
+old 1 px strokes (HAND).
 
   python3 -I tools/san4_citymap.py <San4WPK dir> <out dir>   writes <out>/san4cht/MAINCG.S4, MMAP.S4
 Run with the repo's .venv (Pillow)."""
-import os, sys, zlib
+import glob, os, sys, zlib
+from PIL import ImageFont
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import glyph_fit, img_san4, ls11, san4_graph
 
 # MAINCG tile -> (char, box x y w h in the tile)
-TILES = {493: ('吳', (3, 2, 9, 11)), 494: ('壽12', (1, 1, 12, 13)), 496: ('會', (1, 2, 14, 12))}
+TILES = {493: ('吳', (3, 2, 9, 11)), 494: ('壽', (1, 1, 12, 13)), 496: ('會', (1, 2, 14, 12))}
 TILE_FACE, TILE_RING = (2, 10), (0, 8)
 # MMAP: (char, box x y w h on the map)
 MAP = [('縣', (625, 225, 14, 13)), ('晉', (625, 418, 14, 12)), ('壽', (913, 769, 14, 13)),
@@ -34,33 +35,7 @@ MAP = [('縣', (625, 225, 14, 13)), ('晉', (625, 418, 14, 12)), ('壽', (913, 7
 MAP_W = 1536
 MAP_FACE, MAP_RING = (31, 45, 47, 180, 189), (50, 16, 245)
 
-HAND = {'壽': [".############.",
-               "......#.......",
-               "...########...",
-               "..............",
-               "##############",
-               ".#..#####..#..",
-               ".##...#...##..",
-               "##############",
-               "..........#...",
-               ".####.#######.",
-               ".#..#..#..#...",
-               ".####...#.#...",
-               "........###..."],
-        '壽12': ["############",
-                 ".....#......",
-                 "..########..",
-                 "............",
-                 "############",
-                 ".#.#####.#..",
-                 ".##..#..##..",
-                 "############",
-                 ".........#..",
-                 "####.#######",
-                 "#..#..#..#..",
-                 "####...#.#..",
-                 ".......###.."],
-        '會': ["......##......",                # 亼's 一 is the box's top: 12 rows have no room for both
+HAND = {'會': ["......##......",                # 亼's 一 is the box's top: 12 rows have no room for both
                "...###..###...",
                "###........###",
                "..##########..",
@@ -83,20 +58,10 @@ HAND = {'壽': [".############.",
                "...#......#...",
                "...########...",
                "...#......#...",
-               "...########..."],
-        '縣': [".#####...#####",
-               ".#...#.....#..",
-               ".#####....#..#",
-               ".#...#...####.",
-               ".#####.....#..",
-               ".#...#....#..#",
-               ".#####..######",
-               "#..........#..",
-               "#######..#.#.#",
-               "...#....#..#..",
-               ".#.#.#.....#..",
-               "#..#..#...##..",
-               "..##.........."]}
+               "...########..."]}
+# fitted in 隸變-繁 like San5's buttons (user's choice 2026-12-11); the others in tools/san4_graph.py's font
+LIBIAN = {'壽', '吳', '縣'}
+LIBIAN_FONT = 'Libian.ttc#1'
 N8 = [(dx, dy) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dx or dy]
 
 
@@ -107,6 +72,7 @@ def glyph(ch, box, font):
         rows = HAND[ch]
         assert len(rows) == h and all(len(r) == w for r in rows), ch
         return {(bx + x, by + y) for y, r in enumerate(rows) for x, c in enumerate(r) if c == '#'}
+    font = font[ch in LIBIAN]
     ink = glyph_fit.small(ch, font, glyph_fit.fit(ch, font, (w, h), square=True), (w, h))[0]
     return {(bx + x, by + y) for x, y in ink}
 
@@ -197,7 +163,11 @@ def mmap(game, font):
 
 
 def build(game, out):
-    f = san4_graph.font()
+    name, _, index = LIBIAN_FONT.partition('#')
+    path = next((h for d in san4_graph.FONT_DIRS for h in glob.glob(os.path.join(d, name))), None)
+    if not path:
+        sys.exit(f'{name} not found (Font Book: 隸變-繁)')
+    f = (san4_graph.font(), ImageFont.truetype(path, 15 * glyph_fit.K, index=int(index or 0)))
     os.makedirs(os.path.join(out, 'san4cht'), exist_ok=True)
     open(os.path.join(out, 'san4cht', 'MAINCG.S4'), 'wb').write(maincg(game, f))
     open(os.path.join(out, 'san4cht', 'MMAP.S4'), 'wb').write(mmap(game, f))
