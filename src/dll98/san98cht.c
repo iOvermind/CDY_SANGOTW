@@ -227,6 +227,26 @@ static int redraw(unsigned char *bmp) {
     int top = 14 - (int)tm.tmAscent; /* baseline on row 14, as tools/pc98_font.py */
     SetTextColor(dc, RGB(0, 0, 0));
     SetBkMode(dc, TRANSPARENT);
+    /* The emulator's text layer never shows a cell's last row (row 15): in a San1 screenshot ink lies on
+     * rows 1-14 only, and 已 and 士 lose their bottom stroke. The face's ink rows are measured on tall
+     * characters and the whole face is lifted, as far as its top margin allows, to end on row 14. */
+    int first = 16, last = -1;
+    for (const wchar_t *p = L"國已士門畫靈曼"; *p; p++) {
+        PatBlt(dc, 0, 0, 16, 16, WHITENESS);
+        TextOutW(dc, 0, top, p, 1);
+        GdiFlush();
+        for (int r = 0; r < 16; r++) {
+            const unsigned char *s = (const unsigned char *)px + r * 4;
+            if ((s[0] & s[1]) != 0xFF) {
+                if (r < first) first = r;
+                if (r > last) last = r;
+            }
+        }
+    }
+    int lift = last > 14 ? last - 14 : 0;
+    if (lift > first) lift = first;
+    top -= lift;
+    slog("font: ink rows %d-%d, lifted %d", first, last, lift);
     int n = 0;
     for (int hi = 0x21; hi <= 0x7e; hi++) {
         for (int lo = 0x21; lo <= 0x7e; lo++) {
@@ -485,9 +505,64 @@ static BOOL WINAPI hk_InsertMenuA(HMENU m, UINT at, UINT fl, UINT_PTR id, LPCSTR
     return InsertMenuW(m, at, fl, id, ui_in(s, t, 256));
 }
 
+/* A string of a dialog template: an ordinal (0xFFFF, n) or a 0-terminated UTF-16 string. *s moves past it. */
+static const WCHAR *tmpl_sz(const WCHAR **s) {
+    const WCHAR *w = *s;
+    if (*w == 0xFFFF) { *s = w + 2; return NULL; }
+    *s = w + wcslen(w) + 1;
+    return w;
+}
+
+/* h shows the template's text t as an ANSI window got it: t through the system code page and back. On a
+ * Chinese or Western system the kana are '?' by then, so the text no longer matches g_ui; t, the
+ * resource's own UTF-16, still does. */
+static void ui_tmpl_text(HWND h, const WCHAR *t) {
+    wchar_t now[256], ansi_t[256], u[256];
+    char a[512];
+    if (!h || !t || !*t || GetWindowTextW(h, now, 256) <= 0) return;
+    int n = WideCharToMultiByte(CP_ACP, 0, t, -1, a, sizeof a, NULL, NULL);
+    if (n <= 0 || MultiByteToWideChar(CP_ACP, 0, a, -1, ansi_t, 256) <= 0) return;
+    if (wcscmp(now, ansi_t) && wcscmp(now, t)) return; /* set by the dialog itself since: leave it */
+    ui_tc(t, u, 256);
+    if (wcscmp(now, u)) SetWindowTextW(h, u);
+}
+
+/* The dialog's caption and its controls (paired with the template's items in creation order, checked by
+ * id) take the translation of the template's own text. */
+static void ui_dialog(HWND d, HINSTANCE inst, LPCSTR tmpl) {
+    HRSRC r = FindResourceA(inst, tmpl, (LPCSTR)RT_DIALOG);
+    const WORD *w = r ? LockResource(LoadResource(inst, r)) : NULL;
+    if (!w) return;
+    int ex = w[0] == 1 && w[1] == 0xFFFF;
+    DWORD style = ex ? *(const DWORD *)(w + 6) : *(const DWORD *)w;
+    int items = ex ? w[8] : w[4];
+    const WCHAR *s = (const WCHAR *)(w + (ex ? 13 : 9));
+    tmpl_sz(&s);                                  /* menu */
+    tmpl_sz(&s);                                  /* class */
+    ui_tmpl_text(d, tmpl_sz(&s));                 /* caption */
+    if (style & DS_SETFONT) {
+        s += ex ? 3 : 1;                          /* point size (EX: weight, italic, charset) */
+        tmpl_sz(&s);
+    }
+    HWND c = GetWindow(d, GW_CHILD);
+    for (int i = 0; i < items; i++) {
+        s = (const WCHAR *)(((ULONG_PTR)s + 3) & ~(ULONG_PTR)3);
+        DWORD id = ex ? *(const DWORD *)(s + 10) : *(const WORD *)(s + 8);
+        s += ex ? 12 : 9;
+        tmpl_sz(&s);                              /* class */
+        const WCHAR *text = tmpl_sz(&s);
+        s += 1 + *s / sizeof(WCHAR);              /* creation data: a size in bytes, then the data */
+        if (c && (WORD)GetDlgCtrlID(c) == (WORD)id) {
+            ui_tmpl_text(c, text);
+            c = GetWindow(c, GW_HWNDNEXT);
+        }
+    }
+}
+
 static HWND WINAPI hk_CreateDialogParamA(HINSTANCE inst, LPCSTR tmpl, HWND parent, DLGPROC proc, LPARAM l) {
     HWND d = CreateDialogParamA(inst, tmpl, parent, proc, l);
     if (d) {
+        ui_dialog(d, inst, tmpl);
         ui_child(d, 0);
         EnumChildWindows(d, ui_child, 0);
     }
