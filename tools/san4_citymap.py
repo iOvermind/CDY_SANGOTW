@@ -51,8 +51,27 @@ DOT = 20
 N8 = [(dx, dy) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dx or dy]
 
 
+def tong(folder, chars):
+    """Tong Pixel Sans (通格像素黑體, SIL OFL 1.1) glyph sources: glyphs/TC/<page>xx.txt, a block per character,
+    13x13 dots at x 1-13 of a 14x14 cell; an alias line (U+XXXX c = U+YYYY.SC) points to another group."""
+    out = {}
+    for ch in chars:
+        cp, group = ord(ch), 'TC'
+        while True:
+            lines = open(os.path.join(folder, group, '%Xxx.txt' % (cp >> 8)), encoding='utf-8').read().split('\n')
+            i = next(k for k, l in enumerate(lines) if l.startswith('U+%04X ' % cp))
+            if ' = U+' not in lines[i]:
+                break
+            group = lines[i].split(' = U+')[1].split('.')[1]
+        rows = lines[i + 2:i + 15]
+        out[ch] = {(x + 1, y) for y, r in enumerate(rows) for x, c in enumerate(r) if c == '#'}
+    return out
+
+
 def pixel(ch, font, em):
     """The dots of ch: {(column, row)} of the em square."""
+    if isinstance(font, dict):
+        return font[ch]
     im = Image.new('L', ((em + 2) * DOT, (em + 2) * DOT), 0)
     ImageDraw.Draw(im).text((0, 0), ch, fill=255, font=font)
     return {(i, j) for j in range(em + 2) for i in range(em + 2) if im.getpixel((i * DOT + DOT // 2, j * DOT + DOT // 2)) > 128}
@@ -160,14 +179,14 @@ def mmap(game, font):
 
 def build(game, out):
     name, _, index = FONT.partition('#')
-    path = name if os.path.isfile(name) else next(
+    path = name if os.path.exists(name) else next(
         (h for d in san4_graph.FONT_DIRS for h in glob.glob(os.path.join(d, name))), None)
     if not path:
         sys.exit(f'{name} not found')
-    em = PIXEL.get(os.path.basename(path))
+    em = 14 if os.path.isdir(path) else PIXEL.get(os.path.basename(path))   # a folder: Tong Pixel Sans glyphs
     if em:
-        face = ImageFont.truetype(path, em * DOT, index=int(index or 0))
         chars = [c for c, _ in TILES.values()] + [c for c, _ in MAP]
+        face = tong(path, chars) if os.path.isdir(path) else ImageFont.truetype(path, em * DOT, index=int(index or 0))
         ys = [y for c in chars for _, y in pixel(c, face, em)]
         f = (face, em, min(ys), max(ys) - min(ys) + 1)     # the set's first row and its height in dots
     else:
