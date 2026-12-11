@@ -189,10 +189,10 @@ STYLE = {
     # 13 px wide glyphs, 2 px stems and 1-2 px bars, 27 px for two. The Chinese glyphs are denser and hide a
     # drop shadow on the textured stone, so they get a dark outline all round (user's choice 2026-12-11)
     'command': dict(px=16, cell=(12, None, 'x', 14), glyphs='lisong', fonts=GLYPHS['command'], pred='light', area=(2, 6, 29, 26), bg='plate', erase=1,
-                    parts=(('ring', N8, 'dark'),)),
+                    parts=(('ring', N8, 'dark'),), line=(30, '軍事')),
     # battle buttons, 32x32 striped plate between two colour bars: 14 px glyphs, 2 px strokes, 29 px for two
     'battle': dict(px=16, cell=(13, None, 'xy', 15), glyphs='lisong', fonts=GLYPHS['battle'], pred='light', area=(1, 4, 31, 28), bg='plate', erase=1,
-                   parts=(('ring', N8, 'dark'),)),  # outlined like the command buttons
+                   parts=(('ring', N8, 'dark'),), line=(30, '軍事')),  # outlined like the command buttons
     # 24x24 beige key with one dark 17 px glyph
     'key': dict(px=24, cell=(17, 17, '', 0), glyphs='songti_thin', fonts=GLYPHS['key'], pred='darkface', area=(3, 3, 21, 22), bg='plate', erase=0, parts=()),
     # 64x32 mode banners (軍議 国政 戦争 戦闘): white 24-dot face, dark outline, drop shadow; all three ink
@@ -706,6 +706,8 @@ def redraw(orig, st, text, face0, clear, keep, place, donors=(), base=None, quar
         dy = gst['tong']
     else:
         cx, cy = bbox_centre2(new)
+        if 'line' in st:  # one vertical place for the whole bar: the reference text's ink centred, shared
+            cy = bbox_centre2(text_mask(st['line'][1], st))[1]
         dx, dy = shift(cx, place[0], quarter and quarter[0]), shift(cy, place[1], quarter and quarter[1])
     new = {(x + dx, y + dy) for x, y in new}
 
@@ -841,6 +843,8 @@ def draw_row(name, data, body, entries, pal, r, st):
             assert same * 10 >= len(both) * 9, f'{name} {ids[0]} and {i} are not on the same plate ({same}/{len(both)})'
             donors.append((sib, sib_hole))
     place = st['at'] if 'at' in st else bbox_centre2(first_glyph(face) if st.get('anchor') == 'first' else face)
+    if 'line' in st:  # every button of the bar on one line, not on its own original's (they differ by 1 px)
+        place = (place[0], st['line'][0])
     quarter = None
     if 'centre_on' in st:
         # the mean ink box centre of the untouched numerals (four times); a tie goes to the wings' middle
