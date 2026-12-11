@@ -1580,45 +1580,6 @@ static void san6_code(void) {
  * (ImmCreateContext) to switch the Japanese IME on and off; Chinese IMEs of today (TSF) work only in
  * the window's default context, so they could not be switched on there. The default context stays,
  * and the game's NULL association on detach is dropped too. */
-/* Diagnostics: keys and IME traffic of the focused name box, posted and sent, with the box's input
- * state at each, to see where a switch to the Chinese IME is lost. */
-static int ime_trace_msg(UINT m) {
-    return (m >= 0x100 && m <= 0x109) || (m >= 0x10D && m <= 0x10F) || (m >= 0x281 && m <= 0x291)
-        || m == 0x50 || m == 0x51;
-}
-
-static void ime_trace(const char *how, HWND h, UINT m, WPARAM w, LPARAM l) {
-    static LONG n;
-    if (!ime_trace_msg(m) || n >= 600) return;
-    HWND f = GetFocus();
-    char cls[32] = "";
-    if (h) GetClassNameA(h, cls, sizeof cls);
-    if (h != f && strcmp(cls, "Edit")) return;
-    InterlockedIncrement(&n);
-    HIMC c = f ? ImmGetContext(f) : NULL;
-    DWORD conv = 0, sent = 0;
-    if (c) ImmGetConversionStatus(c, &conv, &sent);
-    slog("ime: %s hwnd=%p %s msg=%04x w=%08lx l=%08lx focus=%p open=%d conv=%lx layout=%p", how, (void *)h, cls,
-         m, (unsigned long)w, (unsigned long)l, (void *)f, c ? ImmGetOpenStatus(c) : -1, conv, (void *)GetKeyboardLayout(0));
-    if (c) ImmReleaseContext(f, c);
-}
-
-static LRESULT CALLBACK ime_getmsg(int code, WPARAM w, LPARAM l) {
-    if (code == HC_ACTION && w == PM_REMOVE) {
-        MSG *m = (MSG *)l;
-        ime_trace("posted", m->hwnd, m->message, m->wParam, m->lParam);
-    }
-    return CallNextHookEx(NULL, code, w, l);
-}
-
-static LRESULT CALLBACK ime_callwnd(int code, WPARAM w, LPARAM l) {
-    if (code == HC_ACTION) {
-        CWPSTRUCT *m = (CWPSTRUCT *)l;
-        ime_trace("sent", m->hwnd, m->message, m->wParam, m->lParam);
-    }
-    return CallNextHookEx(NULL, code, w, l);
-}
-
 /* The game opens and closes its own context on focus (WM_SETFOCUS/WM_KILLFOCUS of the box); that
  * context is no longer the box's, so each call on it goes to the context of the box it was made for. */
 static struct { HIMC game; HWND box; } g_ctx[16];
@@ -1651,7 +1612,6 @@ static BOOL WINAPI hk_ImmSetCompositionWindow(HIMC c, LPCOMPOSITIONFORM f) {
 }
 
 static HIMC WINAPI hk_ImmAssociateContext(HWND h, HIMC c) {
-    static LONG hooked;
     if (c) {
         int free = -1, i;
         for (i = 0; i < 16; i++) {
@@ -1661,31 +1621,13 @@ static HIMC WINAPI hk_ImmAssociateContext(HWND h, HIMC c) {
         if (i == 16) i = free;
         if (i >= 0) { g_ctx[i].game = c; g_ctx[i].box = h; }
     }
-    if (!InterlockedExchange(&hooked, 1)) {
-        SetWindowsHookExA(WH_GETMESSAGE, ime_getmsg, NULL, GetCurrentThreadId());
-        SetWindowsHookExA(WH_CALLWNDPROC, ime_callwnd, NULL, GetCurrentThreadId());
-    }
     BOOL ok = ImmAssociateContextEx(h, NULL, IACE_DEFAULT);
     slog("ime: associate hwnd=%p game ctx=%p -> default (%d), now ctx=%p", (void *)h, (void *)c, ok, (void *)ImmGetContext(h));
     return NULL;
 }
 
-/* Diagnostics: the name box asks ImmGetOpenStatus of its own context on every focus change, so this is
- * where the focused box's real input state is logged. */
+/* The game asks whether its own context is open; the answer is the name box's. */
 static BOOL WINAPI hk_ImmGetOpenStatus(HIMC c) {
-    static int n;
-    if (n < 40) {
-        n++;
-        HWND f = GetFocus();
-        HIMC fc = f ? ImmGetContext(f) : NULL;
-        HKL kl = GetKeyboardLayout(0);
-        char cls[32] = "";
-        if (f) GetClassNameA(f, cls, sizeof cls);
-        slog("ime: focus=%p class=%s enabled=%d unicode=%d ctx=%p open=%d layout=%p isime=%d game ctx=%p",
-             (void *)f, cls, f ? IsWindowEnabled(f) : -1, f ? IsWindowUnicode(f) : -1, (void *)fc,
-             fc ? ImmGetOpenStatus(fc) : -1, (void *)kl, ImmIsIME(kl), (void *)c);
-        if (fc) ImmReleaseContext(f, fc);
-    }
     HWND box;
     HIMC b = box_ctx(c, &box);
     if (!b) return ImmGetOpenStatus(c);
