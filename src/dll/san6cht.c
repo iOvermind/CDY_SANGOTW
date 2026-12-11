@@ -1057,14 +1057,208 @@ static HMENU class_menu(LPCSTR cls) {
     return NULL;
 }
 
+#ifdef SAN5
+/* ---- San5: the picture enlarged by a whole number ------------------------------------------------
+ * The game draws at 640x480 or 800x600 into a bitmap and copies it to its window (BitBlt). The process is
+ * DPI-aware, so Windows no longer blurs it up; the window instead gets g_scale times the game's size and
+ * every copy to it is stretched by that. The game keeps seeing its own size: its window's client and
+ * frame are reported divided, and points and rectangles cross between the two sizes here. */
+static HWND g_main;
+static int g_scale = 1;
+static WNDPROC g_main_proc;
+
+#define RVA_SIZE_ITEMS 0x91812  /* push 0x4C5220: the window-size list's two strings */
+#define RVA_SIZE_COUNT 0x91817  /* push 2: their count */
+#define RVA_SIZE_CALL 0x91819   /* call 0x40F290: the list chooser, returning the line picked */
+#define RVA_CHOOSER 0x0F290
+
+static const struct { const wchar_t *text; int base, scale; } g_sizes[] = {
+    {L"\u8996\u7A97\u5927\u5C0F\u3000\u3000640 \u00D7  480", 0, 1},
+    {L"\u8996\u7A97\u5927\u5C0F\u3000\u3000800 \u00D7  600", 1, 1},
+    {L"\u8996\u7A97\u5927\u5C0F\u3000 1280 \u00D7  960", 0, 2},
+    {L"\u8996\u7A97\u5927\u5C0F\u3000 1600 \u00D7 1200", 1, 2},
+    {L"\u8996\u7A97\u5927\u5C0F\u3000 1920 \u00D7 1440", 0, 3},
+    {L"\u8996\u7A97\u5927\u5C0F\u3000 2400 \u00D7 1800", 1, 3},
+    {L"\u8996\u7A97\u5927\u5C0F\u3000 2560 \u00D7 1920", 0, 4},
+    {L"\u8996\u7A97\u5927\u5C0F\u3000 3200 \u00D7 2400", 1, 4},
+};
+#define NSIZES (int)(sizeof g_sizes / sizeof *g_sizes)
+static char g_size_text[NSIZES][48];
+static const char *g_size_items[NSIZES];
+
+/* The list's line picked becomes the game's own answer (0: 640x480, 1: 800x600) and the scale. */
+static int __cdecl size_choose(int n, const char **items, int a, int b, int c) {
+    int r = ((int(__cdecl *)(int, const char **, int, int, int))((unsigned char *)g_exe + RVA_CHOOSER))(n, items, a, b, c);
+    if (r < 0 || r >= NSIZES) return r;
+    g_scale = g_sizes[r].scale;
+    slog("window size: line %d, scale %d", r, g_scale);
+    return g_sizes[r].base;
+}
+
+static void write_code(unsigned char *p, const void *b, unsigned n) {
+    DWORD old;
+    VirtualProtect(p, n, PAGE_EXECUTE_READWRITE, &old);
+    memcpy(p, b, n);
+    VirtualProtect(p, n, old, &old);
+    FlushInstructionCache(GetCurrentProcess(), p, n);
+}
+
+static void san5_code(void) {
+    static LONG done;
+    unsigned char *p = (unsigned char *)g_exe + RVA_SIZE_ITEMS;
+    if (done || !readable(p, 12)) return;
+    static const unsigned char jp[12] = {0x68, 0x20, 0x52, 0x4C, 0x00, 0x6A, 0x02, 0xE8};
+    if (memcmp(p, jp, 8)) return; /* not decrypted yet, or another exe */
+    for (int i = 0; i < NSIZES; i++) {
+        narrow(g_sizes[i].text, -1, g_size_text[i], sizeof g_size_text[i], "window size");
+        g_size_items[i] = g_size_text[i];
+    }
+    unsigned char push[5] = {0x68}, count[2] = {0x6A, NSIZES}, call[5] = {0xE8};
+    *(const char ***)(push + 1) = g_size_items;
+    *(LONG *)(call + 1) = (LONG)((unsigned char *)size_choose - (p + 7 + 5));
+    write_code(p, push, 5);
+    write_code(p + 5, count, 2);
+    write_code(p + 7, call, 5);
+    done = 1;
+    slog("san5 code: window size list of %d", NSIZES);
+}
+
+static int up(int v) { return v * g_scale; }
+static int down(int v) { return v >= 0 ? v / g_scale : -((-v + g_scale - 1) / g_scale); }
+static int scaled(HWND h) { return g_scale > 1 && h && h == g_main; }
+
+/* The frame's width and height around the real client. */
+static void frame(HWND h, int *fw, int *fh) {
+    RECT w, c;
+    GetWindowRect(h, &w);
+    GetClientRect(h, &c);
+    *fw = (w.right - w.left) - c.right;
+    *fh = (w.bottom - w.top) - c.bottom;
+}
+
+static LRESULT CALLBACK main_proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
+    if (scaled(h) && ((m >= WM_MOUSEFIRST && m <= WM_MOUSELAST && m != WM_MOUSEWHEEL && m != 0x020E /* WM_MOUSEHWHEEL */) || m == WM_SIZE))
+        lp = MAKELPARAM(down((short)LOWORD(lp)), down((short)HIWORD(lp)));
+    return CallWindowProcA(g_main_proc, h, m, wp, lp);
+}
+
+static BOOL WINAPI hk_GetClientRect(HWND h, LPRECT r) {
+    BOOL ok = GetClientRect(h, r);
+    if (ok && scaled(h)) r->right = down(r->right), r->bottom = down(r->bottom);
+    return ok;
+}
+
+static BOOL WINAPI hk_GetWindowRect(HWND h, LPRECT r) {
+    BOOL ok = GetWindowRect(h, r);
+    if (ok && scaled(h)) {
+        RECT c;
+        GetClientRect(h, &c);
+        r->right -= c.right - down(c.right);
+        r->bottom -= c.bottom - down(c.bottom);
+    }
+    return ok;
+}
+
+static BOOL WINAPI hk_SetWindowPos(HWND h, HWND after, int x, int y, int cx, int cy, UINT fl) {
+    if (g_scale > 1 && !(fl & SWP_NOSIZE)) {
+        if (h == g_main) {
+            int fw, fh;
+            frame(h, &fw, &fh);
+            cx = up(cx - fw) + fw, cy = up(cy - fh) + fh;
+        } else if (h && GetAncestor(h, GA_ROOTOWNER) == g_main) {
+            cx = up(cx), cy = up(cy); /* the movie window, placed in screen points from ClientToScreen */
+        }
+    }
+    return SetWindowPos(h, after, x, y, cx, cy, fl);
+}
+
+/* The game centres its window in the work area by its own size: centred again by the real one. */
+static BOOL WINAPI hk_MoveWindow(HWND h, int x, int y, int cx, int cy, BOOL paint) {
+    if (scaled(h)) {
+        int fw, fh;
+        frame(h, &fw, &fh);
+        int rw = up(cx - fw) + fw, rh = up(cy - fh) + fh;
+        RECT wa;
+        SystemParametersInfoA(SPI_GETWORKAREA, 0, &wa, 0);
+        x -= (rw - cx) / 2, y -= (rh - cy) / 2;
+        if (x < wa.left) x = wa.left;
+        if (y < wa.top) y = wa.top;
+        cx = rw, cy = rh;
+    }
+    return MoveWindow(h, x, y, cx, cy, paint);
+}
+
+static int window_dc(HDC dc) { return g_scale > 1 && g_main && WindowFromDC(dc) == g_main; }
+
+static BOOL WINAPI hk_BitBlt(HDC dc, int x, int y, int cx, int cy, HDC src, int sx, int sy, DWORD rop) {
+    if (!window_dc(dc)) return BitBlt(dc, x, y, cx, cy, src, sx, sy, rop);
+    SetStretchBltMode(dc, COLORONCOLOR);
+    return StretchBlt(dc, up(x), up(y), up(cx), up(cy), src, sx, sy, cx, cy, rop);
+}
+
+static BOOL WINAPI hk_PatBlt(HDC dc, int x, int y, int cx, int cy, DWORD rop) {
+    if (window_dc(dc)) x = up(x), y = up(y), cx = up(cx), cy = up(cy);
+    return PatBlt(dc, x, y, cx, cy, rop);
+}
+
+static BOOL WINAPI hk_InvalidateRect(HWND h, const RECT *r, BOOL erase) {
+    if (!r || !scaled(h)) return InvalidateRect(h, r, erase);
+    RECT u = {up(r->left), up(r->top), up(r->right), up(r->bottom)};
+    return InvalidateRect(h, &u, erase);
+}
+
+static HDC WINAPI hk_BeginPaint(HWND h, LPPAINTSTRUCT ps) {
+    HDC dc = BeginPaint(h, ps);
+    if (dc && scaled(h)) {
+        RECT *r = &ps->rcPaint;
+        r->left = down(r->left), r->top = down(r->top);
+        r->right = (r->right + g_scale - 1) / g_scale, r->bottom = (r->bottom + g_scale - 1) / g_scale;
+    }
+    return dc;
+}
+
+static BOOL WINAPI hk_ScreenToClient(HWND h, LPPOINT pt) {
+    BOOL ok = ScreenToClient(h, pt);
+    if (ok && scaled(h)) pt->x = down(pt->x), pt->y = down(pt->y);
+    return ok;
+}
+
+static BOOL WINAPI hk_ClientToScreen(HWND h, LPPOINT pt) {
+    if (scaled(h)) pt->x = up(pt->x), pt->y = up(pt->y);
+    return ClientToScreen(h, pt);
+}
+
+/* Before any window: Windows then leaves the game's pixels alone and draws dialogs and message boxes
+ * at the screen's own scale. */
+static void dpi_aware(void) {
+    typedef BOOL(WINAPI * SetCtx)(HANDLE);
+    typedef BOOL(WINAPI * SetAware)(void);
+    HMODULE u = GetModuleHandleA("user32.dll");
+    SetCtx f = (SetCtx)(void *)GetProcAddress(u, "SetProcessDpiAwarenessContext");
+    SetAware g = (SetAware)(void *)GetProcAddress(u, "SetProcessDPIAware");
+    BOOL ok = f ? f((HANDLE)-2 /* DPI_AWARENESS_CONTEXT_SYSTEM_AWARE */) : g && g();
+    slog("DPI aware: %s", ok ? "yes" : "no");
+}
+#endif
+
 static HWND WINAPI hk_CreateWindowExA(DWORD ex, LPCSTR cls, LPCSTR name, DWORD st, int x, int y, int cx, int cy,
                                       HWND parent, HMENU menu, HINSTANCE inst, LPVOID param) {
     patch_relocs("window");
 #ifdef SAN6
     san6_code();
 #endif
-    if (!menu && !(st & WS_CHILD)) menu = class_menu(cls);
+#ifdef SAN5
+    san5_code();
+#endif
+    HMENU served = !menu && !(st & WS_CHILD) ? class_menu(cls) : NULL;
+    if (served) menu = served;
     HWND h = CreateWindowExA(ex, cls, name, st, x, y, cx, cy, parent, menu, inst, param);
+#ifdef SAN5
+    if (h && served && !g_main) {
+        g_main = h;
+        g_main_proc = (WNDPROC)SetWindowLongPtrA(h, GWLP_WNDPROC, (LONG_PTR)main_proc);
+    }
+#endif
     if (h && name && !IS_INTRESOURCE(name)) {
         for (const unsigned char *p = (const unsigned char *)name; *p; p++)
             if (*p >= 0x80) { set_text("CreateWindowExA", h, name); break; }
@@ -1731,6 +1925,18 @@ static Hook g_hooks[] = {
     {"user32.dll", "TabbedTextOutA", hk_TabbedTextOutA},
     {"user32.dll", "DrawTextA", hk_DrawTextA},
     {"user32.dll", "RegisterClassA", hk_RegisterClassA},
+#ifdef SAN5
+    {"user32.dll", "GetClientRect", hk_GetClientRect},
+    {"user32.dll", "GetWindowRect", hk_GetWindowRect},
+    {"user32.dll", "SetWindowPos", hk_SetWindowPos},
+    {"user32.dll", "MoveWindow", hk_MoveWindow},
+    {"user32.dll", "InvalidateRect", hk_InvalidateRect},
+    {"user32.dll", "BeginPaint", hk_BeginPaint},
+    {"user32.dll", "ScreenToClient", hk_ScreenToClient},
+    {"user32.dll", "ClientToScreen", hk_ClientToScreen},
+    {"gdi32.dll", "BitBlt", hk_BitBlt},
+    {"gdi32.dll", "PatBlt", hk_PatBlt},
+#endif
     {"user32.dll", "GrayStringA", hk_GrayStringA},
     {"user32.dll", "SetWindowTextA", hk_SetWindowTextA},
     {"user32.dll", "SetDlgItemTextA", hk_SetDlgItemTextA},
@@ -1963,6 +2169,9 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID reserved) {
     AddVectoredExceptionHandler(1, on_fault);
     g_active = 1;
     read_ini();
+#ifdef SAN5
+    dpi_aware();
+#endif
     load_private_fonts();
     load_table();
     install();
