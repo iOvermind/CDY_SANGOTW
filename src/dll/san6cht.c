@@ -1619,8 +1619,48 @@ static LRESULT CALLBACK ime_callwnd(int code, WPARAM w, LPARAM l) {
     return CallNextHookEx(NULL, code, w, l);
 }
 
+/* The game opens and closes its own context on focus (WM_SETFOCUS/WM_KILLFOCUS of the box); that
+ * context is no longer the box's, so each call on it goes to the context of the box it was made for. */
+static struct { HIMC game; HWND box; } g_ctx[16];
+
+static HIMC box_ctx(HIMC c, HWND *box) {
+    for (int i = 0; i < 16; i++)
+        if (c && g_ctx[i].game == c && IsWindow(g_ctx[i].box)) {
+            *box = g_ctx[i].box;
+            return ImmGetContext(*box);
+        }
+    return NULL;
+}
+
+static BOOL WINAPI hk_ImmSetOpenStatus(HIMC c, BOOL open) {
+    HWND box;
+    HIMC b = box_ctx(c, &box);
+    if (!b) return ImmSetOpenStatus(c, open);
+    BOOL ok = ImmSetOpenStatus(b, open);
+    ImmReleaseContext(box, b);
+    return ok;
+}
+
+static BOOL WINAPI hk_ImmSetCompositionWindow(HIMC c, LPCOMPOSITIONFORM f) {
+    HWND box;
+    HIMC b = box_ctx(c, &box);
+    if (!b) return ImmSetCompositionWindow(c, f);
+    BOOL ok = ImmSetCompositionWindow(b, f);
+    ImmReleaseContext(box, b);
+    return ok;
+}
+
 static HIMC WINAPI hk_ImmAssociateContext(HWND h, HIMC c) {
     static LONG hooked;
+    if (c) {
+        int free = -1, i;
+        for (i = 0; i < 16; i++) {
+            if (g_ctx[i].box == h) break;
+            if (free < 0 && (!g_ctx[i].box || !IsWindow(g_ctx[i].box))) free = i;
+        }
+        if (i == 16) i = free;
+        if (i >= 0) { g_ctx[i].game = c; g_ctx[i].box = h; }
+    }
     if (!InterlockedExchange(&hooked, 1)) {
         SetWindowsHookExA(WH_GETMESSAGE, ime_getmsg, NULL, GetCurrentThreadId());
         SetWindowsHookExA(WH_CALLWNDPROC, ime_callwnd, NULL, GetCurrentThreadId());
@@ -1646,7 +1686,12 @@ static BOOL WINAPI hk_ImmGetOpenStatus(HIMC c) {
              fc ? ImmGetOpenStatus(fc) : -1, (void *)kl, ImmIsIME(kl), (void *)c);
         if (fc) ImmReleaseContext(f, fc);
     }
-    return ImmGetOpenStatus(c);
+    HWND box;
+    HIMC b = box_ctx(c, &box);
+    if (!b) return ImmGetOpenStatus(c);
+    BOOL open = ImmGetOpenStatus(b);
+    ImmReleaseContext(box, b);
+    return open;
 }
 #endif
 
@@ -1658,6 +1703,8 @@ static Hook g_hooks[] = {
     {"kernel32.dll", "GetACP", hk_GetACP},
     {"imm32.dll", "ImmAssociateContext", hk_ImmAssociateContext},
     {"imm32.dll", "ImmGetOpenStatus", hk_ImmGetOpenStatus},
+    {"imm32.dll", "ImmSetOpenStatus", hk_ImmSetOpenStatus},
+    {"imm32.dll", "ImmSetCompositionWindow", hk_ImmSetCompositionWindow},
 #endif
     {"gdi32.dll", "CreateFontA", hk_CreateFontA},
     {"gdi32.dll", "CreateFontIndirectA", hk_CreateFontIndirectA},
