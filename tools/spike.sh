@@ -46,6 +46,7 @@ case "$GAME" in
     python3 -I tools/build_message.py original/San6WPK/MESSAGE.S6 "$TMP/msg" > "$TMP/msg.log" 2>&1
     "$PY" -I tools/build_names.py original/San6WPK "$TMP/names" > "$TMP/names.log" 2>&1
     "$PY" -I tools/sprite_images.py original/San6WPK "$TMP/spr" > "$TMP/spr.log" 2>&1
+    "$PY" -I tools/san6_map_names.py original/San6WPK "$TMP/spr/TOSHI.S6" "$TMP/spr" > "$TMP/map.log" 2>&1
     "$PY" -I tools/title_image.py original/San6WPK "$TMP/title" > "$TMP/title.log" 2>&1
     cmp -s "$TMP/msg/san6cht.tbl" src/dll/build/san6cht.tbl && cmp -s "$TMP/names/san6cht.tbl" src/dll/build/san6cht.tbl \
       || { echo "san6cht.tbl differs between message, names and the DLL build"; exit 1; }
