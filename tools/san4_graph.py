@@ -27,6 +27,16 @@ LABEL_TC = {
     44: '傳聞', 47: '軍糧', 52: '發石', 54: '寶物', 55: '滑鼠', 56: '籠絡', 57: '本國', 58: '屬領',
     59: '資訊',
 }
+# The command icons (32x32, 3 planes, colours 8-15) carry their name over the picture's foot, rows 18-30
+# on colour 8, in colour 14 with rows 22-27 in colour 15. The single-kanji keys (16x16, 4 planes) are a
+# 1 px glyph on rows 1-13, colour 14 with rows 5-9 in 15, ringed by colour 8. The 残資金 button (56x20,
+# 3 planes) has colour-14 glyphs with a colour-8 shadow 1 px right and down on its colour-10 plate.
+ICON_TC = {3: '內政', 7: '資訊', 10: '結束'}
+ICON_TOP, ICON_BAND = 18, (22, 27)
+KEY_TC = {63: '將', 64: '內'}
+KEY_BAND = (5, 9)
+BUTTON = (0x1F98, 56, 20)
+BUTTON_GLYPH = ('殘', 7, 4, (6, 22))  # the new first glyph, its x and y, and the columns of the old one
 BOX = (14, 13)   # the originals' glyph box
 TOP = 1          # their first row
 BAND = (5, 10)   # rows in colour 3; the rest of the glyph is colour 2
@@ -58,6 +68,60 @@ def planar(px, w, h, np):
     return bytes(out)
 
 
+def unplanar(d, w, h, np, base=0):
+    return list(img_san4.planar(d, w, h, np, base)[0])
+
+
+def ink(ch, f, scale):
+    return glyph_fit.small(ch, f, scale, BOX)[0]
+
+
+def icon(d, text, f, scale):
+    """A command icon with its name redrawn: the old name (colours 14 and 15 from row ICON_TOP) cleared."""
+    px = unplanar(d, 32, 32, 3, 8)
+    for y in range(ICON_TOP, 32):
+        for x in range(32):
+            if px[y * 32 + x] in (14, 15):
+                px[y * 32 + x] = 8
+    for k, ch in enumerate(text):
+        for x, y in ink(ch, f, scale):
+            Y = ICON_TOP + y
+            px[Y * 32 + 16 * k + 1 + x] = 15 if ICON_BAND[0] <= Y <= ICON_BAND[1] else 14
+    return planar([v - 8 for v in px], 32, 32, 3)
+
+
+def key(ch, f, scale):
+    """A single-kanji key: the glyph at (1, 1), ringed by colour 8."""
+    face = {(1 + x, 1 + y) for x, y in ink(ch, f, scale)}
+    px = [0] * 256
+    for x, y in face:
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                if 0 <= x + dx < 16 and 0 <= y + dy < 16:
+                    px[(y + dy) * 16 + x + dx] = 8
+    for x, y in face:
+        px[y * 16 + x] = 15 if KEY_BAND[0] <= y <= KEY_BAND[1] else 14
+    return planar(px, 16, 16, 4)
+
+
+def button(d, f, scale):
+    """残資金 with its first glyph replaced: the old one's face and shadow become plate."""
+    o, w, h = BUTTON
+    px = unplanar(d[o:], w, h, 3, 8)
+    ch, gx, gy, (x0, x1) = BUTTON_GLYPH
+    for y in range(gy, gy + BOX[1] + 2):
+        for x in range(x0, x1):
+            if px[y * w + x] in (8, 14):
+                px[y * w + x] = 10
+    g = {(gx + x, gy + y) for x, y in ink(ch, f, scale)}
+    for x, y in g:
+        if (x + 1, y + 1) not in g:
+            px[(y + 1) * w + x + 1] = 8
+    for x, y in g:
+        px[y * w + x] = 14
+    return planar([v - 8 for v in px], w, h, 3)
+
+
 def label(text, f, scale):
     px = [0] * (32 * 16)
     for k, ch in enumerate(text):
@@ -73,10 +137,18 @@ def build(game, out):
     (part,) = ls11.unpack(data)
     d = bytearray(part)
     f = font()
-    scale = glyph_fit.fit(''.join(LABEL_TC.values()), f, BOX, square=True)
+    scale = glyph_fit.fit(''.join([*LABEL_TC.values(), *ICON_TC.values(), *KEY_TC.values(), BUTTON_GLYPH[0]]),
+                          f, BOX, square=True)
     for k, tc in LABEL_TC.items():
         o = LABELS + 128 * k
         d[o:o + 128] = label(tc, f, scale)
+    for k, tc in ICON_TC.items():
+        d[384 * k:384 * (k + 1)] = icon(d[384 * k:384 * (k + 1)], tc, f, scale)
+    for k, ch in KEY_TC.items():
+        o = LABELS + 128 * k
+        d[o:o + 128] = key(ch, f, scale)
+    o, w, h = BUTTON
+    d[o:o + w * h * 3 // 8] = button(d, f, scale)
     packed = ls11.pack([bytes(d)], data[0x10:0x110])
     assert list(ls11.unpack(packed)) == [bytes(d)]
     os.makedirs(os.path.join(out, 'san4cht'), exist_ok=True)
