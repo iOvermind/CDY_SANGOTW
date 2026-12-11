@@ -1580,7 +1580,51 @@ static void san6_code(void) {
  * (ImmCreateContext) to switch the Japanese IME on and off; Chinese IMEs of today (TSF) work only in
  * the window's default context, so they could not be switched on there. The default context stays,
  * and the game's NULL association on detach is dropped too. */
+/* Diagnostics: keys and IME traffic of the focused name box, posted and sent, with the box's input
+ * state at each, to see where a switch to the Chinese IME is lost. */
+static int ime_trace_msg(UINT m) {
+    return (m >= 0x100 && m <= 0x109) || (m >= 0x10D && m <= 0x10F) || (m >= 0x281 && m <= 0x291)
+        || m == 0x50 || m == 0x51;
+}
+
+static void ime_trace(const char *how, HWND h, UINT m, WPARAM w, LPARAM l) {
+    static LONG n;
+    if (!ime_trace_msg(m) || n >= 600) return;
+    HWND f = GetFocus();
+    char cls[32] = "";
+    if (h) GetClassNameA(h, cls, sizeof cls);
+    if (h != f && strcmp(cls, "Edit")) return;
+    InterlockedIncrement(&n);
+    HIMC c = f ? ImmGetContext(f) : NULL;
+    DWORD conv = 0, sent = 0;
+    if (c) ImmGetConversionStatus(c, &conv, &sent);
+    slog("ime: %s hwnd=%p %s msg=%04x w=%08lx l=%08lx focus=%p open=%d conv=%lx layout=%p", how, (void *)h, cls,
+         m, (unsigned long)w, (unsigned long)l, (void *)f, c ? ImmGetOpenStatus(c) : -1, conv, (void *)GetKeyboardLayout(0));
+    if (c) ImmReleaseContext(f, c);
+}
+
+static LRESULT CALLBACK ime_getmsg(int code, WPARAM w, LPARAM l) {
+    if (code == HC_ACTION && w == PM_REMOVE) {
+        MSG *m = (MSG *)l;
+        ime_trace("posted", m->hwnd, m->message, m->wParam, m->lParam);
+    }
+    return CallNextHookEx(NULL, code, w, l);
+}
+
+static LRESULT CALLBACK ime_callwnd(int code, WPARAM w, LPARAM l) {
+    if (code == HC_ACTION) {
+        CWPSTRUCT *m = (CWPSTRUCT *)l;
+        ime_trace("sent", m->hwnd, m->message, m->wParam, m->lParam);
+    }
+    return CallNextHookEx(NULL, code, w, l);
+}
+
 static HIMC WINAPI hk_ImmAssociateContext(HWND h, HIMC c) {
+    static LONG hooked;
+    if (!InterlockedExchange(&hooked, 1)) {
+        SetWindowsHookExA(WH_GETMESSAGE, ime_getmsg, NULL, GetCurrentThreadId());
+        SetWindowsHookExA(WH_CALLWNDPROC, ime_callwnd, NULL, GetCurrentThreadId());
+    }
     BOOL ok = ImmAssociateContextEx(h, NULL, IACE_DEFAULT);
     slog("ime: associate hwnd=%p game ctx=%p -> default (%d), now ctx=%p", (void *)h, (void *)c, ok, (void *)ImmGetContext(h));
     return NULL;
