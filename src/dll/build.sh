@@ -63,6 +63,7 @@ python3 -I ../../tools/build_rsrc.py ../../work/dump/san6_dump.bin build/rsrc
 python3 -I ../../tools/exe_tc.py ../../work/dump/san6_dump.bin build/exe_tc.h
 python3 -I ../../tools/codetable.py build/san6cht.tbl
 python3 -I ../../tools/cd_bitmaps.py ../../work/x_san6pk/SAN6.EXE ../../work/dump/san6_dump.bin build/bmp
+../../.venv/bin/python -I ../../tools/san6_icons.py ../../work/dump/san6_dump.bin build/bmp
 cat build/rsrc/san6cht.rc build/bmp/bitmaps.rc > build/all.rc
 i686-w64-mingw32-windres -c 65001 -I build/rsrc -I build/bmp build/all.rc -O coff -o build/rsrc.o
 i686-w64-mingw32-gcc -O2 -Wall -Wextra -Wno-missing-field-initializers -Ibuild -shared -static-libgcc -o build/winmm.dll \
