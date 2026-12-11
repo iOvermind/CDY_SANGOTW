@@ -1,5 +1,5 @@
 """GRAPH.S4 of 三國志Ⅳ with PK (Steam San4WPK) with the command labels, the names on three command icons,
-the single-kanji keys 將 內 and the 殘資金 button in Traditional Chinese.
+the single-kanji keys 將 內 and the 餘資金 button in Traditional Chinese.
 
 GRAPH.S4 is LS11 with one part (tools/img_san4.py). From 0x2E74 it holds 60 command labels, 32x16 in 2
 planes (2 bytes per 8 pixels, plane 0 first): two 16-px glyphs of 1 px strokes on rows 1-13, colour 2
@@ -37,7 +37,7 @@ ICON_TOP, ICON_BAND = 18, (22, 27)
 KEY_TC = {63: '將', 64: '內'}
 KEY_BAND = (5, 9)
 BUTTON = (0x1F98, 56, 20)
-BUTTON_GLYPH = ('殘', 7, 4, (6, 22))  # the new first glyph, its x and y, and the columns of the old one
+BUTTON_GLYPH = ('餘', 7, 4, (6, 22))  # the new first glyph, its x and y, and the columns of the old one
 BOX = (14, 13)   # the originals' glyph box
 TOP = 1          # their first row
 BAND = (5, 10)   # rows in colour 3; the rest of the glyph is colour 2

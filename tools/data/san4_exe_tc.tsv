@@ -857,7 +857,7 @@ rva	jp	tc
 0EEC3C	~f1028cfea987	技術開發
 0EEC64	~8b5c84c80eb7	負責人  
 0EEC70	~8db6334bbad1	剩餘 %d個月
-0EEC88	~315524a036b9	剩餘資金 %u
+0EEC88	~315524a036b9	餘資金 %u
 0EEC9C	~f6658619bcbd	%s%s%s向%s發動進攻。
 0EECE8	~f3a845935012	要讓細作\n刺探多久？
 0EED08	~d8a0a2e9f752	細作似乎已順利潛入。

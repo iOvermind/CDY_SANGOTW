@@ -1,10 +1,10 @@
 """NPK pictures of 三國志Ⅳ with PK (Steam San4WPK) with their Japanese lettering in Traditional Chinese.
 
 PACKGRP2.S4 chunk 0, the PK development panel (272x352): 開発 (tag and 開発力) -> 開發, 残資金 (four
-identical buttons) -> 殘資金, 商業価値 -> 商業價值. Only those glyphs change:
+identical buttons) -> 餘資金, 商業価値 -> 商業價值. Only those glyphs change:
 - the tag and the two figures' names are a colour-10 face of 1 px strokes ringed by a light colour on a
   two-colour checker plate; the old glyph and its ring become plate again by the checker's parity;
-- 殘資金 is a colour-8 face with a colour-15 light 1 px right and down, on plain colour 11.
+- 餘資金 is a colour-8 face with a colour-15 light 1 px right and down, on plain colour 11.
 The chunk is encoded again (encode()) into no more bytes than it had and padded with zeros, so every
 other chunk stays where it was.
 
@@ -21,13 +21,13 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import glyph_fit, img_san4, san4_graph
 
 N8 = [(dx, dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1) if dx or dy]
-# Each new glyph is fitted into the box of the old glyph's face, at its place (殘 excepted, see LIT):
+# Each new glyph is fitted into the box of the old glyph's face, at its place:
 # (char, old glyph's region with its ring x0 y0 x1 y1 (exclusive), face colour, ring colour, face box x y w h)
 RINGED = [('發', (34, 57, 49, 71), 10, 15, (35, 58, 13, 12)),
           ('發', (185, 53, 200, 67), 10, 14, (185, 54, 13, 12)),
           ('價', (192, 205, 207, 220), 10, 14, (192, 206, 14, 13))]
-# 殘資金: the old 残 (face, light and plate), its face box in the first button, and the four buttons' top rows
-LIT = ('殘', (161, 89, 178, 103), 8, 15, 11, (163, 90, 13, 12))  # 1 px smaller than the old 残 (14x13): the chunk's room
+# 餘資金: the old 残 (face, light and plate), its face box in the first button, and the four buttons' top rows
+LIT = ('餘', (161, 89, 178, 103), 8, 15, 11, (162, 89, 14, 13))
 LIT_ROWS = [84, 160, 236, 312]  # all four buttons are identical
 
 
