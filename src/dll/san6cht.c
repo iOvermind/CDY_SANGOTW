@@ -980,10 +980,17 @@ static LRESULT WINAPI hk_DefDlgProcA(HWND h, UINT m, WPARAM wp, LPARAM lp) {
     return DefDlgProcA(h, m, wp, lp);
 }
 
+#ifdef SAN6
+static void san6_code(void);
+#endif
+
 /* Creation text passes as the A call has it; non-ASCII names are then set through set_text. */
 static HWND WINAPI hk_CreateWindowExA(DWORD ex, LPCSTR cls, LPCSTR name, DWORD st, int x, int y, int cx, int cy,
                                       HWND parent, HMENU menu, HINSTANCE inst, LPVOID param) {
     patch_relocs("window");
+#ifdef SAN6
+    san6_code();
+#endif
     HWND h = CreateWindowExA(ex, cls, name, st, x, y, cx, cy, parent, menu, inst, param);
     if (h && name && !IS_INTRESOURCE(name)) {
         for (const unsigned char *p = (const unsigned char *)name; *p; p++)
@@ -1534,6 +1541,41 @@ static void patch_name_check(void) {
     slog("name check: 字碼表 Han characters accepted");
 }
 
+/* Bytes of .text changed as the 繁中光碟版 has them: {rva, length, Steam bytes, ours}. Each is written only
+ * while the Steam bytes are there (after SteamStub has decrypted .text). */
+static const struct { DWORD rva; unsigned n; unsigned char jp[5], tc[5]; } g_san6_code[] = {
+    /* the city panel's territory arrows: the CD puts them right against the 8 command buttons (-24 and
+     * +256 from the buttons' left), Steam 8 px further out (-32, +264), past the panel's edges at its
+     * CD width (dialog 277) */
+    {0x10F1AE, 3, {0x83, 0xE8, 0x20}, {0x83, 0xE8, 0x18}},
+    {0x10F1F6, 5, {0x05, 0x08, 0x01, 0x00, 0x00}, {0x05, 0x00, 0x01, 0x00, 0x00}},
+};
+
+static void san6_code(void) {
+    static LONG done;
+    if (done) return;
+    patch_name_check();
+    unsigned ok = 0;
+    for (unsigned i = 0; i < sizeof g_san6_code / sizeof *g_san6_code; i++) {
+        unsigned char *p = (unsigned char *)g_exe + g_san6_code[i].rva;
+        unsigned n = g_san6_code[i].n;
+        if (!readable(p, n)) continue;
+        if (!memcmp(p, g_san6_code[i].tc, n)) { ok++; continue; }
+        if (memcmp(p, g_san6_code[i].jp, n)) continue;
+        DWORD old;
+        VirtualProtect(p, n, PAGE_EXECUTE_READWRITE, &old);
+        memcpy(p, g_san6_code[i].tc, n);
+        VirtualProtect(p, n, old, &old);
+        FlushInstructionCache(GetCurrentProcess(), p, n);
+        ok++;
+    }
+    if (ok == sizeof g_san6_code / sizeof *g_san6_code) {
+        InterlockedExchange(&done, 1);
+        crt_cp932();
+        slog("san6 code: %u sites as the CD", ok);
+    }
+}
+
 /* The name boxes (an Edit subclass, vtable RVA 0x3196F0) get an input context of the game's own
  * (ImmCreateContext) to switch the Japanese IME on and off; Chinese IMEs of today (TSF) work only in
  * the window's default context, so they could not be switched on there. The default context stays,
@@ -1682,10 +1724,6 @@ DWORD WINAPI px_timeGetTime(void) {
         slog("late import patch: %d entries", n);
         patch_strings("late");
         patch_relocs("late");
-#ifdef SAN6
-        crt_cp932();
-        patch_name_check();
-#endif
     }
     static DWORD(WINAPI * f)(void);
     if (!f) f = (void *)real("timeGetTime");

@@ -53,11 +53,19 @@ TOSHI.S6	50		氐	city
 TOSHI.S6	210 211 212		內政	command			指令面板；menu-274-3 內政。小字標籤（指令、戰鬥、單挑、鍵）一律自繪粗體：儷黑 16 點陣去冗餘欄、右下加粗 1 px 但不封 1 px 間隙，筆畫約 2 px，對齊原版與舊官方中文版的粗細；不取用舊官方版的點陣
 TOSHI.S6	225 226		計謀	command			menu-274-8、menu-123-78 計謀
 TOSHI.S6	227 228		特殊	command			menu-123-84 特殊(&T)
+TOSHI.S6	213 214 215		軍事	command			同一組按鈕只用一種字型：字與日文相同也照儷宋重畫（user, 2026-12-11）
+TOSHI.S6	216 217 218		移動	command			
+TOSHI.S6	219 220		外交	command			
+TOSHI.S6	221 222		人事	command			
+TOSHI.S6	223 224		任免	command			
 TOSHI.S6	235 236 237		追擊	battle			戰鬥按鈕；menu-274-69 追擊按鈕
 TOSHI.S6	238 239 240		計謀	battle			menu-274-70 計謀按鈕
 TOSHI.S6	244 245 246		待命	battle			menu-274-72 待命按鈕
 TOSHI.S6	247 248 249		撤退	battle			menu-274-73 撤退按鈕
 TOSHI.S6	250 251 252		參軍	battle			menu-274-75 參軍按鈕
+TOSHI.S6	232 233 234		移動	battle			同一組按鈕只用一種字型：字與日文相同也照儷宋重畫（user, 2026-12-11）
+TOSHI.S6	241 242 243		城門	battle			
+TOSHI.S6	253 254 255		方針	battle			
 TOSHI.S6	259 260 261		將	key			dialog-277-11、dialog-299-10 將
 TOSHI.S6	357		國政	banner			階段標題
 TOSHI.S6	358		戰爭	banner	359		
