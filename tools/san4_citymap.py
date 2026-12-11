@@ -6,7 +6,8 @@ Both pictures letter a name as a face of 1 px strokes ringed (8 around) by a dar
   呉 -> 吳, 寿 -> 壽, 会 -> 會.
 - MMAP.S4, the 256-colour map (1536x1280, one byte a pixel, uncompressed): each city's name under it, on a
   16 px pitch; face colour 31 (some 45, 47, 180, 189), ring 50 and 16 (some 245).
-  代県 -> 代縣, 晋陽 -> 晉陽, 寿春 -> 壽春, 呉 -> 吳, 会稽 -> 會稽, 下弁 -> 下辨 (as tools/data/san4_names.tsv).
+  代県 -> 代縣, 晋陽 -> 晉陽, 寿春 -> 壽春, 呉 -> 吳, 会稽 -> 會稽, 下弁 -> 下辨 (as tools/data/san4_names.tsv),
+  every glyph of these names drawn again.
 Each new glyph takes the box (place and size) of the old one, but 壽 is a row taller (13, for its strokes)
 and keeps the old bottom (on the map it then lines up with 春 beside it). The
 face and ring colours follow no rule of place or direction (they look painted), so a new pixel keeps the
@@ -27,9 +28,11 @@ import glyph_fit, img_san4, ls11, san4_graph
 # MAINCG tile -> (char, box x y w h in the tile)
 TILES = {493: ('吳', (3, 2, 9, 11)), 494: ('壽', (1, 1, 12, 13)), 496: ('會', (1, 2, 14, 12))}
 TILE_FACE, TILE_RING = (2, 10), (0, 8)
-# MMAP: (char, box x y w h on the map)
-MAP = [('縣', (625, 225, 14, 13)), ('晉', (625, 418, 14, 12)), ('壽', (913, 769, 14, 13)),
-       ('吳', (1169, 994, 14, 12)), ('會', (1073, 1090, 14, 12)), ('辨', (177, 770, 14, 12))]
+# MMAP: each changed name is drawn again whole, so no name mixes two faces: (name, x and top of its first
+# glyph's box, the boxes' height); its glyphs are 14 px wide on a 16 px pitch, the box the union of the old ones'
+LABELS = [('代縣', 609, 225, 13), ('晉陽', 625, 418, 12), ('壽春', 913, 769, 13), ('吳', 1169, 994, 12),
+          ('會稽', 1073, 1090, 12), ('下辨', 161, 770, 12)]
+MAP = [(c, (x + 16 * i, y, 14, h)) for name, x, y, h in LABELS for i, c in enumerate(name)]
 MAP_W = 1536
 MAP_FACE, MAP_RING = (31, 45, 47, 180, 189), (50, 16, 245)
 
