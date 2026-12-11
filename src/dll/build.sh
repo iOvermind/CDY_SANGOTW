@@ -22,7 +22,7 @@ if [ "$1" = san3 ]; then
   i686-w64-mingw32-gcc -O2 -Wall -Wextra -Wno-missing-field-initializers -I$OUT -shared -static-libgcc -o $OUT/winmm.dll \
     '-DGAME_EXE="San3.exe"' '-DTAG="san3cht"' '-DDUMP="san3_dump.bin"' \
     san6cht.c codec.c forwards.S winmm.def $OUT/rsrc.o \
-    -lgdi32 -luser32 -lcomctl32 -lshell32 -Wl,--kill-at -Wl,--enable-stdcall-fixup
+    -lgdi32 -luser32 -lcomctl32 -lshell32 -limm32 -Wl,--kill-at -Wl,--enable-stdcall-fixup
   exit
 fi
 if [ "$1" = san4 ]; then
@@ -39,7 +39,7 @@ if [ "$1" = san4 ]; then
   i686-w64-mingw32-gcc -O2 -Wall -Wextra -Wno-missing-field-initializers -I$OUT -shared -static-libgcc -o $OUT/winmm.dll \
     '-DGAME_EXE="San4WPK.exe"' '-DTAG="san4cht"' '-DDUMP="san4_dump.bin"' \
     san6cht.c codec.c forwards.S winmm.def $OUT/rsrc.o \
-    -lgdi32 -luser32 -lcomctl32 -lshell32 -Wl,--kill-at -Wl,--enable-stdcall-fixup
+    -lgdi32 -luser32 -lcomctl32 -lshell32 -limm32 -Wl,--kill-at -Wl,--enable-stdcall-fixup
   exit
 fi
 if [ "$1" = san5 ]; then
@@ -55,7 +55,7 @@ if [ "$1" = san5 ]; then
   i686-w64-mingw32-gcc -O2 -Wall -Wextra -Wno-missing-field-initializers -I$OUT -shared -static-libgcc -o $OUT/winmm.dll \
     '-DGAME_EXE="San5WPK.exe"' '-DTAG="san5cht"' '-DDUMP="san5_dump.bin"' \
     san6cht.c codec.c forwards.S winmm.def $OUT/rsrc.o \
-    -lgdi32 -luser32 -lcomctl32 -lshell32 -Wl,--kill-at -Wl,--enable-stdcall-fixup
+    -lgdi32 -luser32 -lcomctl32 -lshell32 -limm32 -Wl,--kill-at -Wl,--enable-stdcall-fixup
   exit
 fi
 mkdir -p build
@@ -67,4 +67,4 @@ cat build/rsrc/san6cht.rc build/bmp/bitmaps.rc > build/all.rc
 i686-w64-mingw32-windres -c 65001 -I build/rsrc -I build/bmp build/all.rc -O coff -o build/rsrc.o
 i686-w64-mingw32-gcc -O2 -Wall -Wextra -Wno-missing-field-initializers -Ibuild -shared -static-libgcc -o build/winmm.dll \
   san6cht.c codec.c forwards.S winmm.def build/rsrc.o \
-  -lgdi32 -luser32 -lcomctl32 -lshell32 -Wl,--kill-at -Wl,--enable-stdcall-fixup
+  -lgdi32 -luser32 -lcomctl32 -lshell32 -limm32 -Wl,--kill-at -Wl,--enable-stdcall-fixup

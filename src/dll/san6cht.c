@@ -25,6 +25,7 @@
 #include <stddef.h>
 #include <string.h>
 #include <wchar.h>
+#include <imm.h>
 #include "codec.h"
 
 /* The game this build serves (build.sh passes San3's): its exe, and the name of the patch's files
@@ -33,6 +34,7 @@
 #define GAME_EXE "San6WPK.exe"
 #define TAG "san6cht"
 #define DUMP "san6_dump.bin"
+#define SAN6 1
 #endif
 #define WTAG_(s) L##s
 #define WTAG(s) WTAG_(s)
@@ -1479,10 +1481,74 @@ static BOOL WINAPI hk_CreateProcessA(LPCSTR app, LPSTR cmd, LPSECURITY_ATTRIBUTE
     return ok;
 }
 
+/* ---- San6: Japanese-only assumptions of the game -------------------------------------------- */
+#ifdef SAN6
+/* The game's C library takes its multibyte code page from GetACP at start-up (_setmbcp(-3), RVA
+ * 0x2CDF88), and its _ismbcl1/_ismbcl2/_ismbchira/_ismbckata answer only under 932: on a Chinese
+ * system (950) every character of a new officer's name failed the check (RVA 0x195F37..0x59607E,
+ * 名前には漢字・ひらがな・カタカナのみ). The game was written for 932, as on a Japanese Windows. */
+static UINT WINAPI hk_GetACP(void) { return 932; }
+
+#define RVA_SETMBCP 0x2CDF88
+#define RVA_MBCODEPAGE 0x41F55C
+static const unsigned char SETMBCP_HEAD[] = {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x18, 0x53, 0x56, 0x57, 0x6A, 0x19};
+
+/* Once .text is decrypted: if the library started before the GetACP hook took, set 932 again. */
+static void crt_cp932(void) {
+    unsigned char *f = (unsigned char *)g_exe + RVA_SETMBCP;
+    int *cp = (int *)((unsigned char *)g_exe + RVA_MBCODEPAGE);
+    if (!readable(f, sizeof SETMBCP_HEAD) || memcmp(f, SETMBCP_HEAD, sizeof SETMBCP_HEAD)) return;
+    if (*cp != 932) ((int(__cdecl *)(int))f)(932);
+    slog("C library code page %d", *cp);
+}
+
+/* The name check's last test (RVA 0x196051, call _ismbckata) also accepts a 字碼表 code that stands for
+ * a Han character, so names with characters cp932 lacks (黃 吳 …) pass like cp932 kanji. */
+#define RVA_NAME_KATA_CALL 0x196051
+#define RVA_ISMBCKATA 0x2CE3F4
+static int __cdecl name_char_ok(unsigned c) {
+    if (((int(__cdecl *)(unsigned))((unsigned char *)g_exe + RVA_ISMBCKATA))(c)) return 1;
+    unsigned char b[2] = {(unsigned char)(c >> 8), (unsigned char)c};
+    u16 w[4];
+    int n = codec_decode(b, 2, w, 4, NULL, NULL);
+    return n == 1 && ((w[0] >= 0x3400 && w[0] <= 0x9FFF) || (w[0] >= 0xF900 && w[0] <= 0xFAFF));
+}
+
+static void patch_name_check(void) {
+    static LONG done;
+    unsigned char *p = (unsigned char *)g_exe + RVA_NAME_KATA_CALL;
+    if (done || !readable(p, 5) || p[0] != 0xE8) return;
+    unsigned char *to = p + 5 + *(LONG *)(p + 1);
+    if (to == (unsigned char *)name_char_ok) { done = 1; return; }
+    if (to != (unsigned char *)g_exe + RVA_ISMBCKATA) return;  /* not decrypted yet, or another exe */
+    DWORD old;
+    VirtualProtect(p, 5, PAGE_EXECUTE_READWRITE, &old);
+    *(LONG *)(p + 1) = (LONG)((unsigned char *)name_char_ok - (p + 5));
+    VirtualProtect(p, 5, old, &old);
+    FlushInstructionCache(GetCurrentProcess(), p, 5);
+    done = 1;
+    slog("name check: 字碼表 Han characters accepted");
+}
+
+/* The name boxes (an Edit subclass, vtable RVA 0x3196F0) get an input context of the game's own
+ * (ImmCreateContext) to switch the Japanese IME on and off; Chinese IMEs of today (TSF) work only in
+ * the window's default context, so they could not be switched on there. The default context stays,
+ * and the game's NULL association on detach is dropped too. */
+static HIMC WINAPI hk_ImmAssociateContext(HWND h, HIMC c) {
+    (void)c;
+    ImmAssociateContextEx(h, NULL, IACE_DEFAULT);
+    return NULL;
+}
+#endif
+
 /* ---- import table patch --------------------------------------------------------------------- */
 
 typedef struct { const char *dll, *name; void *hook; void *orig; } Hook;
 static Hook g_hooks[] = {
+#ifdef SAN6
+    {"kernel32.dll", "GetACP", hk_GetACP},
+    {"imm32.dll", "ImmAssociateContext", hk_ImmAssociateContext},
+#endif
     {"gdi32.dll", "CreateFontA", hk_CreateFontA},
     {"gdi32.dll", "CreateFontIndirectA", hk_CreateFontIndirectA},
     {"gdi32.dll", "TextOutA", hk_TextOutA},
@@ -1591,6 +1657,10 @@ DWORD WINAPI px_timeGetTime(void) {
         slog("late import patch: %d entries", n);
         patch_strings("late");
         patch_relocs("late");
+#ifdef SAN6
+        crt_cp932();
+        patch_name_check();
+#endif
     }
     static DWORD(WINAPI * f)(void);
     if (!f) f = (void *)real("timeGetTime");
