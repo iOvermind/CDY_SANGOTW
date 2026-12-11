@@ -1,4 +1,5 @@
-"""GRAPH.S4 of 三國志Ⅳ with PK (Steam San4WPK) with the command labels in Traditional Chinese.
+"""GRAPH.S4 of 三國志Ⅳ with PK (Steam San4WPK) with the command labels, the names on three command icons,
+the single-kanji keys 將 內 and the 殘資金 button in Traditional Chinese.
 
 GRAPH.S4 is LS11 with one part (tools/img_san4.py). From 0x2E74 it holds 60 command labels, 32x16 in 2
 planes (2 bytes per 8 pixels, plane 0 first): two 16-px glyphs of 1 px strokes on rows 1-13, colour 2
