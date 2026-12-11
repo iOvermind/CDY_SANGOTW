@@ -46,7 +46,9 @@ PIXEL = {'DottedSongtiSquareRegular.otf': 13,   # 點點像素體 方形 (GPL-2.
          'Cubic_11.ttf': 12,                    # 俐方體 11 號 (SIL OFL 1.1, from M+ gothic 12r)
          'BoutiqueBitmap9x9_1.93.ttf': 10,      # 精品點陣體 9x9 (SIL OFL 1.1)
          'BoutiqueBitmap9x9_Bold_1.93.ttf': 10,
-         'ChillBitmap_16px.ttf': 16}            # 寒蟬點陣體 16 px (SIL OFL 1.1)
+         'ChillBitmap_16px.ttf': 16,            # 寒蟬點陣體 16 px (SIL OFL 1.1)
+         'fusion-poke-pixel-normal-zh_tw.ttf': 13,   # 融合口袋像素字體 (SIL OFL 1.1, from 縫合像素字體)
+         'fusion-poke-pixel-narrow-zh_tw.ttf': 13}
 DOT = 20
 N8 = [(dx, dy) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dx or dy]
 
