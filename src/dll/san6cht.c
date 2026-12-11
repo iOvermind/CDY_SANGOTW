@@ -1539,9 +1539,28 @@ static void patch_name_check(void) {
  * the window's default context, so they could not be switched on there. The default context stays,
  * and the game's NULL association on detach is dropped too. */
 static HIMC WINAPI hk_ImmAssociateContext(HWND h, HIMC c) {
-    (void)c;
-    ImmAssociateContextEx(h, NULL, IACE_DEFAULT);
+    BOOL ok = ImmAssociateContextEx(h, NULL, IACE_DEFAULT);
+    slog("ime: associate hwnd=%p game ctx=%p -> default (%d), now ctx=%p", (void *)h, (void *)c, ok, (void *)ImmGetContext(h));
     return NULL;
+}
+
+/* Diagnostics: the name box asks ImmGetOpenStatus of its own context on every focus change, so this is
+ * where the focused box's real input state is logged. */
+static BOOL WINAPI hk_ImmGetOpenStatus(HIMC c) {
+    static int n;
+    if (n < 40) {
+        n++;
+        HWND f = GetFocus();
+        HIMC fc = f ? ImmGetContext(f) : NULL;
+        HKL kl = GetKeyboardLayout(0);
+        char cls[32] = "";
+        if (f) GetClassNameA(f, cls, sizeof cls);
+        slog("ime: focus=%p class=%s enabled=%d unicode=%d ctx=%p open=%d layout=%p isime=%d game ctx=%p",
+             (void *)f, cls, f ? IsWindowEnabled(f) : -1, f ? IsWindowUnicode(f) : -1, (void *)fc,
+             fc ? ImmGetOpenStatus(fc) : -1, (void *)kl, ImmIsIME(kl), (void *)c);
+        if (fc) ImmReleaseContext(f, fc);
+    }
+    return ImmGetOpenStatus(c);
 }
 #endif
 
@@ -1552,6 +1571,7 @@ static Hook g_hooks[] = {
 #ifdef SAN6
     {"kernel32.dll", "GetACP", hk_GetACP},
     {"imm32.dll", "ImmAssociateContext", hk_ImmAssociateContext},
+    {"imm32.dll", "ImmGetOpenStatus", hk_ImmGetOpenStatus},
 #endif
     {"gdi32.dll", "CreateFontA", hk_CreateFontA},
     {"gdi32.dll", "CreateFontIndirectA", hk_CreateFontIndirectA},
