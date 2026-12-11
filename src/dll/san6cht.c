@@ -1248,13 +1248,18 @@ static void watch(HWND h, UINT m) {
  * inside code (codec_reserve), so they go out again unchanged. docs/notes/save-path.md. */
 
 #define WPATH 1024
-static LONG g_path_logs;
+static LONG g_path_logs, g_recent_n;
+static char g_recent[8][WPATH * 3 + 32]; /* the last paths, past the log's first 300, for on_fault */
 
 static void log_path(const char *fn, const wchar_t *w, int n) {
-    if (InterlockedIncrement(&g_path_logs) > 300) return;
     char u[WPATH * 3];
     utf8(w, n, u, sizeof u);
-    slog("path %s %s", fn, u);
+    if (InterlockedIncrement(&g_path_logs) <= 300) {
+        slog("path %s %s", fn, u);
+        return;
+    }
+    LONG k = InterlockedIncrement(&g_recent_n) & 7;
+    snprintf(g_recent[k], sizeof g_recent[k], "%s %s", fn, u);
 }
 
 static wchar_t *wide_or_null(Wide *w, const char *s) {
@@ -1644,6 +1649,54 @@ static void read_ini(void) {
     slog("fonts: fixed %s, proportional %s, line height %d%%", a, b, g_line_pct);
 }
 
+/* ---- crashes -------------------------------------------------------------------------------- */
+
+/* "module+offset" of a, or the bare address outside any module. */
+static void where(void *a, char *out, int cap) {
+    HMODULE m;
+    char path[MAX_PATH];
+    if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                           (LPCSTR)a, &m) && GetModuleFileNameA(m, path, MAX_PATH)) {
+        const char *base = strrchr(path, '\\');
+        snprintf(out, cap, "%s+%lX", base ? base + 1 : path, (unsigned long)((char *)a - (char *)m));
+    } else {
+        snprintf(out, cap, "%p", a);
+    }
+}
+
+/* Every fault the game raises (first chance: one the game handles itself shows up too, followed by more
+ * log), with its place, registers and the code addresses on the stack, so a crash in the field says where
+ * it happened. The log is written without its lock, which the faulting thread may hold. */
+static LONG CALLBACK on_fault(EXCEPTION_POINTERS *e) {
+    static LONG n;
+    DWORD code = e->ExceptionRecord->ExceptionCode;
+    if (!g_log || (code & 0xF0000000) != 0xC0000000 || InterlockedIncrement(&n) > 16) return EXCEPTION_CONTINUE_SEARCH;
+    CONTEXT *c = e->ContextRecord;
+    char at[MAX_PATH + 16], s[MAX_PATH + 16];
+    where(e->ExceptionRecord->ExceptionAddress, at, sizeof at);
+    fprintf(g_log, "[%lu] FAULT %08lX at %s", GetTickCount(), code, at);
+    if (code == EXCEPTION_ACCESS_VIOLATION && e->ExceptionRecord->NumberParameters >= 2)
+        fprintf(g_log, " (%s %08lX)", e->ExceptionRecord->ExceptionInformation[0] ? "writing" : "reading",
+                (unsigned long)e->ExceptionRecord->ExceptionInformation[1]);
+    fprintf(g_log, "\n  eax=%08lX ebx=%08lX ecx=%08lX edx=%08lX esi=%08lX edi=%08lX ebp=%08lX esp=%08lX\n  stack:",
+            c->Eax, c->Ebx, c->Ecx, c->Edx, c->Esi, c->Edi, c->Ebp, c->Esp);
+    DWORD *sp = (DWORD *)c->Esp;
+    for (int i = 0, shown = 0; i < 256 && shown < 16 && !IsBadReadPtr(sp + i, 4); i++) {
+        HMODULE m;
+        if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                               (LPCSTR)sp[i], &m)) {
+            where((void *)sp[i], s, sizeof s);
+            fprintf(g_log, " %s", s);
+            shown++;
+        }
+    }
+    fputc('\n', g_log);
+    for (LONG k = g_recent_n - 7; k <= g_recent_n; k++)
+        if (k > 0 && g_recent[k & 7][0]) fprintf(g_log, "  recent path %s\n", g_recent[k & 7]);
+    fflush(g_log);
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+
 BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID reserved) {
     (void)reserved;
     if (reason != DLL_PROCESS_ATTACH) return TRUE;
@@ -1667,6 +1720,7 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID reserved) {
     snprintf(path, sizeof path, "%s\\result\\" TAG ".log", g_dir);
     g_log = fopen(path, "w");
     slog(TAG " loaded into %s; winmm forwards missing: %d", g_dir, miss);
+    AddVectoredExceptionHandler(1, on_fault);
     g_active = 1;
     read_ini();
     load_private_fonts();
