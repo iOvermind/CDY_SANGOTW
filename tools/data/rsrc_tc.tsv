@@ -666,7 +666,7 @@ dialog-201-0	~5a946e7dfdba	對象群雄(&G)...
 dialog-201-1	~0f8e5b4de960	確定
 dialog-201-2	~67847e89ae19	取消
 dialog-201-3	~16e3815ed0da	說明(&H)
-dialog-203-title	~f07603f8cf2c	新武將作成
+dialog-203-title	~f07603f8cf2c	製作新武將
 dialog-203-0	~9dc5c0037308	基本
 dialog-203-1	~172ecb85c19b	姓(&A)
 dialog-203-3	~22364cb87be6	名(&B)
@@ -961,7 +961,7 @@ dialog-270-title	~dfdf9288ed3b	檢查訊息
 dialog-270-0	~6fb3f900cf81	武將
 dialog-270-1	~0fa963cec616	都市
 dialog-270-2	~b8cd0ddbc087	群雄
-dialog-270-9	~7a5675d0117d	訊息作成
+dialog-270-9	~7a5675d0117d	製作訊息
 dialog-270-11	~33551faa7b72	將軍
 dialog-270-12	~5faa97ac091b	官爵
 dialog-270-13	~07a0df7bce2f	州
@@ -1728,7 +1728,7 @@ dialog-463-8	~0ef0cd7dca1f	軍糧
 dialog-463-10	~c6ef376dbc40	人德
 dialog-463-12	~ae2e5b11ce8b	勢力名
 dialog-463-14	~b077454b6773	勢力名最多為四個全形文字。
-dialog-464-title	~217fe76b98e6	新寶物作成
+dialog-464-title	~217fe76b98e6	製作新寶物
 dialog-464-1	~1be7ae4fc257	名稱
 dialog-464-3	~ddd9caf253e2	變更圖形(&G)...
 dialog-464-4	~165587692443	種類
