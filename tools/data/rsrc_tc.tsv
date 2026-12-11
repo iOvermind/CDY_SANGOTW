@@ -698,7 +698,7 @@ dialog-203-33	~abe522841f24	魅力
 dialog-203-34	~0f8e5b4de960	確定
 dialog-203-35	~67847e89ae19	取消
 dialog-203-36	~16e3815ed0da	說明(&H)
-dialog-203-51	~2484c7ea6ae1	※姓、名和字最多為兩個全形文字，讀音最多為十個半形片假名。
+dialog-203-51	~2484c7ea6ae1	※姓、名和字最多各為兩個全形文字。
 dialog-203-54	~d54d12f95c41	姓名
 dialog-203-55	~2349dbe16ad7	理想(&Y)
 dialog-203-58	~da8bd1c2f5aa	劇本8 (183年) : 

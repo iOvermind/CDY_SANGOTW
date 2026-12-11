@@ -75,6 +75,11 @@ def not_big5(tc):
     return [ch for ch in tc if ch >= '\x80' and ch.encode('cp950', 'replace') == b'?']
 
 
+# Controls the Chinese edition hides: {dialog: {index: id}}. The ﾙﾋﾞ (a reading in half-width katakana)
+# means nothing for Chinese names; the game accepts it empty (RVA 0x195E3C skips the check).
+HIDDEN = {203: {7: 4294967295, 8: 1100}}
+
+
 def placed(template, moves):
     """(template with the rects of moves {index: (id, rect)}, [problems]); the build stops on a problem."""
     controls = rsrc.dialog_layout(template).controls
@@ -111,6 +116,11 @@ def main(image, outdir, tsv=TSV, rc_name='san6cht.rc'):
         if rtype == rsrc.RT_DIALOG and name in geometry:
             built, wrong = placed(built, geometry.pop(name))
             errors += [f'dialog {name}: {w}' for w in wrong]
+        if rtype == rsrc.RT_DIALOG and name in HIDDEN and tsv == TSV:
+            controls = rsrc.dialog_layout(built).controls
+            errors += [f'dialog {name}: hidden control {i} is not id {cid}' for i, cid in HIDDEN[name].items()
+                       if i >= len(controls) or controls[i].id != cid]
+            built = rsrc.hide(built, HIDDEN[name])
         fname = f'{rsrc.KINDS[rtype]}_{name}.bin'
         with open(os.path.join(outdir, fname), 'wb') as f:
             f.write(built)

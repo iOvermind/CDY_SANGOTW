@@ -278,6 +278,17 @@ def place(b, rects):
     return bytes(out)
 
 
+def hide(b, indices):
+    """b with the controls at indices made invisible and disabled (no mnemonic or tab reaches them)."""
+    out, layout = bytearray(b), dialog_layout(b)
+    ex = struct.unpack_from('<HH', b, 0) == (1, 0xffff)
+    for i in indices:
+        at = layout.controls[i].at - (4 if ex else 8)
+        style, = struct.unpack_from('<I', out, at)
+        struct.pack_into('<I', out, at, (style & ~0x10000000) | 0x08000000)
+    return bytes(out)
+
+
 def parse_strings(block, b):
     r, tokens = Reader(b), []
     for i in range(16):
