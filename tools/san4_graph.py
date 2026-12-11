@@ -157,14 +157,17 @@ def build(game, out):
     return part, bytes(d)
 
 
-def preview(old, new, path, zoom=3):
-    """Every label, original left and new right, in the stand-in colours of img_san4.LABEL."""
+# The labels' two planes are the low bits of colours 12-15 (inferred: the command icons store their names
+# with all planes, the same bands in colours 14 and 15); the preview shows them so, on colour 8.
+def preview(old, new, path, zoom=3, game=None):
+    """Every label, original left and new right."""
     cols, cw, ch = 6, (32 * zoom) * 2 + 12, 16 * zoom + 6
     sheet = Image.new('RGB', (cols * cw, (60 + cols - 1) // cols * ch), (60, 0, 60))
     for k in range(60):
         o = LABELS + 128 * k
         for half, src in enumerate((old, new)):
-            im = img_san4.indexed(*img_san4.planar(src[o:o + 128], 32, 16, 2, 0), img_san4.LABEL)
+            g = img_san4.global_palette(game)
+            im = img_san4.indexed(*img_san4.planar(src[o:o + 128], 32, 16, 2, 0), [g[8], g[13], g[14], g[15]])
             sheet.paste(im.resize((32 * zoom, 16 * zoom), Image.NEAREST),
                         ((k % cols) * cw + half * (32 * zoom + 2), (k // cols) * ch))
     sheet.save(path)
@@ -173,5 +176,5 @@ def preview(old, new, path, zoom=3):
 if __name__ == '__main__':
     game, out = sys.argv[1:3]
     old, new = build(game, out)
-    preview(old, new, os.path.join(out, 'graph_preview.png'))
+    preview(old, new, os.path.join(out, 'graph_preview.png'), game=game)
     print(f'{len(LABEL_TC)} of 60 labels redrawn -> {out}/san4cht/GRAPH.S4', file=sys.stderr)

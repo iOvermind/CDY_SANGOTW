@@ -21,16 +21,14 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import glyph_fit, img_san4, san4_graph
 
 N8 = [(dx, dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1) if dx or dy]
-BOX = (13, 12)  # the panel's glyphs: 12 rows, 12-13 columns
-# (char, old glyph's region with its ring x0 y0 x1 y1 (exclusive), face colour, ring colour, dx): the new
-# glyph is centred in the region, then moved dx; the dx are the placements that encode into the chunk's room
-RINGED = [('發', (34, 57, 49, 71), 10, 15, 0),
-          ('發', (185, 53, 200, 67), 10, 14, 1),
-          ('價', (192, 205, 207, 220), 10, 14, 0)]
-# 殘資金: the old 残 (face, light and plate) and where the four buttons' copies start (their top-left x, y)
-LIT = ('殘', (161, 89, 178, 103), 8, 15, 11)
-LIT_AT = [(163, 90), (163, 166), (163, 242), (163, 318)]  # new glyph's top-left in each button
-LIT_ROWS = [84, 160, 236, 312]  # the buttons' top rows (all four identical)
+# Each new glyph is fitted into the box of the old glyph's face, at its place (殘 excepted, see LIT):
+# (char, old glyph's region with its ring x0 y0 x1 y1 (exclusive), face colour, ring colour, face box x y w h)
+RINGED = [('發', (34, 57, 49, 71), 10, 15, (35, 58, 13, 12)),
+          ('發', (185, 53, 200, 67), 10, 14, (185, 54, 13, 12)),
+          ('價', (192, 205, 207, 220), 10, 14, (192, 206, 14, 13))]
+# 殘資金: the old 残 (face, light and plate), its face box in the first button, and the four buttons' top rows
+LIT = ('殘', (161, 89, 178, 103), 8, 15, 11, (163, 90, 13, 12))  # 1 px smaller than the old 残 (14x13): the chunk's room
+LIT_ROWS = [84, 160, 236, 312]  # all four buttons are identical
 
 
 def encode(px, W, h):
@@ -92,34 +90,33 @@ def checker(px, W, x0, x1, y):
     return {(x + y) % 2: px[y * W + x] for x in range(x0, x1)}
 
 
-def glyph(ch, f, scale):
-    return glyph_fit.small(ch, f, scale, BOX)[0]
+def glyph(ch, font, box):
+    """ch fitted into box (w, h): (x, y) ink."""
+    w, h = box
+    return glyph_fit.small(ch, font, glyph_fit.fit(ch, font, (w, h), square=True), (w, h))[0]
 
 
-def panel(px, W, f, scale):
-    for ch, (x0, y0, x1, y1), face, ring, dx in RINGED:
+def panel(px, W, f):
+    for ch, (x0, y0, x1, y1), face, ring, (bx, by, bw, bh) in RINGED:
         plate = checker(px, W, x0, x1, y0 - 1)
         for y in range(y0, y1):
             for x in range(x0, x1):
                 px[y * W + x] = plate[(x + y) % 2]
-        g = glyph(ch, f, scale)
-        gw, gh = max(x for x, _ in g) + 1, max(y for _, y in g) + 1
-        ox, oy = (x0 + x1 - gw) // 2 + dx, (y0 + y1 - gh) // 2
-        ink = {(ox + x, oy + y) for x, y in g}
+        ink = {(bx + x, by + y) for x, y in glyph(ch, f, (bw, bh))}
         for x, y in ink:
             for dx, dy in N8:
                 if (x + dx, y + dy) not in ink:
                     px[(y + dy) * W + x + dx] = ring
         for x, y in ink:
             px[y * W + x] = face
-    ch, (x0, y0, x1, y1), face, light, plate = LIT
-    g = glyph(ch, f, scale)
-    for top, (ox, oy) in zip(LIT_ROWS, LIT_AT):
+    ch, (x0, y0, x1, y1), face, light, plate, (bx, by, bw, bh) = LIT
+    g = glyph(ch, f, (bw, bh))
+    for top in LIT_ROWS:
         dy0 = top - LIT_ROWS[0]
         for y in range(y0 + dy0, y1 + dy0):
             for x in range(x0, x1):
                 px[y * W + x] = plate
-        ink = {(ox + x, oy + y) for x, y in g}
+        ink = {(bx + x, by + dy0 + y) for x, y in g}
         for x, y in ink:
             if (x + 1, y + 1) not in ink:
                 px[(y + 1) * W + x + 1] = light
@@ -131,9 +128,7 @@ def build(game, out):
     data = bytearray(open(os.path.join(game, 'PACKGRP2.S4'), 'rb').read())
     px, W, h, end = img_san4.npk(data, 0)
     px = bytearray(px)
-    f = san4_graph.font()
-    scale = glyph_fit.fit('發價殘', f, BOX, square=True)
-    panel(px, W, f, scale)
+    panel(px, W, san4_graph.font())
     body = encode(px, W, h)
     room = end - 0x30
     assert len(body) <= room, f'PACKGRP2 chunk 0: {len(body)} bytes, room for {room}'
