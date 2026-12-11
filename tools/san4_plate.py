@@ -1,9 +1,10 @@
-"""The 「三國英雄列伝」 plate of 三國志Ⅳ with PK (Steam San4WPK) in Traditional Chinese: 伝 -> 傳.
+"""The 「三國英雄列伝」 plate of 三國志Ⅳ with PK (Steam San4WPK) in Traditional Chinese: 三國英雄列傳.
 
-NEWGRP.S4 part 5 (112x24, 4 planes, uncompressed): the plate's lettering is hand-drawn, colour 0, 1 px
-strokes on colour 14, 12-13 rows tall. A font fitted to 12 rows fills 傳's 專 solid, so 傳 is drawn the
-same way: 伝's own 亻 is kept and 云 becomes a hand-drawn 專 as tall as 英 (rows 5-17). NEWGRP is packed
-again with its own LS11 dictionary.
+NEWGRP.S4 part 5 (112x24, 4 planes, uncompressed): the plate's lettering is hand-drawn, colour 0 on colour
+14, in the paper rows 5-18 (the tallest glyph, 英, fills rows 5-17). All six characters are drawn again in
+通格像素黑體 (Tong Pixel Sans 14, SIL OFL 1.1, tools/data/fonts/tong_pixel_sans), the face of the map city
+names: 13x13 dots unscaled, rows 5-17 like the original, one per 16-px cell, the row centred across the
+old lettering. NEWGRP is packed again with its own LS11 dictionary.
 
 LOGO.S4 needs nothing: the game reads only its chunk 0 (the KOEI mark) and chunk 4 (the copyright lines);
 chunks 1-3, 歴史シミュレーションゲーム among them, are never loaded (one reference to the file, reading
@@ -14,38 +15,27 @@ Run with the repo's .venv (Pillow)."""
 import os, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import img_san4, ls11, san4_graph
+import img_san4, ls11, map_lettering, san4_graph
 
 PLATE = (5, 112, 24)                          # NEWGRP part, width, height
-ERASE = (93, 5, 103, 19)                      # 伝's 云 (x0, y0, x1, y1 exclusive); its 亻 is columns 88-92
+PAPER_BOX = (5, 5, 107, 19)                   # the paper inside the frame (x0, y0, x1, y1 exclusive)
 PAPER, INK = 14, 0
-ZHUAN = (94, 5, ["....#....",               # 專, drawn at (94, 5): 1 px gap to 亻's top
-                 "#########",
-                 "....#....",
-                 ".#######.",
-                 ".#..#..#.",
-                 ".#######.",
-                 ".#..#..#.",
-                 ".#######.",
-                 "..#...#..",
-                 "#########",
-                 ".#....#..",
-                 "..#...#..",
-                 "....###.."])
+TEXT, TOP = '三國英雄列傳', 5
 
 
 def plate(part):
     _, w, h = PLATE
     px = bytearray(img_san4.planar(part, w, h)[0])
-    x0, y0, x1, y1 = ERASE
+    x0, y0, x1, y1 = PAPER_BOX
+    old = [x for y in range(y0, y1) for x in range(x0, x1) if px[y * w + x] == INK]
+    left = (min(old) + max(old) + 1 - (map_lettering.PITCH * (len(TEXT) - 1) + map_lettering.EM)) // 2
     for y in range(y0, y1):
         for x in range(x0, x1):
             px[y * w + x] = PAPER
-    bx, by, rows = ZHUAN
-    for y, row in enumerate(rows):
-        for x, c in enumerate(row):
-            if c == '#':
-                px[(by + y) * w + bx + x] = INK
+    glyphs = map_lettering.font()
+    for i, ch in enumerate(TEXT):
+        for x, y in glyphs[ch]:
+            px[(TOP + y) * w + left + map_lettering.PITCH * i + x] = INK
     return san4_graph.planar(px, w, h, 4)
 
 

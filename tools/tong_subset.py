@@ -1,5 +1,5 @@
 """The glyphs of 通格像素黑體 (Tong Pixel Sans 14, SIL OFL 1.1, github.com/fontpixel/tong-pixel-sans) that the
-map city names of 三國志Ⅳ, Ⅴ and Ⅵ use, copied into tools/data/fonts/tong_pixel_sans/glyphs.txt.
+map city names of 三國志Ⅳ, Ⅴ and Ⅵ and San4's 「三國英雄列傳」 plate use, copied into tools/data/fonts/tong_pixel_sans/glyphs.txt.
 
 The font's sources are plain text: glyphs/<group>/<page>xx.txt, a block per character (code point line,
 status line, then a Han glyph's 13 rows of 13 dots, set at x 1-13, y 0-12 of a 14x14 cell). The TC group
@@ -14,10 +14,11 @@ OUT = os.path.join(HERE, 'data', 'fonts', 'tong_pixel_sans', 'glyphs.txt')
 # the names lists: (file, column holding the Traditional Chinese, kinds column, kind)
 NAMES = [('san4_names.tsv', 'tc', 'kind'), ('san5_names.tsv', 'tc', 'kind'), ('names_tc.tsv', 'tc', 'kinds')]
 EXTRA = '安定弘農'   # on San4's map though not San4 cities
+PLATE = '三國英雄列傳'  # San4's title plate (tools/san4_plate.py)
 
 
 def chars():
-    out = set(EXTRA)
+    out = set(EXTRA + PLATE)
     for name, tc, kind in NAMES:
         with open(os.path.join(HERE, 'data', name), encoding='utf-8') as f:
             out |= {c for r in csv.DictReader(f, delimiter='\t') if 'city' in r[kind].split(',') for c in r[tc]}
