@@ -6,7 +6,7 @@ on rows 1-4 and 11-13 and colour 3 on rows 5-10, so each glyph has a lighter mid
 labels whose text changes are redrawn; the others, and every other picture, keep their bytes.
 
 The new glyphs are fitted stroke by stroke (tools/glyph_fit.py: 1 px strokes, no stroke lost) into the
-originals' 14x13 box, one per 16-px cell. SAN4_GRAPH_FONT picks the face (a file in the macOS font
+originals' 14x13 box, one per 16-px cell, in 儷宋 Pro. SAN4_GRAPH_FONT picks another face (a file in the macOS font
 folders, '#n' for a .ttc index).
 
   python3 -I tools/san4_graph.py <San4WPK dir> <out dir>   writes <out>/san4cht/GRAPH.S4 and graph_preview.png
@@ -32,7 +32,7 @@ TOP = 1          # their first row
 BAND = (5, 10)   # rows in colour 3; the rest of the glyph is colour 2
 FONT_DIRS = ('/System/Library/AssetsV2/com_apple_MobileAsset_Font*/*/AssetData', '/System/Library/Fonts',
              '/System/Library/Fonts/Supplemental', '/Library/Fonts', os.path.expanduser('~/Library/Fonts'))
-FONT = os.environ.get('SAN4_GRAPH_FONT', 'LiHeiPro.ttf')
+FONT = os.environ.get('SAN4_GRAPH_FONT', 'LiSongPro.ttf')  # 儷宋 Pro (user's choice 2026-12-11)
 
 
 def font():

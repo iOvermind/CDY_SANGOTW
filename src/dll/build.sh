@@ -2,7 +2,7 @@
 # Build the proxy winmm.dll (32-bit) with mingw-w64, plus the 字碼表 it reads.
 #   src/dll/build.sh        三國志Ⅵ: build/winmm.dll, build/san6cht.tbl
 #   src/dll/build.sh san3   三國志Ⅲ: build/san3/winmm.dll, san3cht.tbl, san3cht/SCEDATA*.S3 and HEXINF.BMP
-#   src/dll/build.sh san4   三國志Ⅳ: build/san4/winmm.dll, san4cht.tbl, san4cht/MESSAGE.S4
+#   src/dll/build.sh san4   三國志Ⅳ: build/san4/winmm.dll, san4cht.tbl, san4cht/ (MESSAGE.S4, GRAPH.S4, ...)
 #   src/dll/build.sh san5   三國志Ⅴ: build/san5/winmm.dll, san5cht.tbl, san5cht/ (MESSAGE.S5, SNDATA.S5, TAIKI.S5, BTNGRP.S5)
 # The translated resources and exe strings need the decrypted exe image at work/dump/san6_dump.bin
 # (san3_dump.bin); the San6 toolbar bitmaps come from the 繁中光碟版 exe at work/x_san6pk/SAN6.EXE.
@@ -30,6 +30,7 @@ if [ "$1" = san4 ]; then
   mkdir -p $OUT
   python3 -I ../../tools/build_rsrc.py ../../work/dump/san4_dump.bin $OUT/rsrc ../../tools/data/san4_rsrc_tc.tsv san4cht.rc
   python3 -I ../../tools/san4_build.py data $OUT
+  ../../.venv/bin/python -I ../../tools/san4_graph.py ../../original/San4WPK $OUT
   python3 -I ../../tools/san4_build.py header ../../work/dump/san4_dump.bin $OUT/exe_tc.h
   i686-w64-mingw32-windres -c 65001 -I $OUT/rsrc $OUT/rsrc/san4cht.rc -O coff -o $OUT/rsrc.o
   i686-w64-mingw32-gcc -O2 -Wall -Wextra -Wno-missing-field-initializers -I$OUT -shared -static-libgcc -o $OUT/winmm.dll \
