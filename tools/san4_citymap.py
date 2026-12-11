@@ -19,7 +19,7 @@ Every new glyph is 儷黑 Pro (FONT; one face for the whole set), fitted by tool
   python3 -I tools/san4_citymap.py <San4WPK dir> <out dir>   writes <out>/san4cht/MAINCG.S4, MMAP.S4
 Run with the repo's .venv (Pillow)."""
 import glob, os, sys, zlib
-from PIL import ImageFont
+from PIL import Image, ImageDraw, ImageFont
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import glyph_fit, img_san4, ls11, san4_graph
@@ -35,12 +35,30 @@ MAP_FACE, MAP_RING = (31, 45, 47, 180, 189), (50, 16, 245)
 
 # every name in one face, fitted (tools/glyph_fit.py): 儷黑 Pro like San6's (user's choice 2026-12-11)
 FONT = os.environ.get('SAN4_CITY_FONT', 'LiHeiPro.ttf')
+# pixel fonts, drawn as they are (not fitted): file name -> dots a side of the em square. Each is rendered
+# with a dot 20 px wide and sampled at the dots' centres; its em square is centred on the old glyph's box
+# (the ink is not: a long stroke on one side, like 會's 人, would push the body off centre).
+PIXEL = {'DottedSongtiSquareRegular.otf': 13,   # 點點像素體 方形 (GPL-2.0, from 文泉驛點陣宋體 12 px)
+         'ChangBanDianSong-12.ttf': 12}         # 長坂點宋 12 (SIL OFL 1.1, from KHドット道玄坂12)
+DOT = 20
 N8 = [(dx, dy) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dx or dy]
+
+
+def pixel(ch, font, em):
+    """The dots of ch: {(column, row)} of the em square."""
+    im = Image.new('L', ((em + 2) * DOT, (em + 2) * DOT), 0)
+    ImageDraw.Draw(im).text((0, 0), ch, fill=255, font=font)
+    return {(i, j) for j in range(em + 2) for i in range(em + 2) if im.getpixel((i * DOT + DOT // 2, j * DOT + DOT // 2)) > 128}
 
 
 def glyph(ch, box, font):
     """The face's points, in the picture."""
     bx, by, w, h = box
+    font, em, top, rows = font
+    if em:
+        dots = pixel(ch, font, em)
+        ox, oy = bx + (w - em) // 2, by + (h - rows) // 2 - top
+        return {(ox + x, oy + y) for x, y in dots}
     ink = glyph_fit.small(ch, font, glyph_fit.fit(ch, font, (w, h), square=True), (w, h))[0]
     return {(bx + x, by + y) for x, y in ink}
 
@@ -136,7 +154,14 @@ def build(game, out):
         (h for d in san4_graph.FONT_DIRS for h in glob.glob(os.path.join(d, name))), None)
     if not path:
         sys.exit(f'{name} not found')
-    f = ImageFont.truetype(path, 15 * glyph_fit.K, index=int(index or 0))
+    em = PIXEL.get(os.path.basename(path))
+    if em:
+        face = ImageFont.truetype(path, em * DOT, index=int(index or 0))
+        chars = [c for c, _ in TILES.values()] + [c for c, _ in MAP]
+        ys = [y for c in chars for _, y in pixel(c, face, em)]
+        f = (face, em, min(ys), max(ys) - min(ys) + 1)     # the set's first row and its height in dots
+    else:
+        f = (ImageFont.truetype(path, 15 * glyph_fit.K, index=int(index or 0)), 0, 0, 0)
     os.makedirs(os.path.join(out, 'san4cht'), exist_ok=True)
     open(os.path.join(out, 'san4cht', 'MAINCG.S4'), 'wb').write(maincg(game, f))
     open(os.path.join(out, 'san4cht', 'MMAP.S4'), 'wb').write(mmap(game, f))
