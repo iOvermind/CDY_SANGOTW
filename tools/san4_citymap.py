@@ -14,9 +14,7 @@ old colour where it falls on the old face or ring, and elsewhere takes the pictu
 glyphs' proportions from a fixed hash of the place. Where the old glyph was and the new one is not, the
 terrain is filled in from its neighbours.
 
-壽, 吳 and 縣 are fitted (tools/glyph_fit.py) in 隸變-繁 like San5's buttons, 辨 in the font of
-tools/san4_graph.py; 會 and 晉 run together in 12 rows of a fitted font, so they are drawn by hand like the
-old 1 px strokes (HAND).
+Every new glyph is 儷黑 Pro (FONT; one face for the whole set), fitted by tools/glyph_fit.py.
 
   python3 -I tools/san4_citymap.py <San4WPK dir> <out dir>   writes <out>/san4cht/MAINCG.S4, MMAP.S4
 Run with the repo's .venv (Pillow)."""
@@ -35,44 +33,14 @@ MAP = [('縣', (625, 225, 14, 13)), ('晉', (625, 418, 14, 12)), ('壽', (913, 7
 MAP_W = 1536
 MAP_FACE, MAP_RING = (31, 45, 47, 180, 189), (50, 16, 245)
 
-HAND = {'會': ["......##......",                # 亼's 一 is the box's top: 12 rows have no room for both
-               "...###..###...",
-               "###........###",
-               "..##########..",
-               "..#.#.##.#.#..",
-               "..##########..",
-               "..............",
-               "...########...",
-               "...#......#...",
-               "...########...",
-               "...#......#...",
-               "...########..."],
-        '晉': [".############.",
-               "....#.....#...",
-               "...#..#..#..#.",
-               "..#####.#####.",
-               "..............",
-               "##############",
-               "..............",
-               "...########...",
-               "...#......#...",
-               "...########...",
-               "...#......#...",
-               "...########..."]}
-# fitted in 隸變-繁 like San5's buttons (user's choice 2026-12-11); the others in tools/san4_graph.py's font
-LIBIAN = {'壽', '吳', '縣'}
-LIBIAN_FONT = 'Libian.ttc#1'
+# every name in one face, fitted (tools/glyph_fit.py): 儷黑 Pro like San6's (user's choice 2026-12-11)
+FONT = os.environ.get('SAN4_CITY_FONT', 'LiHeiPro.ttf')
 N8 = [(dx, dy) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dx or dy]
 
 
 def glyph(ch, box, font):
     """The face's points, in the picture."""
     bx, by, w, h = box
-    if ch in HAND:
-        rows = HAND[ch]
-        assert len(rows) == h and all(len(r) == w for r in rows), ch
-        return {(bx + x, by + y) for y, r in enumerate(rows) for x, c in enumerate(r) if c == '#'}
-    font = font[ch in LIBIAN]
     ink = glyph_fit.small(ch, font, glyph_fit.fit(ch, font, (w, h), square=True), (w, h))[0]
     return {(bx + x, by + y) for x, y in ink}
 
@@ -163,11 +131,12 @@ def mmap(game, font):
 
 
 def build(game, out):
-    name, _, index = LIBIAN_FONT.partition('#')
-    path = next((h for d in san4_graph.FONT_DIRS for h in glob.glob(os.path.join(d, name))), None)
+    name, _, index = FONT.partition('#')
+    path = name if os.path.isfile(name) else next(
+        (h for d in san4_graph.FONT_DIRS for h in glob.glob(os.path.join(d, name))), None)
     if not path:
-        sys.exit(f'{name} not found (Font Book: 隸變-繁)')
-    f = (san4_graph.font(), ImageFont.truetype(path, 15 * glyph_fit.K, index=int(index or 0)))
+        sys.exit(f'{name} not found')
+    f = ImageFont.truetype(path, 15 * glyph_fit.K, index=int(index or 0))
     os.makedirs(os.path.join(out, 'san4cht'), exist_ok=True)
     open(os.path.join(out, 'san4cht', 'MAINCG.S4'), 'wb').write(maincg(game, f))
     open(os.path.join(out, 'san4cht', 'MMAP.S4'), 'wb').write(mmap(game, f))
