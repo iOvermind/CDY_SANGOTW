@@ -42,7 +42,11 @@ FONT = os.environ.get('SAN4_CITY_FONT', 'LiHeiPro.ttf')
 # with a dot 20 px wide and sampled at the dots' centres; its em square is centred on the old glyph's box
 # (the ink is not: a long stroke on one side, like 會's 人, would push the body off centre).
 PIXEL = {'DottedSongtiSquareRegular.otf': 13,   # 點點像素體 方形 (GPL-2.0, from 文泉驛點陣宋體 12 px)
-         'ChangBanDianSong-12.ttf': 12}         # 長坂點宋 12 (SIL OFL 1.1, from KHドット道玄坂12)
+         'ChangBanDianSong-12.ttf': 12,         # 長坂點宋 12 (SIL OFL 1.1, from KHドット道玄坂12)
+         'Cubic_11.ttf': 12,                    # 俐方體 11 號 (SIL OFL 1.1, from M+ gothic 12r)
+         'BoutiqueBitmap9x9_1.93.ttf': 10,      # 精品點陣體 9x9 (SIL OFL 1.1)
+         'BoutiqueBitmap9x9_Bold_1.93.ttf': 10,
+         'ChillBitmap_16px.ttf': 16}            # 寒蟬點陣體 16 px (SIL OFL 1.1)
 DOT = 20
 N8 = [(dx, dy) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dx or dy]
 
@@ -146,8 +150,11 @@ def mmap(game, font):
     areas = [(bx - 1, by - 1, bx + w + 1, by + h + 1) for _, (bx, by, w, h) in MAP]
     sh = shares([get(x, y) for x0, y0, x1, y1 in areas for y in range(y0, y1) for x in range(x0, x1)],
                 MAP_FACE, MAP_RING)
-    for (ch, box), area in zip(MAP, areas):
-        redraw(get, put, area, glyph(ch, box, font), MAP_FACE, MAP_RING, sh)
+    for (ch, box), (x0, y0, x1, y1) in zip(MAP, areas):
+        face = glyph(ch, box, font)                # a pixel font's glyph can be larger than the old box
+        area = (min([x0] + [x - 1 for x, _ in face]), min([y0] + [y - 1 for _, y in face]),
+                max([x1] + [x + 2 for x, _ in face]), max([y1] + [y + 2 for _, y in face]))
+        redraw(get, put, area, face, MAP_FACE, MAP_RING, sh)
     return bytes(d)
 
 
