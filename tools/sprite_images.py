@@ -139,7 +139,7 @@ GLYPHS = {
                'fusion': dict(font=FUSION, px=12, cell=(13, None, 'xy', 15)),
                'cubic': dict(font=CUBIC, px=12, cell=(13, None, 'xy', 15)),
                'songti_aa': dict(font=SONGTI, px=15, adv=15, grow=1, aa=160, grey=48),
-               'lisong': dict(font=LISONG, px=15, adv=15, grow=1, aa=160, grey=48),
+               'lisong': dict(font=LISONG, px=16, adv=16, grow=1, aa=160, grey=48),
                'biaukai': dict(font=BIAUKAI, px=16, adv=15, grow=1, aa=160, grey=48),
                'noto': dict(font=NOTO_SERIF, px=15, adv=15, grow=1, aa=160, grey=48),
                'pmingliu': dict(font=PMINGLIU, px=15, adv=15, grow=1, aa=160, grey=48),
@@ -189,10 +189,10 @@ STYLE = {
     # 13 px wide glyphs, 2 px stems and 1-2 px bars, 27 px for two. The Chinese glyphs are denser and hide a
     # drop shadow on the textured stone, so they get a dark outline all round (user's choice 2026-12-11)
     'command': dict(px=16, cell=(12, None, 'x', 14), glyphs='lisong', fonts=GLYPHS['command'], pred='light', area=(2, 6, 29, 26), bg='plate', erase=1,
-                    parts=(('ring', N8, 'dark'),), line=(30, '軍事')),
+                    parts=(('ring', N8, 'dark'),), at=(31, 31), line=(31, '軍事')),
     # battle buttons, 32x32 striped plate between two colour bars: 14 px glyphs, 2 px strokes, 29 px for two
     'battle': dict(px=16, cell=(13, None, 'xy', 15), glyphs='lisong', fonts=GLYPHS['battle'], pred='light', area=(1, 4, 31, 28), bg='plate', erase=1,
-                   parts=(('ring', N8, 'dark'),), line=(30, '軍事')),  # outlined like the command buttons
+                   parts=(('ring', N8, 'dark'),), at=(31, 31), line=(31, '軍事')),  # outlined like the command buttons
     # 24x24 beige key with one dark 17 px glyph
     'key': dict(px=24, cell=(17, 17, '', 0), glyphs='songti_thin', fonts=GLYPHS['key'], pred='darkface', area=(3, 3, 21, 22), bg='plate', erase=0, parts=()),
     # 64x32 mode banners (軍議 国政 戦争 戦闘): white 24-dot face, dark outline, drop shadow; all three ink
