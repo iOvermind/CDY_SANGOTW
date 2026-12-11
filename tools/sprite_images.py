@@ -47,9 +47,13 @@ Run with the repo's .venv (Pillow). Fonts: see FONT_DIRS; SANGOTW_FONTS names on
 
 SANGOTW_GLYPHS picks other glyph sources, for a preview build: 'songti' for every style that offers it,
 or style=name pairs, which win over a bare name: SANGOTW_GLYPHS=songti,city=libian (choices: GLYPHS, and
-NUMERALS for round; city also offers the clerical fonts baoli, baoli_fit, libian and libian_fit). Unset, the shipped defaults are built."""
+NUMERALS for round; city also offers the clerical fonts baoli, baoli_fit, libian and libian_fit). Unset, the shipped defaults are built.
+The city names are 通格像素黑體 (GLYPHS city 'tong'), every one of the 51 drawn again, like San4's and San5's."""
 import csv, glob, os, struct, sys
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import map_lettering
 
 DATA = os.path.join(os.path.dirname(__file__), 'data', 'sprite_tc.tsv')
 PALETTE = 'mainspr.S6'
@@ -116,7 +120,11 @@ GLYPHS = {
              # stroke by stroke (tools/glyph_fit.py): 1 px strokes on the centre lines, in the original's 14x13 box
              'libian_fit': dict(font=LIBIAN, fit=(14, 13), pitch=16),
              'baoli_fit': dict(font=BAOLI, fit=(14, 13), pitch=16),
-             'fusion': dict(font=FUSION, px=12, track=2), 'cubic': dict(font=CUBIC, px=12, track=2)},
+             'fusion': dict(font=FUSION, px=12, track=2), 'cubic': dict(font=CUBIC, px=12, track=2),
+             # 通格像素黑體 (Tong Pixel Sans 14, SIL OFL 1.1; tools/map_lettering.py), as San4's and San5's map
+             # names (user's choice 2026-12-11): 13x13 dots used as they are, 16 px apart, the name centred
+             # across the old ink, its top on this row (the old tops are mostly row 2, the bottoms 13 or 14)
+             'tong': dict(tong=2)},
     'command': {'songti': dict(font=SONGTI, px=14, pitch=14, grow=2, aa=128, valley=192),      # 1.56 1.46 | 1.73 1.62
                 'fusion': dict(font=FUSION, px=12, cell=(12, None, 'x', 14)),
                 'cubic': dict(font=CUBIC, px=12, cell=(12, None, 'x', 14)),
@@ -176,7 +184,7 @@ N8 = ((-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1))
 # same plate (戦争 and 戦闘): where their lettering is not, they give the plate under ours.
 STYLE = {
     # city names on the strategy map: yellow 16-dot glyphs, 1 px strokes as in the original
-    'city': dict(px=16, bold=0, pred='opaque', bg='clear', parts=()),
+    'city': dict(px=16, bold=0, glyphs='tong', fonts=GLYPHS['city'], pred='opaque', bg='clear', parts=()),
     # command panel buttons, 32x32 framed stone: light face with a dark drop shadow. The originals are
     # 13 px wide glyphs, 2 px stems and 1-2 px bars, 27 px for two. The Chinese glyphs are denser and hide a
     # drop shadow on the textured stone, so they get a dark outline all round (user's choice 2026-12-11)
@@ -427,6 +435,9 @@ def coverage(text, st):
 def text_mask(text, st):
     """Set of (x, y) ink pixels of text in the style's weight."""
     st = glyph_style(st)
+    if 'tong' in st:
+        g = map_lettering.font()
+        return {(map_lettering.PITCH * k + x, y) for k, c in enumerate(text) for x, y in g[c]}
     if 'thick' in st:  # strokes widened to 2 px, so a bevelled face has a lit and a shaded side
         return embolden(text_mask(text, {k: v for k, v in st.items() if k not in ('thick', 'glyphs')}), st['thick'])
     if 'grey' in st:
@@ -689,8 +700,13 @@ def redraw(orig, st, text, face0, clear, keep, place, donors=(), base=None, quar
     out = (base or orig).copy()
     gst = glyph_style(st)
     new = text_mask(text, st)
-    cx, cy = bbox_centre2(new)
-    dx, dy = shift(cx, place[0], quarter and quarter[0]), shift(cy, place[1], quarter and quarter[1])
+    if 'tong' in gst:  # the em boxes placed, not the ink: centred across the old ink, the top row fixed
+        xs = [x for x, _ in face0]
+        dx = (min(xs) + max(xs) + 1 - (map_lettering.PITCH * (len(text) - 1) + map_lettering.EM)) // 2
+        dy = gst['tong']
+    else:
+        cx, cy = bbox_centre2(new)
+        dx, dy = shift(cx, place[0], quarter and quarter[0]), shift(cy, place[1], quarter and quarter[1])
     new = {(x + dx, y + dy) for x, y in new}
 
     old = parts_of(face0, st['parts'])

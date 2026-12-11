@@ -3,7 +3,7 @@
 #   src/dll/build.sh        三國志Ⅵ: build/winmm.dll, build/san6cht.tbl
 #   src/dll/build.sh san3   三國志Ⅲ: build/san3/winmm.dll, san3cht.tbl, san3cht/SCEDATA*.S3 and HEXINF.BMP
 #   src/dll/build.sh san4   三國志Ⅳ: build/san4/winmm.dll, san4cht.tbl, san4cht/ (MESSAGE.S4, GRAPH.S4, ...)
-#   src/dll/build.sh san5   三國志Ⅴ: build/san5/winmm.dll, san5cht.tbl, san5cht/ (MESSAGE.S5, SNDATA.S5, TAIKI.S5, BTNGRP.S5)
+#   src/dll/build.sh san5   三國志Ⅴ: build/san5/winmm.dll, san5cht.tbl, san5cht/ (MESSAGE.S5, SNDATA.S5, TAIKI.S5, BTNGRP.S5, MAP256.S5, MAINMAP.S5)
 # The translated resources and exe strings need the decrypted exe image at work/dump/san6_dump.bin
 # (san3_dump.bin); the San6 toolbar bitmaps come from the 繁中光碟版 exe at work/x_san6pk/SAN6.EXE.
 set -e
@@ -50,6 +50,7 @@ if [ "$1" = san5 ]; then
   ../../.venv/bin/python -I ../../tools/san5_build.py header ../../work/dump/san5_dump.bin $OUT/exe_tc.h
   mv $OUT/san5cht/san5cht.tbl $OUT/san5cht.tbl
   ../../.venv/bin/python -I ../../tools/san5_buttons.py ../../original/San5WPK $OUT
+  ../../.venv/bin/python -I ../../tools/san5_citymap.py ../../original/San5WPK $OUT
   i686-w64-mingw32-windres -c 65001 -I $OUT/rsrc $OUT/rsrc/san5cht.rc -O coff -o $OUT/rsrc.o
   i686-w64-mingw32-gcc -O2 -Wall -Wextra -Wno-missing-field-initializers -I$OUT -shared -static-libgcc -o $OUT/winmm.dll \
     '-DGAME_EXE="San5WPK.exe"' '-DTAG="san5cht"' '-DDUMP="san5_dump.bin"' \

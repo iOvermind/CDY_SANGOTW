@@ -1,10 +1,55 @@
 file	entries	jp	tc	style	siblings	area	notes
-TOSHI.S6	7		晉陽	city			地圖城市名；同 names_tc.tsv。原圖即 1 px 細筆，不加粗
+TOSHI.S6	0		襄平	city			地圖城市名，全部 51 個以通格像素黑體重畫（四、五、六代城名同一字型）；同 names_tc.tsv
+TOSHI.S6	1		北平	city			
+TOSHI.S6	2		薊	city			
+TOSHI.S6	3		南皮	city			
+TOSHI.S6	4		鄴	city			
+TOSHI.S6	5		平原	city			
+TOSHI.S6	6		北海	city			
+TOSHI.S6	7		晉陽	city			
+TOSHI.S6	8		下邳	city			
+TOSHI.S6	9		小沛	city			
+TOSHI.S6	10		濮陽	city			
+TOSHI.S6	11		陳留	city			
+TOSHI.S6	12		許昌	city			
+TOSHI.S6	13		譙	city			
+TOSHI.S6	14		汝南	city			
 TOSHI.S6	15		河內	city			
+TOSHI.S6	16		洛陽	city			
+TOSHI.S6	17		長安	city			
+TOSHI.S6	18		天水	city			
+TOSHI.S6	19		安定	city			
+TOSHI.S6	20		西涼	city			
+TOSHI.S6	21		武都	city			
+TOSHI.S6	22		漢中	city			
+TOSHI.S6	23		梓潼	city			
+TOSHI.S6	24		成都	city			
+TOSHI.S6	25		江州	city			
+TOSHI.S6	26		永安	city			
+TOSHI.S6	27		建寧	city			
+TOSHI.S6	28		宛	city			
+TOSHI.S6	29		新野	city			
+TOSHI.S6	30		襄陽	city			
+TOSHI.S6	31		江陵	city			
+TOSHI.S6	32		長沙	city			
+TOSHI.S6	33		零陵	city			
+TOSHI.S6	34		武陵	city			
+TOSHI.S6	35		桂陽	city			
+TOSHI.S6	36		江夏	city			
+TOSHI.S6	37		建業	city			
 TOSHI.S6	38		吳	city			
 TOSHI.S6	39		會稽	city			
 TOSHI.S6	40		壽春	city			
+TOSHI.S6	41		廬江	city			
+TOSHI.S6	42		柴桑	city			
+TOSHI.S6	43		南海	city			
+TOSHI.S6	44		交趾	city			
+TOSHI.S6	45		烏丸	city			
+TOSHI.S6	46		匈奴	city			
+TOSHI.S6	47		羌	city			
+TOSHI.S6	48		山越	city			
 TOSHI.S6	49		南蠻	city			
+TOSHI.S6	50		氐	city			
 TOSHI.S6	210 211 212		內政	command			指令面板；menu-274-3 內政。小字標籤（指令、戰鬥、單挑、鍵）一律自繪粗體：儷黑 16 點陣去冗餘欄、右下加粗 1 px 但不封 1 px 間隙，筆畫約 2 px，對齊原版與舊官方中文版的粗細；不取用舊官方版的點陣
 TOSHI.S6	225 226		計謀	command			menu-274-8、menu-123-78 計謀
 TOSHI.S6	227 228		特殊	command			menu-123-84 特殊(&T)
