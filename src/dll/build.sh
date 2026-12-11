@@ -53,7 +53,7 @@ if [ "$1" = san5 ]; then
   ../../.venv/bin/python -I ../../tools/san5_citymap.py ../../original/San5WPK $OUT
   i686-w64-mingw32-windres -c 65001 -I $OUT/rsrc $OUT/rsrc/san5cht.rc -O coff -o $OUT/rsrc.o
   i686-w64-mingw32-gcc -O2 -Wall -Wextra -Wno-missing-field-initializers -I$OUT -shared -static-libgcc -o $OUT/winmm.dll \
-    '-DGAME_EXE="San5WPK.exe"' '-DTAG="san5cht"' '-DDUMP="san5_dump.bin"' \
+    '-DGAME_EXE="San5WPK.exe"' '-DTAG="san5cht"' '-DDUMP="san5_dump.bin"' -DSAN5 \
     san6cht.c codec.c forwards.S winmm.def $OUT/rsrc.o \
     -lgdi32 -luser32 -lcomctl32 -lshell32 -limm32 -Wl,--kill-at -Wl,--enable-stdcall-fixup
   exit

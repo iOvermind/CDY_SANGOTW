@@ -418,7 +418,7 @@ static void patch_relocs(const char *when) {
 
 /* Line advance of the font the game asked for, per substituted font: multi-line DrawTextA keeps the
  * game's line spacing whatever the substituted face measures. */
-static struct { HFONT f; int advance; } g_fonts[256];
+static struct { HFONT f; int advance, lift; } g_fonts[256];
 static LONG g_nfonts;
 
 static int game_advance(HFONT f) {
@@ -426,6 +426,33 @@ static int game_advance(HFONT f) {
         if (g_fonts[i].f == f) return g_fonts[i].advance;
     return 0;
 }
+
+static int font_lift(HFONT f) {
+    for (int i = 0; i < 256; i++)
+        if (g_fonts[i].f == f) return g_fonts[i].lift;
+    return 0;
+}
+
+#ifdef SAN5
+/* Top row of 國's ink in a font drawn at y = 0, or -1. */
+static int ink_top(HDC dc, HFONT f) {
+    HBITMAP bm = CreateCompatibleBitmap(dc, 64, 64);
+    HGDIOBJ pb = SelectObject(dc, bm), pf = SelectObject(dc, f);
+    RECT r = {0, 0, 64, 64};
+    FillRect(dc, &r, GetStockObject(WHITE_BRUSH));
+    SetTextColor(dc, RGB(0, 0, 0));
+    SetBkMode(dc, TRANSPARENT);
+    TextOutW(dc, 0, 0, L"\x570B", 1);
+    int top = -1;
+    for (int y = 0; y < 64 && top < 0; y++)
+        for (int x = 0; x < 64; x++)
+            if (GetPixel(dc, x, y) != RGB(255, 255, 255)) { top = y; break; }
+    SelectObject(dc, pf);
+    SelectObject(dc, pb);
+    DeleteObject(bm);
+    return top;
+}
+#endif
 
 static int japanese_face(const wchar_t *face) {
     static const wchar_t *const ascii[] = {L"MS Mincho", L"MS Gothic", L"MS PMincho", L"MS PGothic", L"MS UI Gothic"};
@@ -475,10 +502,19 @@ static HFONT make_font(const LOGFONTA *a) {
         TEXTMETRICA tm;
         int adv = GetTextMetricsA(dc, &tm) ? tm.tmHeight + tm.tmExternalLeading : 0;
         SelectObject(dc, prev);
+        int lift = 0;
+#ifdef SAN5
+        /* San5 draws its labels in boxes cut to the Japanese face's ink; the Chinese face sits lower
+           (MingLiU 16: ink 1-15, MS Gothic: 0-14), so its text is drawn that much higher. */
+        int jt = ink_top(dc, game), ct = ink_top(dc, f);
+        if (jt >= 0 && ct > jt) lift = ct - jt;
+        slog("font lift %d (ink top %d -> %d)", lift, ct, jt);
+#endif
         DeleteDC(dc);
         DeleteObject(game);
         LONG i = InterlockedIncrement(&g_nfonts) - 1;
         g_fonts[i % 256].advance = adv;
+        g_fonts[i % 256].lift = lift;
         g_fonts[i % 256].f = f;
     }
     return f;
@@ -516,6 +552,7 @@ static void load_private_fonts(void) {
 static BOOL WINAPI hk_TextOutA(HDC dc, int x, int y, LPCSTR s, int n) {
     wchar_t w[1024];
     log_text("TextOutA", s, n);
+    y -= font_lift(GetCurrentObject(dc, OBJ_FONT));
     return TextOutW(dc, x, y, w, decode((const unsigned char *)s, n, w, 1024, NULL, NULL));
 }
 
@@ -985,12 +1022,48 @@ static void san6_code(void);
 #endif
 
 /* Creation text passes as the A call has it; non-ASCII names are then set through set_text. */
+static int ours(HMODULE h, LPCSTR name, LPCSTR type);
+
+/* A window class whose menu (lpszMenuName) this DLL has translated: Windows would load that menu from
+ * the exe by itself, past every hook, so the class is registered without it and each top-level window
+ * of the class gets ours. */
+static struct { char cls[64]; char menu[64]; WORD id; } g_class_menu[8];
+static LONG g_nclass_menu;
+
+static int same_class(LPCSTR a, const char *b) {
+    return a && !IS_INTRESOURCE(a) && !lstrcmpiA(a, b);
+}
+
+static ATOM WINAPI hk_RegisterClassA(const WNDCLASSA *wc) {
+    WNDCLASSA c = *wc;
+    LPCSTR m = wc->lpszMenuName;
+    if (m && wc->lpszClassName && !IS_INTRESOURCE(wc->lpszClassName) && ours(wc->hInstance, m, (LPCSTR)RT_MENU)) {
+        LONG i = InterlockedIncrement(&g_nclass_menu) - 1;
+        if (i < 8) {
+            lstrcpynA(g_class_menu[i].cls, wc->lpszClassName, sizeof g_class_menu[i].cls);
+            if (IS_INTRESOURCE(m)) g_class_menu[i].id = (WORD)(UINT_PTR)m;
+            else lstrcpynA(g_class_menu[i].menu, m, sizeof g_class_menu[i].menu);
+            c.lpszMenuName = NULL;
+            slog("class %s: menu served from the patch", wc->lpszClassName);
+        }
+    }
+    return RegisterClassA(&c);
+}
+
+static HMENU class_menu(LPCSTR cls) {
+    for (LONG i = 0; i < g_nclass_menu && i < 8; i++)
+        if (same_class(cls, g_class_menu[i].cls))
+            return LoadMenuA(g_self, g_class_menu[i].id ? MAKEINTRESOURCEA(g_class_menu[i].id) : g_class_menu[i].menu);
+    return NULL;
+}
+
 static HWND WINAPI hk_CreateWindowExA(DWORD ex, LPCSTR cls, LPCSTR name, DWORD st, int x, int y, int cx, int cy,
                                       HWND parent, HMENU menu, HINSTANCE inst, LPVOID param) {
     patch_relocs("window");
 #ifdef SAN6
     san6_code();
 #endif
+    if (!menu && !(st & WS_CHILD)) menu = class_menu(cls);
     HWND h = CreateWindowExA(ex, cls, name, st, x, y, cx, cy, parent, menu, inst, param);
     if (h && name && !IS_INTRESOURCE(name)) {
         for (const unsigned char *p = (const unsigned char *)name; *p; p++)
@@ -1657,6 +1730,7 @@ static Hook g_hooks[] = {
     {"gdi32.dll", "GetCharWidthA", hk_GetCharWidthA},
     {"user32.dll", "TabbedTextOutA", hk_TabbedTextOutA},
     {"user32.dll", "DrawTextA", hk_DrawTextA},
+    {"user32.dll", "RegisterClassA", hk_RegisterClassA},
     {"user32.dll", "GrayStringA", hk_GrayStringA},
     {"user32.dll", "SetWindowTextA", hk_SetWindowTextA},
     {"user32.dll", "SetDlgItemTextA", hk_SetDlgItemTextA},
