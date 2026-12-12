@@ -418,7 +418,7 @@ static void patch_relocs(const char *when) {
 
 /* Line advance of the font the game asked for, per substituted font: multi-line DrawTextA keeps the
  * game's line spacing whatever the substituted face measures. */
-static struct { HFONT f; int advance, lift; } g_fonts[256];
+static struct { HFONT f; int advance; TEXTMETRICA tm; } g_fonts[256];
 static LONG g_nfonts;
 
 static int game_advance(HFONT f) {
@@ -427,32 +427,12 @@ static int game_advance(HFONT f) {
     return 0;
 }
 
-static int font_lift(HFONT f) {
+/* The metrics of the font the game asked for, in place of the substituted one's; NULL if f is not one. */
+static const TEXTMETRICA *game_metrics(HFONT f) {
     for (int i = 0; i < 256; i++)
-        if (g_fonts[i].f == f) return g_fonts[i].lift;
-    return 0;
+        if (g_fonts[i].f == f && g_fonts[i].tm.tmHeight) return &g_fonts[i].tm;
+    return NULL;
 }
-
-#ifdef SAN5
-/* Top row of 國's ink in a font drawn at y = 0, or -1. */
-static int ink_top(HDC dc, HFONT f) {
-    HBITMAP bm = CreateCompatibleBitmap(dc, 64, 64);
-    HGDIOBJ pb = SelectObject(dc, bm), pf = SelectObject(dc, f);
-    RECT r = {0, 0, 64, 64};
-    FillRect(dc, &r, GetStockObject(WHITE_BRUSH));
-    SetTextColor(dc, RGB(0, 0, 0));
-    SetBkMode(dc, TRANSPARENT);
-    TextOutW(dc, 0, 0, L"\x570B", 1);
-    int top = -1;
-    for (int y = 0; y < 64 && top < 0; y++)
-        for (int x = 0; x < 64; x++)
-            if (GetPixel(dc, x, y) != RGB(255, 255, 255)) { top = y; break; }
-    SelectObject(dc, pf);
-    SelectObject(dc, pb);
-    DeleteObject(bm);
-    return top;
-}
-#endif
 
 static int japanese_face(const wchar_t *face) {
     static const wchar_t *const ascii[] = {L"MS Mincho", L"MS Gothic", L"MS PMincho", L"MS PGothic", L"MS UI Gothic"};
@@ -502,19 +482,11 @@ static HFONT make_font(const LOGFONTA *a) {
         TEXTMETRICA tm;
         int adv = GetTextMetricsA(dc, &tm) ? tm.tmHeight + tm.tmExternalLeading : 0;
         SelectObject(dc, prev);
-        int lift = 0;
-#ifdef SAN5
-        /* San5 draws its labels in boxes cut to the Japanese face's ink; the Chinese face sits lower
-           (MingLiU 16: ink 1-15, MS Gothic: 0-14), so its text is drawn that much higher. */
-        int jt = ink_top(dc, game), ct = ink_top(dc, f);
-        if (jt >= 0 && ct > jt) lift = ct - jt;
-        slog("font lift %d (ink top %d -> %d)", lift, ct, jt);
-#endif
         DeleteDC(dc);
         DeleteObject(game);
         LONG i = InterlockedIncrement(&g_nfonts) - 1;
         g_fonts[i % 256].advance = adv;
-        g_fonts[i % 256].lift = lift;
+        g_fonts[i % 256].tm = adv ? tm : (TEXTMETRICA){0};
         g_fonts[i % 256].f = f;
     }
     return f;
@@ -550,46 +522,21 @@ static void load_private_fonts(void) {
 /* ---- drawing -------------------------------------------------------------------------------- */
 
 #ifdef SAN5
-/* Diagnostic: the 16 rows the glyph cell holds after TextOut, for the first glyphs drawn, and the metrics
- * the game reads. */
-static LONG g_glyph_logs;
-static void glyph_trace(HDC dc, LPCSTR s, int n) {
-    if (InterlockedIncrement(&g_glyph_logs) > 12) return;
-    HBITMAP bm = (HBITMAP)GetCurrentObject(dc, OBJ_BITMAP);
-    BITMAP b;
-    if (!GetObjectA(bm, sizeof b, &b) || b.bmHeight != 16) return;
-    /* read back as the game does (0x41DE5D): 1 bpp, black and white */
-    struct { BITMAPINFOHEADER h; RGBQUAD c[2]; } bi = {{sizeof(BITMAPINFOHEADER), 32, 16, 1, 1, BI_RGB, 0, 0, 0, 0, 0},
-                                                       {{0, 0, 0, 0}, {255, 255, 255, 0}}};
-    DWORD bits[16];
-    if (GetDIBits(dc, bm, 0, 16, bits, (BITMAPINFO *)&bi, DIB_RGB_COLORS) != 16) {
-        slog("glyph trace: bitmap %ldx%ld %d bpp, GetDIBits failed", b.bmWidth, b.bmHeight, b.bmBitsPixel);
-        return;
-    }
-    TEXTMETRICA tm;
-    GetTextMetricsA(dc, &tm);
-    char row[16 * 18 + 1], *q = row;
-    for (int r = 15; r >= 0; r--) { /* bottom-up: the top row last */
-        unsigned v = ((bits[r] & 0xFF) << 8) | ((bits[r] >> 8) & 0xFF);
-        for (int k = 15; k >= 0; k--) *q++ = (v >> k) & 1 ? '#' : '.';
-        *q++ = '|';
-    }
-    *q = 0;
-    slog("glyph (%ldx%ld %d bpp) %02x%02x h=%ld asc=%ld desc=%ld int=%ld ext=%ld: %s", b.bmWidth, b.bmHeight,
-         b.bmBitsPixel, (unsigned char)s[0], n > 1 ? (unsigned char)s[1] : 0,
-         tm.tmHeight, tm.tmAscent, tm.tmDescent, tm.tmInternalLeading, tm.tmExternalLeading, row);
+/* San5 copies 16 - min(tmDescent, tmExternalLeading) rows of each glyph cell it draws (0x41DE63): MS
+ * Gothic says 0, MingLiU 3, which cut the feet off every Chinese glyph. The game is told the metrics of
+ * the font it asked for. */
+static BOOL WINAPI hk_GetTextMetricsA(HDC dc, LPTEXTMETRICA tm) {
+    const TEXTMETRICA *g = game_metrics((HFONT)GetCurrentObject(dc, OBJ_FONT));
+    if (!g) return GetTextMetricsA(dc, tm);
+    *tm = *g;
+    return TRUE;
 }
 #endif
 
 static BOOL WINAPI hk_TextOutA(HDC dc, int x, int y, LPCSTR s, int n) {
     wchar_t w[1024];
     log_text("TextOutA", s, n);
-    y -= font_lift(GetCurrentObject(dc, OBJ_FONT));
-    BOOL ok = TextOutW(dc, x, y, w, decode((const unsigned char *)s, n, w, 1024, NULL, NULL));
-#ifdef SAN5
-    glyph_trace(dc, s, n);
-#endif
-    return ok;
+    return TextOutW(dc, x, y, w, decode((const unsigned char *)s, n, w, 1024, NULL, NULL));
 }
 
 static BOOL WINAPI hk_ExtTextOutA(HDC dc, int x, int y, UINT o, const RECT *r, LPCSTR s, UINT n, const INT *dx) {
@@ -1084,6 +1031,12 @@ static ATOM WINAPI hk_RegisterClassA(const WNDCLASSA *wc) {
         }
     }
     return RegisterClassA(&c);
+}
+
+/* A dialog box the patch has translated comes from the patch (San5's version box). */
+static INT_PTR WINAPI hk_DialogBoxParamA(HINSTANCE inst, LPCSTR name, HWND parent, DLGPROC proc, LPARAM lp) {
+    if (ours(inst, name, (LPCSTR)RT_DIALOG)) inst = g_self;
+    return DialogBoxParamA(inst, name, parent, proc, lp);
 }
 
 static HMENU class_menu(LPCSTR cls) {
@@ -1963,6 +1916,7 @@ static Hook g_hooks[] = {
     {"user32.dll", "TabbedTextOutA", hk_TabbedTextOutA},
     {"user32.dll", "DrawTextA", hk_DrawTextA},
     {"user32.dll", "RegisterClassA", hk_RegisterClassA},
+    {"user32.dll", "DialogBoxParamA", hk_DialogBoxParamA},
 #ifdef SAN5
     {"user32.dll", "GetClientRect", hk_GetClientRect},
     {"user32.dll", "GetWindowRect", hk_GetWindowRect},
@@ -1974,6 +1928,7 @@ static Hook g_hooks[] = {
     {"user32.dll", "ClientToScreen", hk_ClientToScreen},
     {"gdi32.dll", "BitBlt", hk_BitBlt},
     {"gdi32.dll", "PatBlt", hk_PatBlt},
+    {"gdi32.dll", "GetTextMetricsA", hk_GetTextMetricsA},
 #endif
     {"user32.dll", "GrayStringA", hk_GrayStringA},
     {"user32.dll", "SetWindowTextA", hk_SetWindowTextA},
