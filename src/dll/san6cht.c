@@ -16,6 +16,9 @@
  * is the exe image after SteamStub has decrypted it (for static analysis). */
 #define _WIN32_WINNT 0x0501
 #define _WIN32_IE 0x0600
+#ifdef SAN5
+#include "filter.h"
+#endif
 #include <windows.h>
 #include <commctrl.h>
 #include <shlobj.h>
@@ -1055,6 +1058,7 @@ static HMENU class_menu(LPCSTR cls) {
 static HWND g_main;
 static int g_scale = 1;
 static WNDPROC g_main_proc;
+static int g_filters; /* F_* of filter.h, from the 畫面 menu, kept in san5cht.ini [view] filters */
 
 #define RVA_SIZE_ROWS 0x9180E   /* push 2: the list's rows shown */
 #define RVA_SIZE_ITEMS 0x91812  /* push 0x4C5220: the window-size list's two strings */
@@ -1127,7 +1131,10 @@ static void frame(HWND h, int *fw, int *fh) {
     *fh = (w.bottom - w.top) - c.bottom;
 }
 
+static int view_command(HWND h, WPARAM wp);
+
 static LRESULT CALLBACK main_proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
+    if (m == WM_COMMAND && view_command(h, wp)) return 0;
     if (scaled(h) && ((m >= WM_MOUSEFIRST && m <= WM_MOUSELAST && m != WM_MOUSEWHEEL && m != 0x020E /* WM_MOUSEHWHEEL */) || m == WM_SIZE))
         lp = MAKELPARAM(down((short)LOWORD(lp)), down((short)HIWORD(lp)));
     return CallWindowProcA(g_main_proc, h, m, wp, lp);
@@ -1179,12 +1186,92 @@ static BOOL WINAPI hk_MoveWindow(HWND h, int x, int y, int cx, int cy, BOOL pain
     return MoveWindow(h, x, y, cx, cy, paint);
 }
 
-static int window_dc(HDC dc) { return g_scale > 1 && g_main && WindowFromDC(dc) == g_main; }
+static int window_dc(HDC dc) { return (g_scale > 1 || g_filters) && g_main && WindowFromDC(dc) == g_main; }
+
+/* The copy through the filters: the game's picture is a DIB section (8 bits with a colour table, or 32);
+ * FALSE when it is not one of those, and the plain stretch is used. */
+static BOOL filtered_blt(HDC dc, int x, int y, int cx, int cy, HDC src, int sx, int sy) {
+    static uint32_t *buf, *tmp, *out;
+    static long nbuf, ntmp, nout;
+    DIBSECTION ds;
+    HBITMAP bm = (HBITMAP)GetCurrentObject(src, OBJ_BITMAP);
+    if (GetObjectA(bm, sizeof ds, &ds) != sizeof ds || !ds.dsBm.bmBits) return FALSE;
+    int bpp = ds.dsBm.bmBitsPixel, W = ds.dsBm.bmWidth, H = ds.dsBm.bmHeight;
+    if ((bpp != 8 && bpp != 32) || sx < 0 || sy < 0 || cx <= 0 || cy <= 0 || sx + cx > W || sy + cy > H) return FALSE;
+    RGBQUAD pal[256];
+    if (bpp == 8 && !GetDIBColorTable(src, 0, 256, pal)) return FALSE;
+    int bx = sx > FILTER_MARGIN ? sx - FILTER_MARGIN : 0, by = sy > FILTER_MARGIN ? sy - FILTER_MARGIN : 0;
+    int bx1 = sx + cx + FILTER_MARGIN < W ? sx + cx + FILTER_MARGIN : W, by1 = sy + cy + FILTER_MARGIN < H ? sy + cy + FILTER_MARGIN : H;
+    int bw = bx1 - bx, bh = by1 - by, s = g_scale;
+    long need[3] = {(long)bw * bh, filter_tmp(bw, bh), (long)cx * s * cy * s};
+    uint32_t **bufs[3] = {&buf, &tmp, &out};
+    long *have[3] = {&nbuf, &ntmp, &nout};
+    for (int i = 0; i < 3; i++)
+        if (*have[i] < need[i]) {
+            HeapFree(GetProcessHeap(), 0, *bufs[i]);
+            *bufs[i] = HeapAlloc(GetProcessHeap(), 0, need[i] * 4);
+            *have[i] = *bufs[i] ? need[i] : 0;
+            if (!*bufs[i]) return FALSE;
+        }
+    GdiFlush();
+    const unsigned char *bits = ds.dsBm.bmBits;
+    int stride = ds.dsBm.bmWidthBytes, bottom_up = ds.dsBmih.biHeight > 0;
+    for (int j = 0; j < bh; j++) {
+        int row = by + j;
+        const unsigned char *r = bits + (long)(bottom_up ? H - 1 - row : row) * stride;
+        uint32_t *o = buf + (long)j * bw;
+        if (bpp == 8)
+            for (int i = 0; i < bw; i++) {
+                RGBQUAD q = pal[r[bx + i]];
+                o[i] = (uint32_t)q.rgbRed << 16 | (uint32_t)q.rgbGreen << 8 | q.rgbBlue;
+            }
+        else
+            for (int i = 0; i < bw; i++) o[i] = ((const uint32_t *)r)[bx + i] & 0xFFFFFF;
+    }
+    filter_rect(buf, bw, bh, sx - bx, sy - by, cx, cy, s, g_filters, out, tmp);
+    BITMAPINFO bi = {{sizeof(BITMAPINFOHEADER), cx * s, -cy * s, 1, 32, BI_RGB, 0, 0, 0, 0, 0}, {{0}}};
+    return SetDIBitsToDevice(dc, up(x), up(y), cx * s, cy * s, 0, 0, 0, cy * s, out, &bi, DIB_RGB_COLORS) > 0;
+}
 
 static BOOL WINAPI hk_BitBlt(HDC dc, int x, int y, int cx, int cy, HDC src, int sx, int sy, DWORD rop) {
     if (!window_dc(dc)) return BitBlt(dc, x, y, cx, cy, src, sx, sy, rop);
+    if (g_filters && rop == SRCCOPY) {
+        if (filtered_blt(dc, x, y, cx, cy, src, sx, sy)) return TRUE;
+        static LONG told;
+        if (!InterlockedExchange(&told, 1)) slog("filters: the picture is not an 8 or 32 bit DIB section, copied plain");
+    }
     SetStretchBltMode(dc, COLORONCOLOR);
     return StretchBlt(dc, up(x), up(y), up(cx), up(cy), src, sx, sy, cx, cy, rop);
+}
+
+/* The 畫面 menu: each filter on or off, kept in san5cht.ini. */
+#define ID_FILTER 0x7F10
+static const struct { int flag; const wchar_t *text; } g_filter_items[] = {
+    {F_BLEND, L"\u7DB2\u9EDE\u6DF7\u8272(&B)"},          /* 網點混色 */
+    {F_SMOOTH, L"\u5E73\u6ED1\u653E\u5927(&S)"},         /* 平滑放大 */
+    {F_CRT, L"CRT \u6383\u63CF\u7DDA(&C)"},               /* CRT 掃描線 */
+};
+#define NFILTERS (int)(sizeof g_filter_items / sizeof *g_filter_items)
+
+static void view_menu(HMENU bar) {
+    HMENU m = CreatePopupMenu();
+    for (int i = 0; i < NFILTERS; i++)
+        AppendMenuW(m, MF_STRING | (g_filters & g_filter_items[i].flag ? MF_CHECKED : 0), ID_FILTER + i, g_filter_items[i].text);
+    AppendMenuW(bar, MF_POPUP, (UINT_PTR)m, L"\u756B\u9762(&V)"); /* 畫面 */
+}
+
+static int view_command(HWND h, WPARAM wp) {
+    int i = LOWORD(wp) - ID_FILTER;
+    if (HIWORD(wp) || i < 0 || i >= NFILTERS) return 0;
+    g_filters ^= g_filter_items[i].flag;
+    CheckMenuItem(GetMenu(h), ID_FILTER + i, MF_BYCOMMAND | (g_filters & g_filter_items[i].flag ? MF_CHECKED : MF_UNCHECKED));
+    char path[MAX_PATH], v[16];
+    snprintf(path, sizeof path, "%s\\" TAG ".ini", g_dir);
+    snprintf(v, sizeof v, "%d", g_filters);
+    WritePrivateProfileStringA("view", "filters", v, path);
+    slog("filters %d", g_filters);
+    InvalidateRect(h, NULL, FALSE);
+    return 1;
 }
 
 static BOOL WINAPI hk_PatBlt(HDC dc, int x, int y, int cx, int cy, DWORD rop) {
@@ -1247,6 +1334,8 @@ static HWND WINAPI hk_CreateWindowExA(DWORD ex, LPCSTR cls, LPCSTR name, DWORD s
 #ifdef SAN5
     if (h && served && !g_main) {
         g_main = h;
+        view_menu(served);
+        DrawMenuBar(h);
         g_main_proc = (WNDPROC)SetWindowLongPtrA(h, GWLP_WNDPROC, (LONG_PTR)main_proc);
     }
 #endif
@@ -2086,6 +2175,9 @@ static void read_ini(void) {
     utf8(g_face, -1, a, sizeof a);
     utf8(g_face_prop, -1, b, sizeof b);
     slog("fonts: fixed %s, proportional %s, line height %d%%", a, b, g_line_pct);
+#ifdef SAN5
+    g_filters = GetPrivateProfileIntA("view", "filters", 0, path) & (F_BLEND | F_SMOOTH | F_CRT);
+#endif
 }
 
 /* ---- crashes -------------------------------------------------------------------------------- */
