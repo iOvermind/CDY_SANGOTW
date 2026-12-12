@@ -1,4 +1,5 @@
-"""The 「三國英雄列伝」 plate of 三國志Ⅳ with PK (Steam San4WPK) in Traditional Chinese: 三國英雄列傳.
+"""The 「三國英雄列伝」 plate of 三國志Ⅳ with PK (Steam San4WPK) in Traditional Chinese: 三國英雄列傳, and the
+機能 menu's 「edit」 label (part 10, 32x16 in 2 planes) as 編輯, drawn like the GRAPH.S4 labels (tools/san4_graph.py).
 
 NEWGRP.S4 part 5 (112x24, 4 planes, uncompressed): the plate's lettering is hand-drawn, colour 0 on colour
 14, in the paper rows 5-18 (the tallest glyph, 英, fills rows 5-17). All six characters are drawn again in
@@ -44,6 +45,10 @@ def build(game, out):
     data = open(os.path.join(game, 'NEWGRP.S4'), 'rb').read()
     parts = list(ls11.unpack(data))
     parts[PLATE[0]] = plate(parts[PLATE[0]])
+    f = san4_graph.font()
+    scale = san4_graph.fit_scale(f)
+    for k, tc in san4_graph.NEWGRP_LABEL_TC.items():
+        parts[k] = san4_graph.label(tc, f, scale)
     packed = ls11.pack(parts, data[0x10:0x110])
     assert list(ls11.unpack(packed)) == parts
     open(os.path.join(out, 'san4cht', 'NEWGRP.S4'), 'wb').write(packed)
@@ -52,4 +57,4 @@ def build(game, out):
 if __name__ == '__main__':
     game, out = sys.argv[1:3]
     build(game, out)
-    print(f'NEWGRP plate -> {out}/san4cht/NEWGRP.S4', file=sys.stderr)
+    print(f'NEWGRP plate and labels -> {out}/san4cht/NEWGRP.S4', file=sys.stderr)

@@ -32,6 +32,8 @@ LABEL_TC = {
 # on colour 8, in colour 14 with rows 22-27 in colour 15. The single-kanji keys (16x16, 4 planes) are a
 # 1 px glyph on rows 1-13, colour 14 with rows 5-9 in 15, ringed by colour 8. The 残資金 button (56x20,
 # 3 planes) has colour-14 glyphs with a colour-8 shadow 1 px right and down on its colour-10 plate.
+# NEWGRP.S4 (PK) holds two labels of the same kind, 環境 and edit (part 10); tools/san4_plate.py draws it.
+NEWGRP_LABEL_TC = {10: '編輯'}
 ICON_TC = {3: '內政', 7: '資訊', 10: '結束'}
 ICON_TOP, ICON_BAND = 18, (22, 27)
 KEY_TC = {63: '將', 64: '內'}
@@ -133,13 +135,18 @@ def label(text, f, scale):
     return planar(px, 32, 16, 2)
 
 
+def fit_scale(f):
+    """One scale for every glyph of the set, NEWGRP's label included, so they all come out the same size."""
+    return glyph_fit.fit(''.join([*LABEL_TC.values(), *NEWGRP_LABEL_TC.values(), *ICON_TC.values(),
+                                  *KEY_TC.values(), BUTTON_GLYPH[0]]), f, BOX, square=True)
+
+
 def build(game, out):
     data = open(os.path.join(game, 'GRAPH.S4'), 'rb').read()
     (part,) = ls11.unpack(data)
     d = bytearray(part)
     f = font()
-    scale = glyph_fit.fit(''.join([*LABEL_TC.values(), *ICON_TC.values(), *KEY_TC.values(), BUTTON_GLYPH[0]]),
-                          f, BOX, square=True)
+    scale = fit_scale(f)
     for k, tc in LABEL_TC.items():
         o = LABELS + 128 * k
         d[o:o + 128] = label(tc, f, scale)
