@@ -1067,6 +1067,7 @@ static HWND g_main;
 static int g_scale = 1;
 static WNDPROC g_main_proc;
 
+#define RVA_SIZE_ROWS 0x9180E   /* push 2: the list's rows shown */
 #define RVA_SIZE_ITEMS 0x91812  /* push 0x4C5220: the window-size list's two strings */
 #define RVA_SIZE_COUNT 0x91817  /* push 2: their count */
 #define RVA_SIZE_CALL 0x91819   /* call 0x40F290: the list chooser, returning the line picked */
@@ -1105,12 +1106,12 @@ static void write_code(unsigned char *p, const void *b, unsigned n) {
 
 static void san5_code(void) {
     static LONG done;
-    unsigned char *p = (unsigned char *)g_exe + RVA_SIZE_ITEMS;
-    if (done || !readable(p, 12)) return;
-    static const unsigned char jp[12] = {0x68, 0x20, 0x52, 0x4C, 0x00, 0x6A, 0x02, 0xE8};
-    if (memcmp(p, jp, 8)) return; /* not decrypted yet, or another exe */
+    unsigned char *p = (unsigned char *)g_exe + RVA_SIZE_ITEMS, *rows = (unsigned char *)g_exe + RVA_SIZE_ROWS;
+    if (done || !readable(rows, 16)) return;
+    static const unsigned char jp[8] = {0x68, 0x20, 0x52, 0x4C, 0x00, 0x6A, 0x02, 0xE8};
+    if (memcmp(p, jp, 8) || rows[0] != 0x6A || rows[1] != 2) return; /* not decrypted yet, or another exe */
     for (int i = 0; i < NSIZES; i++) {
-        narrow(g_sizes[i].text, -1, g_size_text[i], sizeof g_size_text[i], "window size");
+        narrow(g_sizes[i].text, lstrlenW(g_sizes[i].text), g_size_text[i], sizeof g_size_text[i], "window size");
         g_size_items[i] = g_size_text[i];
     }
     unsigned char push[5] = {0x68}, count[2] = {0x6A, NSIZES}, call[5] = {0xE8};
@@ -1119,6 +1120,7 @@ static void san5_code(void) {
     write_code(p, push, 5);
     write_code(p + 5, count, 2);
     write_code(p + 7, call, 5);
+    write_code(rows + 1, &count[1], 1);
     done = 1;
     slog("san5 code: window size list of %d", NSIZES);
 }
