@@ -190,7 +190,7 @@ def merge(*batches):
 
 def load():
     """[(rva, jp, tc)] of tools/data/san5_exe_tc.tsv."""
-    un = lambda s: s.replace('\\n', '\n').replace('\\t', '\t')
+    un = lambda s: s.replace('\\n', '\n').replace('\\t', '\t').replace('\\x1b', '\x1b')
     rows = [l.split('\t') for l in open(TSV, encoding='utf-8').read().splitlines()[1:]]
     return [(int(a, 16), un(b), un(c)) for a, b, c in rows]
 

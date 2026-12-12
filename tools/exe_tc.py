@@ -23,14 +23,14 @@ FMT = re.compile(r'%[-+ #0-9.]*\w')
 
 
 def load(path=TSV):
-    """[(rva, jp, tc)]; \\n in the tsv is a newline, \\t a tab."""
+    """[(rva, jp, tc)]; \\n in the tsv is a newline, \\t a tab, \\x1b the escape of a colour code."""
     lines = open(path, encoding='utf-8').read().split('\n')
     assert lines[0] == 'rva\tjp\ttc', lines[0]
     out = []
     for line in lines[1:]:
         if line:
             rva, jp, tc = line.split('\t')
-            out.append((int(rva, 16), *(s.replace('\\n', '\n').replace('\\t', '\t') for s in (jp, tc))))
+            out.append((int(rva, 16), *(s.replace('\\n', '\n').replace('\\t', '\t').replace('\\x1b', '\x1b') for s in (jp, tc))))
     return out
 
 
