@@ -137,6 +137,11 @@ def write_refs(strings, tsv=TSV, refs_path=REFS, enc=None, served=None):
             refused.append(f'{rva:06X}\t{jp!r}\t{len(enc(tc))}>{r["slot"]}\t{why}')
             continue
         out += [f"{rva:06X}\t{x['site']}\t{x.get('at', x['site'])}\t{x['kind']}" for x in refs]
+    # strings the extractor does not list (ASCII only, as San5's "up") keep the references written by hand
+    if os.path.exists(refs_path):
+        kept = [line for line in open(refs_path, encoding='utf-8').read().splitlines()[1:]
+                if line and int(line.split('\t')[0], 16) not in rows]
+        out = sorted(out + kept)
     with open(refs_path, 'w', encoding='utf-8') as f:
         f.write('rva\tsite\tat\tkind\n' + ''.join(line + '\n' for line in out))
     print('\n'.join(refused))
