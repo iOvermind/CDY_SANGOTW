@@ -13,7 +13,8 @@ check() holds every row to these rules:
   kana, digits, terms   no kana, no full-width digits, no rejected term (tools/tc_rules.py)
   end-punct     ends in sentence punctuation, unless the scope says no, the message is a piece
                 (another record calls it), it ends in a placeholder, or the row waives end-punct
-  width         no more lines and no wider line than the part's cap (tools/data/line_caps.tsv);
+  width         no more lines and no wider line than the part's cap (tools/data/line_caps.tsv), and with
+                GAME.balloon (San5) none wider than the balloon where the Japanese fits in it;
                 width() counts a name, a raw name print {#02..} or %s/%d as 3, a call as its widest branch, ASCII as 1/2
   scope         no row for a message the scope table leaves untranslated (grammar, reserve)
 
@@ -203,6 +204,9 @@ def problems(key, row, ctx):
     if not end_ok:
         out.append(f'end-punct: ends in {tc.rstrip()[-6:]!r}')
     chars, nlines = ctx.caps[cap_key(key, ctx)]
+    balloon = getattr(GAME, 'balloon', None)
+    if balloon and max(width(l, ctx) for l in ctx.jp[key][2].split('\n')) <= balloon:
+        chars = min(chars, balloon)
     lines = tc.split('\n')
     widest = max(width(l, ctx) for l in lines)
     if len(lines) > nlines or widest > chars:

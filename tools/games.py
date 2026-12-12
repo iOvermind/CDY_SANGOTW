@@ -40,6 +40,9 @@ PROFILES = {
         attrs={'c8': '姓名（人）或名稱（都市）'},
         # a part mixes prompts, face dialogs and 8-line descriptions: caps per scope and window kind
         caps_by_box=True,
+        # the face dialog's balloon holds 15 full-width cells (user, 2026-12-12: 桃園結義's 「為這個國家帶來
+        # 真正的太平嗎……」 is the widest it shows); a message whose Japanese fits in it gets no wider line
+        balloon=15,
         exe=SimpleNamespace(tsv='san5_exe_tc.tsv', text=(0x1000, 0xAA000), names='san5_names')),
     # San4's engine is San5's (docs/notes/san4pk-survey.md); its MESSAGE.S4 has no record count and no 01 22
     'san4': SimpleNamespace(
