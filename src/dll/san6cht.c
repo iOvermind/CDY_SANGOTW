@@ -486,6 +486,11 @@ static HFONT make_font(const LOGFONTA *a) {
     int sub = cs != SYMBOL_CHARSET && (cjk || japanese_face(orig));
     int prop = proportional(a, orig);
     w.lfCharSet = sub ? CHINESEBIG5_CHARSET : cs;
+#ifdef SAN5
+    /* San5 shows 13 rows of each 16-row glyph; MingLiU's 16 px bitmaps are 15 rows tall, its 14 px
+       outlines drawn black and white 13 (rows 0-12). */
+    if (sub && a->lfHeight == -16) w.lfHeight = -14, w.lfQuality = NONANTIALIASED_QUALITY;
+#endif
     lstrcpynW(w.lfFaceName, sub ? (prop ? g_face_prop : g_face) : orig, LF_FACESIZE);
     char face[LF_FACESIZE * 3], to[LF_FACESIZE * 3];
     utf8(orig, -1, face, sizeof face);
