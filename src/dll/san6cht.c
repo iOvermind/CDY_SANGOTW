@@ -486,11 +486,6 @@ static HFONT make_font(const LOGFONTA *a) {
     int sub = cs != SYMBOL_CHARSET && (cjk || japanese_face(orig));
     int prop = proportional(a, orig);
     w.lfCharSet = sub ? CHINESEBIG5_CHARSET : cs;
-#ifdef SAN5
-    /* San5 shows 13 rows of each 16-row glyph; MingLiU's 16 px bitmaps are 15 rows tall, its 14 px
-       outlines drawn black and white 13 (rows 0-12). */
-    if (sub && a->lfHeight == -16) w.lfHeight = -14, w.lfQuality = NONANTIALIASED_QUALITY;
-#endif
     lstrcpynW(w.lfFaceName, sub ? (prop ? g_face_prop : g_face) : orig, LF_FACESIZE);
     char face[LF_FACESIZE * 3], to[LF_FACESIZE * 3];
     utf8(orig, -1, face, sizeof face);
@@ -554,11 +549,41 @@ static void load_private_fonts(void) {
 
 /* ---- drawing -------------------------------------------------------------------------------- */
 
+#ifdef SAN5
+/* Diagnostic: the 16 rows the glyph cell holds after TextOut, for the first glyphs drawn, and the metrics
+ * the game reads. */
+static LONG g_glyph_logs;
+static void glyph_trace(HDC dc, LPCSTR s, int n) {
+    if (InterlockedIncrement(&g_glyph_logs) > 12) return;
+    HBITMAP bm = (HBITMAP)GetCurrentObject(dc, OBJ_BITMAP);
+    BITMAP b;
+    if (!GetObjectA(bm, sizeof b, &b) || b.bmBitsPixel != 1 || b.bmHeight != 16) return;
+    struct { BITMAPINFOHEADER h; RGBQUAD c[2]; } bi = {{sizeof(BITMAPINFOHEADER), b.bmWidth, 16, 1, 1, BI_RGB, 0, 0, 0, 0, 0}, {{0}}};
+    DWORD bits[16];
+    if (b.bmWidth != 32 || GetDIBits(dc, bm, 0, 16, bits, (BITMAPINFO *)&bi, DIB_RGB_COLORS) != 16) return;
+    TEXTMETRICA tm;
+    GetTextMetricsA(dc, &tm);
+    char row[16 * 18 + 1], *q = row;
+    for (int r = 15; r >= 0; r--) { /* bottom-up: the top row last */
+        unsigned v = ((bits[r] & 0xFF) << 8) | ((bits[r] >> 8) & 0xFF);
+        for (int k = 15; k >= 0; k--) *q++ = (v >> k) & 1 ? '#' : '.';
+        *q++ = '|';
+    }
+    *q = 0;
+    slog("glyph %02x%02x h=%ld asc=%ld desc=%ld int=%ld ext=%ld: %s", (unsigned char)s[0], n > 1 ? (unsigned char)s[1] : 0,
+         tm.tmHeight, tm.tmAscent, tm.tmDescent, tm.tmInternalLeading, tm.tmExternalLeading, row);
+}
+#endif
+
 static BOOL WINAPI hk_TextOutA(HDC dc, int x, int y, LPCSTR s, int n) {
     wchar_t w[1024];
     log_text("TextOutA", s, n);
     y -= font_lift(GetCurrentObject(dc, OBJ_FONT));
-    return TextOutW(dc, x, y, w, decode((const unsigned char *)s, n, w, 1024, NULL, NULL));
+    BOOL ok = TextOutW(dc, x, y, w, decode((const unsigned char *)s, n, w, 1024, NULL, NULL));
+#ifdef SAN5
+    glyph_trace(dc, s, n);
+#endif
+    return ok;
 }
 
 static BOOL WINAPI hk_ExtTextOutA(HDC dc, int x, int y, UINT o, const RECT *r, LPCSTR s, UINT n, const INT *dx) {
