@@ -1,0 +1,24 @@
+LIBRARY ddraw
+EXPORTS
+    DirectDrawCreate = px_DirectDrawCreate@12
+    AcquireDDThreadLock = fw_0
+    CompleteCreateSysmemSurface = fw_1
+    D3DParseUnknownCommand = fw_2
+    DDGetAttachedSurfaceLcl = fw_3
+    DDInternalLock = fw_4
+    DDInternalUnlock = fw_5
+    DSoundHelp = fw_6
+    DirectDrawCreateClipper = fw_7
+    DirectDrawCreateEx = fw_8
+    DirectDrawEnumerateA = fw_9
+    DirectDrawEnumerateExA = fw_10
+    DirectDrawEnumerateExW = fw_11
+    DirectDrawEnumerateW = fw_12
+    DllCanUnloadNow = fw_13
+    DllGetClassObject = fw_14
+    GetDDSurfaceLocal = fw_15
+    GetOLEThunkData = fw_16
+    GetSurfaceFromDC = fw_17
+    RegisterSpecialCase = fw_18
+    ReleaseDDThreadLock = fw_19
+    SetAppCompatData = fw_20

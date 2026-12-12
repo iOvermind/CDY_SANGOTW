@@ -37,7 +37,8 @@ case "$GAME" in
     B=src/dll/build/$GAME
     G=$DEST/$DIR
     mkdir -p "$G/${GAME}cht"
-    cp "$B/winmm.dll" "$B/${GAME}cht.tbl" src/launcher/build/$GAME/winspool.drv "$G/"
+    PROXY=winmm.dll; [ "$GAME" = san4 ] && PROXY=ddraw.dll
+    cp "$B/$PROXY" "$B/${GAME}cht.tbl" src/launcher/build/$GAME/winspool.drv "$G/"
     # only game data: build scripts leave other files in the same folder
     find "$B/${GAME}cht" -maxdepth 1 -type f \( -iname '*.S[0-9]' -o -iname '*.BMP' -o -iname 'NBDATA.*' \) \
       -exec cp {} "$G/${GAME}cht/" \; ;;

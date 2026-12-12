@@ -1986,8 +1986,15 @@ static BOOL WINAPI hk_ImmGetOpenStatus(HIMC c) {
 
 /* ---- import table patch --------------------------------------------------------------------- */
 
+#ifdef PROXY_DDRAW
+DWORD WINAPI px_timeGetTime(void);
+#endif
 typedef struct { const char *dll, *name; void *hook; void *orig; } Hook;
 static Hook g_hooks[] = {
+#ifdef PROXY_DDRAW
+    /* As ddraw.dll the proxy is not the exe's winmm: reach timeGetTime through the import table. */
+    {"winmm.dll", "timeGetTime", px_timeGetTime},
+#endif
 #ifdef SAN6
     {"kernel32.dll", "GetACP", hk_GetACP},
     {"imm32.dll", "ImmAssociateContext", hk_ImmAssociateContext},
@@ -2096,19 +2103,49 @@ static void install(void) {
 
 /* ---- winmm forwarding ----------------------------------------------------------------------- */
 
-static HMODULE g_winmm;
 static LONG g_late_patch;
 static int g_active; /* set only inside San6WPK.exe */
 
-static FARPROC real(const char *name) {
-    if (!g_winmm) {
+/* The system copy of a DLL this proxy stands in for. */
+static FARPROC sys_proc(HMODULE *m, const char *dll, const char *name) {
+    if (!*m) {
         char path[MAX_PATH];
         GetSystemDirectoryA(path, MAX_PATH);
-        lstrcatA(path, "\\winmm.dll");
-        g_winmm = LoadLibraryA(path);
+        lstrcatA(path, "\\");
+        lstrcatA(path, dll);
+        *m = LoadLibraryA(path);
     }
-    return GetProcAddress(g_winmm, name);
+    return GetProcAddress(*m, name);
 }
+
+static FARPROC real(const char *name) {
+    static HMODULE m;
+    return sys_proc(&m, "winmm.dll", name);
+}
+
+#ifdef PROXY_DDRAW
+#define PROXY_NAME "ddraw"
+static FARPROC real_proxy(const char *name) {
+    static HMODULE m;
+    return sys_proc(&m, "ddraw.dll", name);
+}
+
+/* The game asks for DirectDraw once SteamStub has unpacked it: a second chance for the import patch. */
+HRESULT WINAPI px_DirectDrawCreate(GUID *guid, void **dd, void *outer) {
+    if (g_active && InterlockedExchange(&g_late_patch, 2) < 2) {
+        int n = patch_iat(g_exe);
+        slog("DirectDrawCreate: %d import entries patched again", n);
+        patch_strings("late");
+        patch_relocs("late");
+    }
+    static HRESULT(WINAPI * f)(GUID *, void **, void *);
+    if (!f) f = (void *)real_proxy("DirectDrawCreate");
+    return f(guid, dd, outer);
+}
+#else
+#define PROXY_NAME "winmm"
+#define real_proxy real
+#endif
 
 DWORD WINAPI px_timeGetTime(void) {
     /* San5 sizes its message buffer early in WinMain, right after a timeGetTime: patch the code at once. */
@@ -2150,7 +2187,7 @@ extern const char *const g_fw_names[];
 static int resolve_forwards(void) {
     int miss = 0;
     for (int i = 0; g_fw_names[i]; i++)
-        if (!(g_fw[i] = real(g_fw_names[i]))) miss++;
+        if (!(g_fw[i] = real_proxy(g_fw_names[i]))) miss++;
     return miss;
 }
 
@@ -2250,7 +2287,7 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID reserved) {
     CreateDirectoryA(path, NULL);
     snprintf(path, sizeof path, "%s\\result\\" TAG ".log", g_dir);
     g_log = fopen(path, "w");
-    slog(TAG " loaded into %s; winmm forwards missing: %d", g_dir, miss);
+    slog(TAG " loaded into %s; " PROXY_NAME " forwards missing: %d", g_dir, miss);
     AddVectoredExceptionHandler(1, on_fault);
     g_active = 1;
     read_ini();
