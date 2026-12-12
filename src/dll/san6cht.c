@@ -557,10 +557,15 @@ static void glyph_trace(HDC dc, LPCSTR s, int n) {
     if (InterlockedIncrement(&g_glyph_logs) > 12) return;
     HBITMAP bm = (HBITMAP)GetCurrentObject(dc, OBJ_BITMAP);
     BITMAP b;
-    if (!GetObjectA(bm, sizeof b, &b) || b.bmBitsPixel != 1 || b.bmHeight != 16) return;
-    struct { BITMAPINFOHEADER h; RGBQUAD c[2]; } bi = {{sizeof(BITMAPINFOHEADER), b.bmWidth, 16, 1, 1, BI_RGB, 0, 0, 0, 0, 0}, {{0}}};
+    if (!GetObjectA(bm, sizeof b, &b) || b.bmHeight != 16) return;
+    /* read back as the game does (0x41DE5D): 1 bpp, black and white */
+    struct { BITMAPINFOHEADER h; RGBQUAD c[2]; } bi = {{sizeof(BITMAPINFOHEADER), 32, 16, 1, 1, BI_RGB, 0, 0, 0, 0, 0},
+                                                       {{0, 0, 0, 0}, {255, 255, 255, 0}}};
     DWORD bits[16];
-    if (b.bmWidth != 32 || GetDIBits(dc, bm, 0, 16, bits, (BITMAPINFO *)&bi, DIB_RGB_COLORS) != 16) return;
+    if (GetDIBits(dc, bm, 0, 16, bits, (BITMAPINFO *)&bi, DIB_RGB_COLORS) != 16) {
+        slog("glyph trace: bitmap %ldx%ld %d bpp, GetDIBits failed", b.bmWidth, b.bmHeight, b.bmBitsPixel);
+        return;
+    }
     TEXTMETRICA tm;
     GetTextMetricsA(dc, &tm);
     char row[16 * 18 + 1], *q = row;
@@ -570,7 +575,8 @@ static void glyph_trace(HDC dc, LPCSTR s, int n) {
         *q++ = '|';
     }
     *q = 0;
-    slog("glyph %02x%02x h=%ld asc=%ld desc=%ld int=%ld ext=%ld: %s", (unsigned char)s[0], n > 1 ? (unsigned char)s[1] : 0,
+    slog("glyph (%ldx%ld %d bpp) %02x%02x h=%ld asc=%ld desc=%ld int=%ld ext=%ld: %s", b.bmWidth, b.bmHeight,
+         b.bmBitsPixel, (unsigned char)s[0], n > 1 ? (unsigned char)s[1] : 0,
          tm.tmHeight, tm.tmAscent, tm.tmDescent, tm.tmInternalLeading, tm.tmExternalLeading, row);
 }
 #endif
