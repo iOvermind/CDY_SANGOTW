@@ -1057,7 +1057,8 @@ static HMENU class_menu(LPCSTR cls) {
  * every copy to it is stretched by that. The game keeps seeing its own size: its window's client and
  * frame are reported divided, and points and rectangles cross between the two sizes here. */
 static HWND g_main;
-static int g_scale = 1;
+static int g_scale = 1; /* the scale in use: g_want, or less when the window would not fit its screen */
+static int g_want = 1;  /* the scale picked (畫面 menu, ini, San5's size list) */
 static WNDPROC g_main_proc;
 static int g_filters; /* F_* of filter.h, from the 畫面 menu, kept in <tag>.ini [view] filters */
 #define MAX_SCALE 4
@@ -1087,7 +1088,7 @@ static const char *g_size_items[NSIZES];
 static int __cdecl size_choose(int n, const char **items, int a, int b, int c) {
     int r = ((int(__cdecl *)(int, const char **, int, int, int))((unsigned char *)g_exe + RVA_CHOOSER))(n, items, a, b, c);
     if (r < 0 || r >= NSIZES) return r;
-    g_scale = g_sizes[r].scale;
+    g_want = g_scale = g_sizes[r].scale;
     slog("window size: line %d, scale %d", r, g_scale);
     return g_sizes[r].base;
 }
@@ -1138,10 +1139,17 @@ static void frame(HWND h, int *fw, int *fh) {
 static int view_command(HWND h, WPARAM wp);
 static void view_popup(HMENU m);
 
+/* The work area of the screen the game's window is on (or the main screen before there is one). */
+static void work_area(RECT *wa) {
+    MONITORINFO mi = {sizeof mi};
+    if (g_main && GetMonitorInfoA(MonitorFromWindow(g_main, MONITOR_DEFAULTTONEAREST), &mi)) *wa = mi.rcWork;
+    else SystemParametersInfoA(SPI_GETWORKAREA, 0, wa, 0);
+}
+
 /* The largest scale, at most want, whose window of a w x h client fits the work area. */
 static int fitting(int want, int w, int h, int fw, int fh) {
     RECT wa;
-    SystemParametersInfoA(SPI_GETWORKAREA, 0, &wa, 0);
+    work_area(&wa);
     while (want > 1 && (w * want + fw > wa.right - wa.left || h * want + fh > wa.bottom - wa.top)) want--;
     return want;
 }
@@ -1149,6 +1157,17 @@ static int fitting(int want, int w, int h, int fw, int fh) {
 static LRESULT CALLBACK main_proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
     if (m == WM_COMMAND && view_command(h, wp)) return 0;
     if (m == WM_INITMENUPOPUP) view_popup((HMENU)wp);
+    if (m == WM_GETMINMAXINFO && scaled(h)) {
+        /* San4 pins its window to its own size here: the sizes it gives are scaled like the window. */
+        LRESULT r = CallWindowProcA(g_main_proc, h, m, wp, lp);
+        MINMAXINFO *mm = (MINMAXINFO *)lp;
+        int fw, fh;
+        frame(h, &fw, &fh);
+        POINT *pts[3] = {&mm->ptMaxSize, &mm->ptMinTrackSize, &mm->ptMaxTrackSize};
+        for (int i = 0; i < 3; i++)
+            if (pts[i]->x > fw && pts[i]->y > fh && pts[i]->x < 4096) pts[i]->x = up(pts[i]->x - fw) + fw, pts[i]->y = up(pts[i]->y - fh) + fh;
+        return r;
+    }
     if (scaled(h) && ((m >= WM_MOUSEFIRST && m <= WM_MOUSELAST && m != WM_MOUSEWHEEL && m != 0x020E /* WM_MOUSEHWHEEL */) || m == WM_SIZE))
         lp = MAKELPARAM(down((short)LOWORD(lp)), down((short)HIWORD(lp)));
     return CallWindowProcA(g_main_proc, h, m, wp, lp);
@@ -1175,7 +1194,8 @@ static BOOL WINAPI hk_SetWindowPos(HWND h, HWND after, int x, int y, int cx, int
     if (h && h == g_main && !(fl & SWP_NOSIZE)) {
         int fw, fh;
         frame(h, &fw, &fh);
-        g_scale = fitting(g_scale, cx - fw, cy - fh, fw, fh);
+        g_scale = fitting(g_want, cx - fw, cy - fh, fw, fh);
+        slog("SetWindowPos %dx%d: scale %d of %d", cx - fw, cy - fh, g_scale, g_want);
     }
     if (g_scale > 1 && !(fl & SWP_NOSIZE)) {
         if (h == g_main) {
@@ -1194,14 +1214,14 @@ static BOOL WINAPI hk_MoveWindow(HWND h, int x, int y, int cx, int cy, BOOL pain
     if (h && h == g_main) {
         int fw, fh;
         frame(h, &fw, &fh);
-        g_scale = fitting(g_scale, cx - fw, cy - fh, fw, fh);
+        g_scale = fitting(g_want, cx - fw, cy - fh, fw, fh);
     }
     if (scaled(h)) {
         int fw, fh;
         frame(h, &fw, &fh);
         int rw = up(cx - fw) + fw, rh = up(cy - fh) + fh;
         RECT wa;
-        SystemParametersInfoA(SPI_GETWORKAREA, 0, &wa, 0);
+        work_area(&wa);
         x -= (rw - cx) / 2, y -= (rh - cy) / 2;
         if (x < wa.left) x = wa.left;
         if (y < wa.top) y = wa.top;
@@ -1212,18 +1232,13 @@ static BOOL WINAPI hk_MoveWindow(HWND h, int x, int y, int cx, int cy, BOOL pain
 
 static int window_dc(HDC dc) { return (g_scale > 1 || g_filters) && g_main && WindowFromDC(dc) == g_main; }
 
-/* The copy through the filters: the game's picture is a DIB section (8 bits with a colour table, or 32);
- * FALSE when it is not one of those, and the plain stretch is used. */
-static BOOL filtered_blt(HDC dc, int x, int y, int cx, int cy, HDC src, int sx, int sy) {
+/* The game's pixels (8 bits with a palette, 16 as 5-6-5, or 32), cx x cy from sx, sy of a W x H picture,
+ * enlarged g_scale times through the filters and drawn at x, y of the game's client (its own points). */
+static BOOL draw_scaled(HDC dc, int x, int y, int cx, int cy, const unsigned char *bits, int stride, int bottom_up,
+                        int W, int H, int bpp, const RGBQUAD *pal, int sx, int sy) {
     static uint32_t *buf, *tmp, *out;
     static long nbuf, ntmp, nout;
-    DIBSECTION ds;
-    HBITMAP bm = (HBITMAP)GetCurrentObject(src, OBJ_BITMAP);
-    if (GetObjectA(bm, sizeof ds, &ds) != sizeof ds || !ds.dsBm.bmBits) return FALSE;
-    int bpp = ds.dsBm.bmBitsPixel, W = ds.dsBm.bmWidth, H = ds.dsBm.bmHeight;
-    if ((bpp != 8 && bpp != 32) || sx < 0 || sy < 0 || cx <= 0 || cy <= 0 || sx + cx > W || sy + cy > H) return FALSE;
-    RGBQUAD pal[256];
-    if (bpp == 8 && !GetDIBColorTable(src, 0, 256, pal)) return FALSE;
+    if ((bpp != 8 && bpp != 16 && bpp != 32) || sx < 0 || sy < 0 || cx <= 0 || cy <= 0 || sx + cx > W || sy + cy > H) return FALSE;
     int bx = sx > FILTER_MARGIN ? sx - FILTER_MARGIN : 0, by = sy > FILTER_MARGIN ? sy - FILTER_MARGIN : 0;
     int bx1 = sx + cx + FILTER_MARGIN < W ? sx + cx + FILTER_MARGIN : W, by1 = sy + cy + FILTER_MARGIN < H ? sy + cy + FILTER_MARGIN : H;
     int bw = bx1 - bx, bh = by1 - by, s = g_scale;
@@ -1237,9 +1252,6 @@ static BOOL filtered_blt(HDC dc, int x, int y, int cx, int cy, HDC src, int sx, 
             *have[i] = *bufs[i] ? need[i] : 0;
             if (!*bufs[i]) return FALSE;
         }
-    GdiFlush();
-    const unsigned char *bits = ds.dsBm.bmBits;
-    int stride = ds.dsBm.bmWidthBytes, bottom_up = ds.dsBmih.biHeight > 0;
     for (int j = 0; j < bh; j++) {
         int row = by + j;
         const unsigned char *r = bits + (long)(bottom_up ? H - 1 - row : row) * stride;
@@ -1249,12 +1261,31 @@ static BOOL filtered_blt(HDC dc, int x, int y, int cx, int cy, HDC src, int sx, 
                 RGBQUAD q = pal[r[bx + i]];
                 o[i] = (uint32_t)q.rgbRed << 16 | (uint32_t)q.rgbGreen << 8 | q.rgbBlue;
             }
+        else if (bpp == 16)
+            for (int i = 0; i < bw; i++) {
+                unsigned v = ((const uint16_t *)r)[bx + i], R = v >> 11, G = v >> 5 & 63, B = v & 31;
+                o[i] = (R << 3 | R >> 2) << 16 | (G << 2 | G >> 4) << 8 | (B << 3 | B >> 2);
+            }
         else
             for (int i = 0; i < bw; i++) o[i] = ((const uint32_t *)r)[bx + i] & 0xFFFFFF;
     }
     filter_rect(buf, bw, bh, sx - bx, sy - by, cx, cy, s, g_filters, out, tmp);
     BITMAPINFO bi = {{sizeof(BITMAPINFOHEADER), cx * s, -cy * s, 1, 32, BI_RGB, 0, 0, 0, 0, 0}, {{0}}};
     return SetDIBitsToDevice(dc, up(x), up(y), cx * s, cy * s, 0, 0, 0, cy * s, out, &bi, DIB_RGB_COLORS) > 0;
+}
+
+/* The copy through the filters when the game's picture is a DIB section (San5); FALSE when it is not. */
+static BOOL filtered_blt(HDC dc, int x, int y, int cx, int cy, HDC src, int sx, int sy) {
+    DIBSECTION ds;
+    HBITMAP bm = (HBITMAP)GetCurrentObject(src, OBJ_BITMAP);
+    if (GetObjectA(bm, sizeof ds, &ds) != sizeof ds || !ds.dsBm.bmBits) return FALSE;
+    int bpp = ds.dsBm.bmBitsPixel;
+    if (bpp != 8 && bpp != 32) return FALSE;
+    RGBQUAD pal[256];
+    if (bpp == 8 && !GetDIBColorTable(src, 0, 256, pal)) return FALSE;
+    GdiFlush();
+    return draw_scaled(dc, x, y, cx, cy, ds.dsBm.bmBits, ds.dsBm.bmWidthBytes, ds.dsBmih.biHeight > 0,
+                       ds.dsBm.bmWidth, ds.dsBm.bmHeight, bpp, pal, sx, sy);
 }
 
 static BOOL WINAPI hk_BitBlt(HDC dc, int x, int y, int cx, int cy, HDC src, int sx, int sy, DWORD rop) {
@@ -1327,14 +1358,14 @@ static void set_scale(HWND h, int k) {
     if (k == g_scale || k > fitting(MAX_SCALE, w, hh, fw, fh)) return;
     RECT r, wa;
     GetWindowRect(h, &r);
-    SystemParametersInfoA(SPI_GETWORKAREA, 0, &wa, 0);
+    work_area(&wa);
     int nw = w * k + fw, nh = hh * k + fh;
     int x = (r.left + r.right - nw) / 2, y = (r.top + r.bottom - nh) / 2;
     if (x + nw > wa.right) x = wa.right - nw;
     if (y + nh > wa.bottom) y = wa.bottom - nh;
     if (x < wa.left) x = wa.left;
     if (y < wa.top) y = wa.top;
-    g_scale = k;
+    g_want = g_scale = k;
     SetWindowPos(h, NULL, x, y, nw, nh, SWP_NOZORDER | SWP_NOACTIVATE);
     view_save("scale", k);
     slog("scale %d (%dx%d)", k, w * k, hh * k);
@@ -2217,6 +2248,108 @@ static FARPROC real_proxy(const char *name) {
 }
 
 /* The game asks for DirectDraw once SteamStub has unpacked it: a second chance for the import patch. */
+#if defined(VIEW) && defined(PROXY_DDRAW)
+/* ---- San4's picture through DirectDraw ------------------------------------------------------------
+ * San4 draws into an off-screen surface and Blts it to the primary surface at its client's place on the
+ * screen, at its own size. When the picture is enlarged or filtered, that Blt is done here instead: the
+ * surface is read (8 bits with the primary's palette, 16 or 32) and drawn to the window like San5's.
+ * Colour fills of the primary (clearing the client) are scaled. Slots of the COM tables (vtables), which
+ * every object of a kind shares: IDirectDraw CreateSurface 6; IDirectDrawSurface Blt 5, GetPalette 20,
+ * Lock 25, Unlock 32; IDirectDrawPalette GetEntries 4. */
+#include <ddraw.h>
+typedef HRESULT(WINAPI *CreateSurfaceFn)(void *, DDSURFACEDESC *, void **, void *);
+typedef HRESULT(WINAPI *BltFn)(void *, RECT *, void *, RECT *, DWORD, void *);
+typedef HRESULT(WINAPI *LockFn)(void *, RECT *, DDSURFACEDESC *, DWORD, HANDLE);
+typedef HRESULT(WINAPI *UnlockFn)(void *, void *);
+typedef HRESULT(WINAPI *GetPaletteFn)(void *, void **);
+typedef HRESULT(WINAPI *GetEntriesFn)(void *, DWORD, DWORD, DWORD, PALETTEENTRY *);
+typedef ULONG(WINAPI *ReleaseFn)(void *);
+static CreateSurfaceFn g_create_surface;
+static BltFn g_blt;
+static void *g_primary;
+
+static void **vtable(void *obj) { return *(void ***)obj; }
+
+/* One slot of a COM table pointed at f; the old function. */
+static void *hook_slot(void *obj, int slot, void *f) {
+    void **e = vtable(obj) + slot, *old = *e;
+    if (old == f) return NULL;
+    DWORD prot;
+    if (!VirtualProtect(e, sizeof *e, PAGE_READWRITE, &prot)) return NULL;
+    *e = f;
+    VirtualProtect(e, sizeof *e, prot, &prot);
+    return old;
+}
+
+/* The client's top-left on the screen, in real pixels. */
+static POINT client_origin(void) {
+    POINT o = {0, 0};
+    ClientToScreen(g_main, &o);
+    return o;
+}
+
+static BOOL present(void *src, const RECT *dst, const RECT *sr) {
+    DDSURFACEDESC d;
+    memset(&d, 0, sizeof d);
+    d.dwSize = sizeof d;
+    if (((LockFn)vtable(src)[25])(src, NULL, &d, DDLOCK_WAIT | DDLOCK_READONLY, NULL) != DD_OK) return FALSE;
+    int bpp = d.ddpfPixelFormat.dwRGBBitCount, W = d.dwWidth, H = d.dwHeight;
+    RGBQUAD pal[256];
+    BOOL ok = FALSE;
+    if (bpp == 8) {
+        void *p = NULL;
+        PALETTEENTRY e[256];
+        if (((GetPaletteFn)vtable(g_primary)[20])(g_primary, &p) == DD_OK && p) {
+            if (((GetEntriesFn)vtable(p)[4])(p, 0, 0, 256, e) == DD_OK) {
+                for (int i = 0; i < 256; i++) pal[i] = (RGBQUAD){e[i].peBlue, e[i].peGreen, e[i].peRed, 0};
+                ok = TRUE;
+            }
+            ((ReleaseFn)vtable(p)[2])(p);
+        }
+    } else
+        ok = bpp == 32 || (bpp == 16 && d.ddpfPixelFormat.dwGBitMask == 0x07E0);
+    static LONG told;
+    if (!InterlockedExchange(&told, 1)) slog("DirectDraw picture: %dx%d, %d bits%s", W, H, bpp, ok ? "" : ", not drawn here");
+    if (ok) {
+        RECT s = sr ? *sr : (RECT){0, 0, W, H};
+        POINT o = client_origin();
+        HDC dc = GetDC(g_main);
+        /* the client's own points: the place on the screen less the client's origin, in the game's size */
+        int x = dst ? dst->left - o.x : 0, y = dst ? dst->top - o.y : 0;
+        ok = dc && draw_scaled(dc, x, y, s.right - s.left, s.bottom - s.top, d.lpSurface, d.lPitch, 0, W, H, bpp, pal, s.left, s.top);
+        if (dc) ReleaseDC(g_main, dc);
+    }
+    ((UnlockFn)vtable(src)[32])(src, NULL);
+    return ok;
+}
+
+static HRESULT WINAPI hk_Blt(void *self, RECT *dst, void *src, RECT *sr, DWORD fl, void *fx) {
+    if (self != g_primary || !g_main || (g_scale <= 1 && !g_filters)) return g_blt(self, dst, src, sr, fl, fx);
+    if (src && !(fl & DDBLT_COLORFILL) && present(src, dst, sr)) return DD_OK;
+    if (!dst) return g_blt(self, dst, src, sr, fl, fx);
+    /* a fill, or a picture not drawn here: the same rectangle enlarged, DirectDraw stretching */
+    POINT o = client_origin();
+    RECT r = {o.x + up(dst->left - o.x), o.y + up(dst->top - o.y), o.x + up(dst->right - o.x), o.y + up(dst->bottom - o.y)};
+    return g_blt(self, &r, src, sr, fl, fx);
+}
+
+static HRESULT WINAPI hk_CreateSurface(void *dd, DDSURFACEDESC *d, void **out, void *outer) {
+    HRESULT r = g_create_surface(dd, d, out, outer);
+    if (r == DD_OK && out && *out && d && (d->dwFlags & DDSD_CAPS) && (d->ddsCaps.dwCaps & DDSCAPS_PRIMARYSURFACE)) {
+        g_primary = *out;
+        void *old = hook_slot(g_primary, 5, (void *)hk_Blt);
+        if (old) g_blt = (BltFn)old;
+        slog("DirectDraw primary surface: Blt %s", g_blt ? "hooked" : "not hooked");
+    }
+    return r;
+}
+
+static void hook_ddraw(void *dd) {
+    void *old = hook_slot(dd, 6, (void *)hk_CreateSurface);
+    if (old) g_create_surface = (CreateSurfaceFn)old;
+}
+#endif
+
 HRESULT WINAPI px_DirectDrawCreate(GUID *guid, void **dd, void *outer) {
     if (g_active && InterlockedExchange(&g_late_patch, 2) < 2) {
         int n = patch_iat(g_exe);
@@ -2226,7 +2359,11 @@ HRESULT WINAPI px_DirectDrawCreate(GUID *guid, void **dd, void *outer) {
     }
     static HRESULT(WINAPI * f)(GUID *, void **, void *);
     if (!f) f = (void *)real_proxy("DirectDrawCreate");
-    return f(guid, dd, outer);
+    HRESULT r = f(guid, dd, outer);
+#ifdef VIEW
+    if (r == DD_OK && dd && *dd && g_active) hook_ddraw(*dd);
+#endif
+    return r;
 }
 #else
 #define PROXY_NAME "winmm"
@@ -2303,6 +2440,7 @@ static void read_ini(void) {
 #ifndef SAN5 /* San5 takes the scale from its own window-size list at every start */
     g_scale = GetPrivateProfileIntA("view", "scale", MAX_SCALE, path);
     if (g_scale < 1 || g_scale > MAX_SCALE) g_scale = MAX_SCALE;
+    g_want = g_scale;
 #endif
 #endif
 }
