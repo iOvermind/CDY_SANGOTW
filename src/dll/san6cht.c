@@ -1424,8 +1424,20 @@ static BOOL WINAPI hk_ScreenToClient(HWND h, LPPOINT pt) {
     return ok;
 }
 
+#ifdef SAN4
+/* San4 sizes its window (0x4309A0-0x430A0D) from its client's corners turned into screen points: those stay
+ * the game's own size, which SetWindowPos then enlarges once. */
+#define RVA_SIZING 0x309A0
+#define RVA_SIZING_END 0x30A0D
+#endif
+
 static BOOL WINAPI hk_ClientToScreen(HWND h, LPPOINT pt) {
-    if (scaled(h)) pt->x = up(pt->x), pt->y = up(pt->y);
+    int keep = 0;
+#ifdef SAN4
+    unsigned ra = (unsigned)((unsigned char *)__builtin_return_address(0) - (unsigned char *)g_exe);
+    keep = ra >= RVA_SIZING && ra < RVA_SIZING_END;
+#endif
+    if (scaled(h) && !keep) pt->x = up(pt->x), pt->y = up(pt->y);
     return ClientToScreen(h, pt);
 }
 
@@ -2395,6 +2407,7 @@ static HRESULT WINAPI hk_CreateSurface(void *dd, DDSURFACEDESC *d, void **out, v
     HRESULT r = g_create_surface(dd, d, out, outer);
     if (r == DD_OK && out && *out && d && (d->dwFlags & DDSD_CAPS) && (d->ddsCaps.dwCaps & DDSCAPS_PRIMARYSURFACE)) {
         g_primary = *out;
+        g_ours = NULL; /* San4 makes its DirectDraw again when the screen size is picked: the old one took ours with it */
         void *old = hook_slot(g_primary, 5, (void *)hk_Blt);
         if (old) g_blt = (BltFn)old;
         slog("DirectDraw primary surface: Blt %s", g_blt ? "hooked" : "not hooked");
