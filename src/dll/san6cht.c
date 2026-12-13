@@ -1234,11 +1234,11 @@ static int window_dc(HDC dc) { return (g_scale > 1 || g_filters) && g_main && Wi
 
 /* The game's pixels (8 bits with a palette, 16 as 5-6-5, or 32), cx x cy from sx, sy of a W x H picture,
  * enlarged g_scale times through the filters and drawn at x, y of the game's client (its own points). */
-static BOOL draw_scaled(HDC dc, int x, int y, int cx, int cy, const unsigned char *bits, int stride, int bottom_up,
-                        int W, int H, int bpp, const RGBQUAD *pal, int sx, int sy) {
+static const uint32_t *scale_pixels(int cx, int cy, const unsigned char *bits, int stride, int bottom_up, int W, int H,
+                                     int bpp, const RGBQUAD *pal, int sx, int sy) {
     static uint32_t *buf, *tmp, *out;
     static long nbuf, ntmp, nout;
-    if ((bpp != 8 && bpp != 16 && bpp != 32) || sx < 0 || sy < 0 || cx <= 0 || cy <= 0 || sx + cx > W || sy + cy > H) return FALSE;
+    if ((bpp != 8 && bpp != 16 && bpp != 32) || sx < 0 || sy < 0 || cx <= 0 || cy <= 0 || sx + cx > W || sy + cy > H) return NULL;
     int bx = sx > FILTER_MARGIN ? sx - FILTER_MARGIN : 0, by = sy > FILTER_MARGIN ? sy - FILTER_MARGIN : 0;
     int bx1 = sx + cx + FILTER_MARGIN < W ? sx + cx + FILTER_MARGIN : W, by1 = sy + cy + FILTER_MARGIN < H ? sy + cy + FILTER_MARGIN : H;
     int bw = bx1 - bx, bh = by1 - by, s = g_scale;
@@ -1250,7 +1250,7 @@ static BOOL draw_scaled(HDC dc, int x, int y, int cx, int cy, const unsigned cha
             HeapFree(GetProcessHeap(), 0, *bufs[i]);
             *bufs[i] = HeapAlloc(GetProcessHeap(), 0, need[i] * 4);
             *have[i] = *bufs[i] ? need[i] : 0;
-            if (!*bufs[i]) return FALSE;
+            if (!*bufs[i]) return NULL;
         }
     for (int j = 0; j < bh; j++) {
         int row = by + j;
@@ -1270,6 +1270,14 @@ static BOOL draw_scaled(HDC dc, int x, int y, int cx, int cy, const unsigned cha
             for (int i = 0; i < bw; i++) o[i] = ((const uint32_t *)r)[bx + i] & 0xFFFFFF;
     }
     filter_rect(buf, bw, bh, sx - bx, sy - by, cx, cy, s, g_filters, out, tmp);
+    return out;
+}
+
+static BOOL draw_scaled(HDC dc, int x, int y, int cx, int cy, const unsigned char *bits, int stride, int bottom_up,
+                        int W, int H, int bpp, const RGBQUAD *pal, int sx, int sy) {
+    const uint32_t *out = scale_pixels(cx, cy, bits, stride, bottom_up, W, H, bpp, pal, sx, sy);
+    if (!out) return FALSE;
+    int s = g_scale;
     BITMAPINFO bi = {{sizeof(BITMAPINFOHEADER), cx * s, -cy * s, 1, 32, BI_RGB, 0, 0, 0, 0, 0}, {{0}}};
     return SetDIBitsToDevice(dc, up(x), up(y), cx * s, cy * s, 0, 0, 0, cy * s, out, &bi, DIB_RGB_COLORS) > 0;
 }
@@ -2251,11 +2259,13 @@ static FARPROC real_proxy(const char *name) {
 #if defined(VIEW) && defined(PROXY_DDRAW)
 /* ---- San4's picture through DirectDraw ------------------------------------------------------------
  * San4 draws into an off-screen surface and Blts it to the primary surface at its client's place on the
- * screen, at its own size. When the picture is enlarged or filtered, that Blt is done here instead: the
- * surface is read (8 bits with the primary's palette, 16 or 32) and drawn to the window like San5's.
- * Colour fills of the primary (clearing the client) are scaled. Slots of the COM tables (vtables), which
- * every object of a kind shares: IDirectDraw CreateSurface 6; IDirectDrawSurface Blt 5, GetPalette 20,
- * Lock 25, Unlock 32; IDirectDrawPalette GetEntries 4. */
+ * screen, at its own size. Everything that reaches the screen has to go through the primary surface: the
+ * 256-colour compatibility layer keeps the primary's own copy and lays it over the window, so pixels drawn
+ * there another way are wiped. Each Blt to the primary is given the enlarged rectangle, and DirectDraw
+ * stretches. With filters, the picture is read (8 bits with the primary's palette), filtered, matched back
+ * to the palette's nearest colours into a surface of our own, and that is Blt at full size. Slots of the
+ * COM tables (vtables), which every object of a kind shares: IDirectDraw CreateSurface 6; IDirectDrawSurface
+ * Release 2, Blt 5, GetPalette 20, Lock 25, Unlock 32; IDirectDrawPalette GetEntries 4. */
 #include <ddraw.h>
 typedef HRESULT(WINAPI *CreateSurfaceFn)(void *, DDSURFACEDESC *, void **, void *);
 typedef HRESULT(WINAPI *BltFn)(void *, RECT *, void *, RECT *, DWORD, void *);
@@ -2266,7 +2276,8 @@ typedef HRESULT(WINAPI *GetEntriesFn)(void *, DWORD, DWORD, DWORD, PALETTEENTRY 
 typedef ULONG(WINAPI *ReleaseFn)(void *);
 static CreateSurfaceFn g_create_surface;
 static BltFn g_blt;
-static void *g_primary;
+static void *g_dd, *g_primary, *g_ours;
+static int g_ours_w, g_ours_h;
 
 static void **vtable(void *obj) { return *(void ***)obj; }
 
@@ -2281,55 +2292,102 @@ static void *hook_slot(void *obj, int slot, void *f) {
     return old;
 }
 
-/* The client's top-left on the screen, in real pixels. */
-static POINT client_origin(void) {
-    POINT o = {0, 0};
-    ClientToScreen(g_main, &o);
-    return o;
+static HRESULT lock(void *surf, DDSURFACEDESC *d, DWORD fl) {
+    memset(d, 0, sizeof *d);
+    d->dwSize = sizeof *d;
+    return ((LockFn)vtable(surf)[25])(surf, NULL, d, fl | DDLOCK_WAIT, NULL);
 }
+static void unlock(void *surf) { ((UnlockFn)vtable(surf)[32])(surf, NULL); }
 
-static BOOL present(void *src, const RECT *dst, const RECT *sr) {
-    DDSURFACEDESC d;
-    memset(&d, 0, sizeof d);
-    d.dwSize = sizeof d;
-    if (((LockFn)vtable(src)[25])(src, NULL, &d, DDLOCK_WAIT | DDLOCK_READONLY, NULL) != DD_OK) return FALSE;
-    int bpp = d.ddpfPixelFormat.dwRGBBitCount, W = d.dwWidth, H = d.dwHeight;
-    RGBQUAD pal[256];
+/* The primary's palette as RGBQUADs; FALSE when it has none. */
+static BOOL primary_palette(RGBQUAD *pal) {
+    void *p = NULL;
+    PALETTEENTRY e[256];
     BOOL ok = FALSE;
-    if (bpp == 8) {
-        void *p = NULL;
-        PALETTEENTRY e[256];
-        if (((GetPaletteFn)vtable(g_primary)[20])(g_primary, &p) == DD_OK && p) {
-            if (((GetEntriesFn)vtable(p)[4])(p, 0, 0, 256, e) == DD_OK) {
-                for (int i = 0; i < 256; i++) pal[i] = (RGBQUAD){e[i].peBlue, e[i].peGreen, e[i].peRed, 0};
-                ok = TRUE;
-            }
-            ((ReleaseFn)vtable(p)[2])(p);
+    if (((GetPaletteFn)vtable(g_primary)[20])(g_primary, &p) == DD_OK && p) {
+        if (((GetEntriesFn)vtable(p)[4])(p, 0, 0, 256, e) == DD_OK) {
+            for (int i = 0; i < 256; i++) pal[i] = (RGBQUAD){e[i].peBlue, e[i].peGreen, e[i].peRed, 0};
+            ok = TRUE;
         }
-    } else
-        ok = bpp == 32 || (bpp == 16 && d.ddpfPixelFormat.dwGBitMask == 0x07E0);
-    static LONG told;
-    if (!InterlockedExchange(&told, 1)) slog("DirectDraw picture: %dx%d, %d bits%s", W, H, bpp, ok ? "" : ", not drawn here");
-    if (ok) {
-        RECT s = sr ? *sr : (RECT){0, 0, W, H};
-        POINT o = client_origin();
-        HDC dc = GetDC(g_main);
-        /* the client's own points: the place on the screen less the client's origin, in the game's size */
-        int x = dst ? dst->left - o.x : 0, y = dst ? dst->top - o.y : 0;
-        ok = dc && draw_scaled(dc, x, y, s.right - s.left, s.bottom - s.top, d.lpSurface, d.lPitch, 0, W, H, bpp, pal, s.left, s.top);
-        if (dc) ReleaseDC(g_main, dc);
+        ((ReleaseFn)vtable(p)[2])(p);
     }
-    ((UnlockFn)vtable(src)[32])(src, NULL);
     return ok;
 }
 
+/* The palette index nearest an 0xRRGGBB colour, remembered per 15-bit colour until the palette changes. */
+static unsigned char nearest(uint32_t c, const RGBQUAD *pal) {
+    static unsigned char idx[32768];
+    static unsigned short gen[32768], now = 1;
+    static RGBQUAD seen[256];
+    static int seen_ok;
+    if (!seen_ok || memcmp(seen, pal, sizeof seen)) {
+        memcpy(seen, pal, sizeof seen);
+        seen_ok = 1;
+        if (++now == 0) memset(gen, 0, sizeof gen), now = 1;
+    }
+    unsigned k = (c >> 9 & 0x7C00) | (c >> 6 & 0x3E0) | (c >> 3 & 0x1F);
+    if (gen[k] == now) return idx[k];
+    int r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255, best = 0;
+    long bd = 1L << 30;
+    for (int i = 0; i < 256; i++) {
+        long dr = r - pal[i].rgbRed, dg = g - pal[i].rgbGreen, db = b - pal[i].rgbBlue;
+        long dd = 3 * dr * dr + 4 * dg * dg + 2 * db * db;
+        if (dd < bd) bd = dd, best = i;
+    }
+    gen[k] = now;
+    return idx[k] = (unsigned char)best;
+}
+
+/* Our own 8-bit surface of at least w x h. */
+static BOOL own_surface(int w, int h) {
+    if (g_ours && w <= g_ours_w && h <= g_ours_h) return TRUE;
+    if (g_ours) ((ReleaseFn)vtable(g_ours)[2])(g_ours), g_ours = NULL;
+    DDSURFACEDESC d;
+    memset(&d, 0, sizeof d);
+    d.dwSize = sizeof d;
+    d.dwFlags = DDSD_CAPS | DDSD_WIDTH | DDSD_HEIGHT;
+    d.ddsCaps.dwCaps = DDSCAPS_OFFSCREENPLAIN | DDSCAPS_SYSTEMMEMORY;
+    d.dwWidth = w, d.dwHeight = h;
+    if (!g_dd || g_create_surface(g_dd, &d, &g_ours, NULL) != DD_OK) return g_ours = NULL, FALSE;
+    g_ours_w = w, g_ours_h = h;
+    return TRUE;
+}
+
+/* The filtered picture of src (sr of it) Blt to r of the primary; FALSE to leave it to DirectDraw. */
+static BOOL present_filtered(void *src, RECT *r, const RECT *sr) {
+    DDSURFACEDESC d, o;
+    if (lock(src, &d, DDLOCK_READONLY) != DD_OK) return FALSE;
+    int bpp = d.ddpfPixelFormat.dwRGBBitCount, W = d.dwWidth, H = d.dwHeight;
+    RGBQUAD pal[256];
+    RECT s = sr ? *sr : (RECT){0, 0, W, H};
+    int cx = s.right - s.left, cy = s.bottom - s.top, k = g_scale, ow = cx * k, oh = cy * k;
+    const uint32_t *px = bpp == 8 && primary_palette(pal)
+        ? scale_pixels(cx, cy, d.lpSurface, d.lPitch, 0, W, H, bpp, pal, s.left, s.top) : NULL;
+    unlock(src);
+    static LONG told;
+    if (!InterlockedExchange(&told, 1)) slog("DirectDraw picture: %dx%d, %d bits%s", W, H, bpp, px ? "" : ", not filtered");
+    if (!px || !own_surface(ow, oh)) return FALSE;
+    if (lock(g_ours, &o, DDLOCK_WRITEONLY) != DD_OK) {
+        ((ReleaseFn)vtable(g_ours)[2])(g_ours), g_ours = NULL; /* lost: made again next time */
+        return FALSE;
+    }
+    for (int j = 0; j < oh; j++) {
+        unsigned char *row = (unsigned char *)o.lpSurface + (long)j * o.lPitch;
+        const uint32_t *in = px + (long)j * ow;
+        for (int i = 0; i < ow; i++) row[i] = nearest(in[i], pal);
+    }
+    unlock(g_ours);
+    RECT from = {0, 0, ow, oh};
+    return g_blt(g_primary, r, g_ours, &from, DDBLT_WAIT, NULL) == DD_OK;
+}
+
 static HRESULT WINAPI hk_Blt(void *self, RECT *dst, void *src, RECT *sr, DWORD fl, void *fx) {
-    if (self != g_primary || !g_main || (g_scale <= 1 && !g_filters)) return g_blt(self, dst, src, sr, fl, fx);
-    if (src && !(fl & DDBLT_COLORFILL) && present(src, dst, sr)) return DD_OK;
-    if (!dst) return g_blt(self, dst, src, sr, fl, fx);
-    /* a fill, or a picture not drawn here: the same rectangle enlarged, DirectDraw stretching */
-    POINT o = client_origin();
+    if (self != g_primary || !g_main || !dst || (g_scale <= 1 && !g_filters)) return g_blt(self, dst, src, sr, fl, fx);
+    /* the client's own points become the enlarged ones; the client's origin on the screen stays */
+    POINT o = {0, 0};
+    ClientToScreen(g_main, &o);
     RECT r = {o.x + up(dst->left - o.x), o.y + up(dst->top - o.y), o.x + up(dst->right - o.x), o.y + up(dst->bottom - o.y)};
+    if (src && g_filters && !(fl & DDBLT_COLORFILL) && present_filtered(src, &r, sr)) return DD_OK;
     return g_blt(self, &r, src, sr, fl, fx);
 }
 
@@ -2345,6 +2403,7 @@ static HRESULT WINAPI hk_CreateSurface(void *dd, DDSURFACEDESC *d, void **out, v
 }
 
 static void hook_ddraw(void *dd) {
+    g_dd = dd;
     void *old = hook_slot(dd, 6, (void *)hk_CreateSurface);
     if (old) g_create_surface = (CreateSurfaceFn)old;
 }
