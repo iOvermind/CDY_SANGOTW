@@ -2276,8 +2276,12 @@ static FARPROC real_proxy(const char *name) {
  * there another way are wiped. Each Blt to the primary is given the enlarged rectangle, and DirectDraw
  * stretches. With filters, the picture is read (8 bits with the primary's palette), filtered, matched back
  * to the palette's nearest colours into a surface of our own, and that is Blt at full size. Slots of the
- * COM tables (vtables), which every object of a kind shares: IDirectDraw CreateSurface 6; IDirectDrawSurface
- * Release 2, Blt 5, GetPalette 20, Lock 25, Unlock 32; IDirectDrawPalette GetEntries 4. */
+ * COM tables (vtables), which every object of a kind shares: IDirectDraw CreatePalette 5, CreateSurface 6;
+ * IDirectDrawSurface Release 2, Blt 5, GetPalette 20, Lock 25, SetPalette 31, Unlock 32; IDirectDrawPalette
+ * GetEntries 4, SetEntries 6.
+ * The colours of a filtered picture are chosen from the palette of the moment, while San4 fades a picture in
+ * and out by changing only the palette, after it has drawn it (all black at the start of a fade in). So each
+ * change of the palette draws the whole last picture again with the new colours. */
 #include <ddraw.h>
 typedef HRESULT(WINAPI *CreateSurfaceFn)(void *, DDSURFACEDESC *, void **, void *);
 typedef HRESULT(WINAPI *BltFn)(void *, RECT *, void *, RECT *, DWORD, void *);
@@ -2286,10 +2290,16 @@ typedef HRESULT(WINAPI *UnlockFn)(void *, void *);
 typedef HRESULT(WINAPI *GetPaletteFn)(void *, void **);
 typedef HRESULT(WINAPI *GetEntriesFn)(void *, DWORD, DWORD, DWORD, PALETTEENTRY *);
 typedef ULONG(WINAPI *ReleaseFn)(void *);
+typedef HRESULT(WINAPI *CreatePaletteFn)(void *, DWORD, PALETTEENTRY *, void **, void *);
+typedef HRESULT(WINAPI *SetEntriesFn)(void *, DWORD, DWORD, DWORD, PALETTEENTRY *);
+typedef HRESULT(WINAPI *SetPaletteFn)(void *, void *);
 static CreateSurfaceFn g_create_surface;
+static CreatePaletteFn g_create_palette;
+static SetEntriesFn g_set_entries;
+static SetPaletteFn g_set_palette;
 static BltFn g_blt;
-static void *g_dd, *g_primary, *g_ours;
-static int g_ours_w, g_ours_h;
+static void *g_dd, *g_primary, *g_ours, *g_src;
+static int g_ours_w, g_ours_h, g_src_w, g_src_h;
 
 static void **vtable(void *obj) { return *(void ***)obj; }
 
@@ -2326,19 +2336,23 @@ static BOOL primary_palette(RGBQUAD *pal) {
     return ok;
 }
 
-/* The palette index nearest an 0xRRGGBB colour, remembered per 15-bit colour until the palette changes. */
-static unsigned char nearest(uint32_t c, const RGBQUAD *pal) {
-    static unsigned char idx[32768];
-    static unsigned short gen[32768], now = 1;
+/* The palette index nearest an 0xRRGGBB colour, remembered per 15-bit colour until the palette changes;
+ * match_palette is told the palette once per picture. */
+static unsigned char g_idx[32768];
+static unsigned short g_gen[32768], g_now = 1;
+
+static void match_palette(const RGBQUAD *pal) {
     static RGBQUAD seen[256];
     static int seen_ok;
-    if (!seen_ok || memcmp(seen, pal, sizeof seen)) {
-        memcpy(seen, pal, sizeof seen);
-        seen_ok = 1;
-        if (++now == 0) memset(gen, 0, sizeof gen), now = 1;
-    }
+    if (seen_ok && !memcmp(seen, pal, sizeof seen)) return;
+    memcpy(seen, pal, sizeof seen);
+    seen_ok = 1;
+    if (++g_now == 0) memset(g_gen, 0, sizeof g_gen), g_now = 1;
+}
+
+static unsigned char nearest(uint32_t c, const RGBQUAD *pal) {
     unsigned k = (c >> 9 & 0x7C00) | (c >> 6 & 0x3E0) | (c >> 3 & 0x1F);
-    if (gen[k] == now) return idx[k];
+    if (g_gen[k] == g_now) return g_idx[k];
     int r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255, best = 0;
     long bd = 1L << 30;
     for (int i = 0; i < 256; i++) {
@@ -2346,8 +2360,8 @@ static unsigned char nearest(uint32_t c, const RGBQUAD *pal) {
         long dd = 3 * dr * dr + 4 * dg * dg + 2 * db * db;
         if (dd < bd) bd = dd, best = i;
     }
-    gen[k] = now;
-    return idx[k] = (unsigned char)best;
+    g_gen[k] = g_now;
+    return g_idx[k] = (unsigned char)best;
 }
 
 /* Our own 8-bit surface of at least w x h. */
@@ -2379,6 +2393,8 @@ static BOOL present_filtered(void *src, RECT *r, const RECT *sr) {
     static LONG told;
     if (!InterlockedExchange(&told, 1)) slog("DirectDraw picture: %dx%d, %d bits%s", W, H, bpp, px ? "" : ", not filtered");
     if (!px || !own_surface(ow, oh)) return FALSE;
+    g_src = src, g_src_w = W, g_src_h = H;
+    match_palette(pal);
     if (lock(g_ours, &o, DDLOCK_WRITEONLY) != DD_OK) {
         ((ReleaseFn)vtable(g_ours)[2])(g_ours), g_ours = NULL; /* lost: made again next time */
         return FALSE;
@@ -2403,13 +2419,47 @@ static HRESULT WINAPI hk_Blt(void *self, RECT *dst, void *src, RECT *sr, DWORD f
     return g_blt(self, &r, src, sr, fl, fx);
 }
 
+/* The whole last picture drawn again, after the palette changed. */
+static void repaint_filtered(void) {
+    static LONG busy;
+    if (!g_filters || !g_src || !g_primary || !g_main || InterlockedExchange(&busy, 1)) return;
+    POINT o = {0, 0};
+    ClientToScreen(g_main, &o);
+    RECT r = {o.x, o.y, o.x + up(g_src_w), o.y + up(g_src_h)};
+    present_filtered(g_src, &r, NULL);
+    busy = 0;
+}
+
+static HRESULT WINAPI hk_SetEntries(void *self, DWORD fl, DWORD start, DWORD n, PALETTEENTRY *e) {
+    HRESULT r = g_set_entries(self, fl, start, n, e);
+    if (r == DD_OK) repaint_filtered();
+    return r;
+}
+
+static HRESULT WINAPI hk_SetPalette(void *self, void *pal) {
+    HRESULT r = g_set_palette(self, pal);
+    if (r == DD_OK && self == g_primary) repaint_filtered();
+    return r;
+}
+
+static HRESULT WINAPI hk_CreatePalette(void *dd, DWORD fl, PALETTEENTRY *e, void **out, void *outer) {
+    HRESULT r = g_create_palette(dd, fl, e, out, outer);
+    if (r == DD_OK && out && *out) {
+        void *old = hook_slot(*out, 6, (void *)hk_SetEntries);
+        if (old) g_set_entries = (SetEntriesFn)old, slog("DirectDraw palette: SetEntries hooked");
+    }
+    return r;
+}
+
 static HRESULT WINAPI hk_CreateSurface(void *dd, DDSURFACEDESC *d, void **out, void *outer) {
     HRESULT r = g_create_surface(dd, d, out, outer);
     if (r == DD_OK && out && *out && d && (d->dwFlags & DDSD_CAPS) && (d->ddsCaps.dwCaps & DDSCAPS_PRIMARYSURFACE)) {
         g_primary = *out;
-        g_ours = NULL; /* San4 makes its DirectDraw again when the screen size is picked: the old one took ours with it */
+        g_ours = g_src = NULL; /* San4 makes its DirectDraw again when the screen size is picked: the old one took these with it */
         void *old = hook_slot(g_primary, 5, (void *)hk_Blt);
         if (old) g_blt = (BltFn)old;
+        old = hook_slot(g_primary, 31, (void *)hk_SetPalette);
+        if (old) g_set_palette = (SetPaletteFn)old;
         slog("DirectDraw primary surface: Blt %s", g_blt ? "hooked" : "not hooked");
     }
     return r;
@@ -2419,6 +2469,8 @@ static void hook_ddraw(void *dd) {
     g_dd = dd;
     void *old = hook_slot(dd, 6, (void *)hk_CreateSurface);
     if (old) g_create_surface = (CreateSurfaceFn)old;
+    old = hook_slot(dd, 5, (void *)hk_CreatePalette);
+    if (old) g_create_palette = (CreatePaletteFn)old;
 }
 #endif
 
