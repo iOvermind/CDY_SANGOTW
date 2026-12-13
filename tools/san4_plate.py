@@ -1,5 +1,7 @@
 """The 「三國英雄列伝」 plate of 三國志Ⅳ with PK (Steam San4WPK) in Traditional Chinese: 三國英雄列傳, and the
 機能 menu's 「edit」 label (part 10, 32x16 in 2 planes) as 編輯, drawn like the GRAPH.S4 labels (tools/san4_graph.py).
+HEGRP.S4 (not LS11) holds the battle command labels in its first 0x2260 bytes; those that change are drawn
+the same way and the file is written to san4cht/HEGRP.S4.
 
 NEWGRP.S4 part 5 (112x24, 4 planes, uncompressed): the plate's lettering is hand-drawn, colour 0 on colour
 14, in the paper rows 5-18 (the tallest glyph, 英, fills rows 5-17). All six characters are drawn again in
@@ -52,9 +54,13 @@ def build(game, out):
     packed = ls11.pack(parts, data[0x10:0x110])
     assert list(ls11.unpack(packed)) == parts
     open(os.path.join(out, 'san4cht', 'NEWGRP.S4'), 'wb').write(packed)
+    he = bytearray(open(os.path.join(game, 'HEGRP.S4'), 'rb').read())
+    for k, tc in san4_graph.HEGRP_LABEL_TC.items():
+        he[128 * k:128 * (k + 1)] = san4_graph.label(tc, f, scale)
+    open(os.path.join(out, 'san4cht', 'HEGRP.S4'), 'wb').write(he)
 
 
 if __name__ == '__main__':
     game, out = sys.argv[1:3]
     build(game, out)
-    print(f'NEWGRP plate and labels -> {out}/san4cht/NEWGRP.S4', file=sys.stderr)
+    print(f'NEWGRP plate and labels, HEGRP battle labels -> {out}/san4cht/NEWGRP.S4, HEGRP.S4', file=sys.stderr)

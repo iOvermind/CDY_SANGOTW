@@ -16,7 +16,8 @@
  * is the exe image after SteamStub has decrypted it (for static analysis). */
 #define _WIN32_WINNT 0x0501
 #define _WIN32_IE 0x0600
-#ifdef SAN5
+#if defined(SAN4) || defined(SAN5)
+#define VIEW /* the picture enlarged and filtered from the 畫面 menu */
 #include "filter.h"
 #endif
 #include <windows.h>
@@ -1049,8 +1050,8 @@ static HMENU class_menu(LPCSTR cls) {
     return NULL;
 }
 
-#ifdef SAN5
-/* ---- San5: the picture enlarged by a whole number ------------------------------------------------
+#ifdef VIEW
+/* ---- the picture enlarged by a whole number (San4, San5) -------------------------------------------
  * The game draws at 640x480 or 800x600 into a bitmap and copies it to its window (BitBlt). The process is
  * DPI-aware, so Windows no longer blurs it up; the window instead gets g_scale times the game's size and
  * every copy to it is stretched by that. The game keeps seeing its own size: its window's client and
@@ -1058,8 +1059,10 @@ static HMENU class_menu(LPCSTR cls) {
 static HWND g_main;
 static int g_scale = 1;
 static WNDPROC g_main_proc;
-static int g_filters; /* F_* of filter.h, from the 畫面 menu, kept in san5cht.ini [view] filters */
+static int g_filters; /* F_* of filter.h, from the 畫面 menu, kept in <tag>.ini [view] filters */
+#define MAX_SCALE 4
 
+#ifdef SAN5
 #define RVA_SIZE_ROWS 0x9180E   /* push 2: the list's rows shown */
 #define RVA_SIZE_ITEMS 0x91812  /* push 0x4C5220: the window-size list's two strings */
 #define RVA_SIZE_COUNT 0x91817  /* push 2: their count */
@@ -1117,6 +1120,7 @@ static void san5_code(void) {
     done = 1;
     slog("san5 code: window size list of %d", NSIZES);
 }
+#endif
 
 static int up(int v) { return v * g_scale; }
 static int down(int v) { return v >= 0 ? v / g_scale : -((-v + g_scale - 1) / g_scale); }
@@ -1132,9 +1136,19 @@ static void frame(HWND h, int *fw, int *fh) {
 }
 
 static int view_command(HWND h, WPARAM wp);
+static void view_popup(HMENU m);
+
+/* The largest scale, at most want, whose window of a w x h client fits the work area. */
+static int fitting(int want, int w, int h, int fw, int fh) {
+    RECT wa;
+    SystemParametersInfoA(SPI_GETWORKAREA, 0, &wa, 0);
+    while (want > 1 && (w * want + fw > wa.right - wa.left || h * want + fh > wa.bottom - wa.top)) want--;
+    return want;
+}
 
 static LRESULT CALLBACK main_proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
     if (m == WM_COMMAND && view_command(h, wp)) return 0;
+    if (m == WM_INITMENUPOPUP) view_popup((HMENU)wp);
     if (scaled(h) && ((m >= WM_MOUSEFIRST && m <= WM_MOUSELAST && m != WM_MOUSEWHEEL && m != 0x020E /* WM_MOUSEHWHEEL */) || m == WM_SIZE))
         lp = MAKELPARAM(down((short)LOWORD(lp)), down((short)HIWORD(lp)));
     return CallWindowProcA(g_main_proc, h, m, wp, lp);
@@ -1158,6 +1172,11 @@ static BOOL WINAPI hk_GetWindowRect(HWND h, LPRECT r) {
 }
 
 static BOOL WINAPI hk_SetWindowPos(HWND h, HWND after, int x, int y, int cx, int cy, UINT fl) {
+    if (h && h == g_main && !(fl & SWP_NOSIZE)) {
+        int fw, fh;
+        frame(h, &fw, &fh);
+        g_scale = fitting(g_scale, cx - fw, cy - fh, fw, fh);
+    }
     if (g_scale > 1 && !(fl & SWP_NOSIZE)) {
         if (h == g_main) {
             int fw, fh;
@@ -1172,6 +1191,11 @@ static BOOL WINAPI hk_SetWindowPos(HWND h, HWND after, int x, int y, int cx, int
 
 /* The game centres its window in the work area by its own size: centred again by the real one. */
 static BOOL WINAPI hk_MoveWindow(HWND h, int x, int y, int cx, int cy, BOOL paint) {
+    if (h && h == g_main) {
+        int fw, fh;
+        frame(h, &fw, &fh);
+        g_scale = fitting(g_scale, cx - fw, cy - fh, fw, fh);
+    }
     if (scaled(h)) {
         int fw, fh;
         frame(h, &fw, &fh);
@@ -1244,7 +1268,9 @@ static BOOL WINAPI hk_BitBlt(HDC dc, int x, int y, int cx, int cy, HDC src, int 
     return StretchBlt(dc, up(x), up(y), up(cx), up(cy), src, sx, sy, cx, cy, rop);
 }
 
-/* The 畫面 menu: each filter on or off, kept in san5cht.ini. */
+/* The 畫面 menu: the scale (1-4 times, those that fit the screen) and each filter on or off, kept in
+ * <tag>.ini [view]. */
+#define ID_SCALE 0x7F20 /* + scale */
 #define ID_FILTER 0x7F10
 static const struct { int flag; const wchar_t *text; } g_filter_items[] = {
     {F_BLEND, L"\u7DB2\u9EDE\u6DF7\u8272(&B)"},          /* 網點混色 */
@@ -1253,22 +1279,80 @@ static const struct { int flag; const wchar_t *text; } g_filter_items[] = {
 };
 #define NFILTERS (int)(sizeof g_filter_items / sizeof *g_filter_items)
 
+static HMENU g_view;
+
 static void view_menu(HMENU bar) {
-    HMENU m = CreatePopupMenu();
+    HMENU m = g_view = CreatePopupMenu();
+    static const wchar_t *const times[MAX_SCALE] = {L"1 \u500D(&1)", L"2 \u500D(&2)", L"3 \u500D(&3)", L"4 \u500D(&4)"}; /* 倍 */
+    for (int k = 1; k <= MAX_SCALE; k++)
+        AppendMenuW(m, MF_STRING | MFT_RADIOCHECK | (k == g_scale ? MF_CHECKED : 0), ID_SCALE + k, times[k - 1]);
+    AppendMenuW(m, MF_SEPARATOR, 0, NULL);
     for (int i = 0; i < NFILTERS; i++)
         AppendMenuW(m, MF_STRING | (g_filters & g_filter_items[i].flag ? MF_CHECKED : 0), ID_FILTER + i, g_filter_items[i].text);
     AppendMenuW(bar, MF_POPUP, (UINT_PTR)m, L"\u756B\u9762(&V)"); /* 畫面 */
 }
 
+/* The game's own client size: the real one divided by the scale. */
+static void base_size(HWND h, int *w, int *hh) {
+    RECT c;
+    GetClientRect(h, &c);
+    *w = c.right / g_scale, *hh = c.bottom / g_scale;
+}
+
+/* Scales that would not fit the screen are greyed when the menu opens. */
+static void view_popup(HMENU m) {
+    if (m != g_view || !g_main) return;
+    int w, hh, fw, fh;
+    base_size(g_main, &w, &hh);
+    frame(g_main, &fw, &fh);
+    int most = fitting(MAX_SCALE, w, hh, fw, fh);
+    for (int k = 1; k <= MAX_SCALE; k++) {
+        EnableMenuItem(m, ID_SCALE + k, MF_BYCOMMAND | (k <= most ? MF_ENABLED : MF_GRAYED));
+        CheckMenuItem(m, ID_SCALE + k, MF_BYCOMMAND | (k == g_scale ? MF_CHECKED : MF_UNCHECKED));
+    }
+}
+
+static void view_save(const char *key, int v) {
+    char path[MAX_PATH], t[16];
+    snprintf(path, sizeof path, "%s\\" TAG ".ini", g_dir);
+    snprintf(t, sizeof t, "%d", v);
+    WritePrivateProfileStringA("view", key, t, path);
+}
+
+/* The window grows or shrinks about its centre, kept inside the work area. */
+static void set_scale(HWND h, int k) {
+    int w, hh, fw, fh;
+    base_size(h, &w, &hh);
+    frame(h, &fw, &fh);
+    if (k == g_scale || k > fitting(MAX_SCALE, w, hh, fw, fh)) return;
+    RECT r, wa;
+    GetWindowRect(h, &r);
+    SystemParametersInfoA(SPI_GETWORKAREA, 0, &wa, 0);
+    int nw = w * k + fw, nh = hh * k + fh;
+    int x = (r.left + r.right - nw) / 2, y = (r.top + r.bottom - nh) / 2;
+    if (x + nw > wa.right) x = wa.right - nw;
+    if (y + nh > wa.bottom) y = wa.bottom - nh;
+    if (x < wa.left) x = wa.left;
+    if (y < wa.top) y = wa.top;
+    g_scale = k;
+    SetWindowPos(h, NULL, x, y, nw, nh, SWP_NOZORDER | SWP_NOACTIVATE);
+    view_save("scale", k);
+    slog("scale %d (%dx%d)", k, w * k, hh * k);
+    InvalidateRect(h, NULL, FALSE);
+}
+
 static int view_command(HWND h, WPARAM wp) {
+    if (HIWORD(wp)) return 0;
+    int k = LOWORD(wp) - ID_SCALE;
+    if (k >= 1 && k <= MAX_SCALE) {
+        set_scale(h, k);
+        return 1;
+    }
     int i = LOWORD(wp) - ID_FILTER;
-    if (HIWORD(wp) || i < 0 || i >= NFILTERS) return 0;
+    if (i < 0 || i >= NFILTERS) return 0;
     g_filters ^= g_filter_items[i].flag;
     CheckMenuItem(GetMenu(h), ID_FILTER + i, MF_BYCOMMAND | (g_filters & g_filter_items[i].flag ? MF_CHECKED : MF_UNCHECKED));
-    char path[MAX_PATH], v[16];
-    snprintf(path, sizeof path, "%s\\" TAG ".ini", g_dir);
-    snprintf(v, sizeof v, "%d", g_filters);
-    WritePrivateProfileStringA("view", "filters", v, path);
+    view_save("filters", g_filters);
     slog("filters %d", g_filters);
     InvalidateRect(h, NULL, FALSE);
     return 1;
@@ -1317,7 +1401,7 @@ static void dpi_aware(void) {
     BOOL ok = f ? f((HANDLE)-2 /* DPI_AWARENESS_CONTEXT_SYSTEM_AWARE */) : g && g();
     slog("DPI aware: %s", ok ? "yes" : "no");
 }
-#endif
+#endif /* VIEW */
 
 static HWND WINAPI hk_CreateWindowExA(DWORD ex, LPCSTR cls, LPCSTR name, DWORD st, int x, int y, int cx, int cy,
                                       HWND parent, HMENU menu, HINSTANCE inst, LPVOID param) {
@@ -1331,7 +1415,7 @@ static HWND WINAPI hk_CreateWindowExA(DWORD ex, LPCSTR cls, LPCSTR name, DWORD s
     HMENU served = !menu && !(st & WS_CHILD) ? class_menu(cls) : NULL;
     if (served) menu = served;
     HWND h = CreateWindowExA(ex, cls, name, st, x, y, cx, cy, parent, menu, inst, param);
-#ifdef SAN5
+#ifdef VIEW
     if (h && served && !g_main) {
         g_main = h;
         view_menu(served);
@@ -2013,7 +2097,7 @@ static Hook g_hooks[] = {
     {"user32.dll", "DrawTextA", hk_DrawTextA},
     {"user32.dll", "RegisterClassA", hk_RegisterClassA},
     {"user32.dll", "DialogBoxParamA", hk_DialogBoxParamA},
-#ifdef SAN5
+#ifdef VIEW
     {"user32.dll", "GetClientRect", hk_GetClientRect},
     {"user32.dll", "GetWindowRect", hk_GetWindowRect},
     {"user32.dll", "SetWindowPos", hk_SetWindowPos},
@@ -2024,6 +2108,8 @@ static Hook g_hooks[] = {
     {"user32.dll", "ClientToScreen", hk_ClientToScreen},
     {"gdi32.dll", "BitBlt", hk_BitBlt},
     {"gdi32.dll", "PatBlt", hk_PatBlt},
+#endif
+#ifdef SAN5
     {"gdi32.dll", "GetTextMetricsA", hk_GetTextMetricsA},
 #endif
     {"user32.dll", "GrayStringA", hk_GrayStringA},
@@ -2212,8 +2298,12 @@ static void read_ini(void) {
     utf8(g_face, -1, a, sizeof a);
     utf8(g_face_prop, -1, b, sizeof b);
     slog("fonts: fixed %s, proportional %s, line height %d%%", a, b, g_line_pct);
-#ifdef SAN5
+#ifdef VIEW
     g_filters = GetPrivateProfileIntA("view", "filters", 0, path) & (F_BLEND | F_SMOOTH | F_CRT);
+#ifndef SAN5 /* San5 takes the scale from its own window-size list at every start */
+    g_scale = GetPrivateProfileIntA("view", "scale", MAX_SCALE, path);
+    if (g_scale < 1 || g_scale > MAX_SCALE) g_scale = MAX_SCALE;
+#endif
 #endif
 }
 
@@ -2291,7 +2381,7 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID reserved) {
     AddVectoredExceptionHandler(1, on_fault);
     g_active = 1;
     read_ini();
-#ifdef SAN5
+#ifdef VIEW
     dpi_aware();
 #endif
     load_private_fonts();

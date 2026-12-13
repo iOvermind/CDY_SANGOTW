@@ -34,6 +34,13 @@ LABEL_TC = {
 # 3 planes) has colour-14 glyphs with a colour-8 shadow 1 px right and down on its colour-10 plate.
 # NEWGRP.S4 (PK) holds two labels of the same kind, 環境 and edit (part 10); tools/san4_plate.py draws it.
 NEWGRP_LABEL_TC = {10: '編輯'}
+# HEGRP.S4 begins with 0x2260 raw bytes holding, from label 6 (128 bytes each), the battle commands in the
+# same 32x16 2-plane form; tools/san4_plate.py draws the ones that change. Terms follow san4_exe_tc.tsv.
+HEGRP_LABEL_TC = {
+    7: '弓箭', 8: '火箭', 9: '一般', 10: '齊攻', 11: '突擊', 12: '單挑', 13: '計謀', 15: '混亂',
+    16: '天變', 17: '風變', 19: '撤退', 21: '破門', 23: '內訌', 24: '勸降', 25: '停戰', 27: '議和',
+    28: '資訊', 30: '滅火', 31: '陷阱', 32: '倒戈', 34: '造謠', 35: '罵陣',
+}
 ICON_TC = {3: '內政', 7: '資訊', 10: '結束'}
 ICON_TOP, ICON_BAND = 18, (22, 27)
 KEY_TC = {63: '將', 64: '內'}
@@ -137,7 +144,7 @@ def label(text, f, scale):
 
 def fit_scale(f):
     """One scale for every glyph of the set, NEWGRP's label included, so they all come out the same size."""
-    return glyph_fit.fit(''.join([*LABEL_TC.values(), *NEWGRP_LABEL_TC.values(), *ICON_TC.values(),
+    return glyph_fit.fit(''.join([*LABEL_TC.values(), *NEWGRP_LABEL_TC.values(), *HEGRP_LABEL_TC.values(), *ICON_TC.values(),
                                   *KEY_TC.values(), BUTTON_GLYPH[0]]), f, BOX, square=True)
 
 

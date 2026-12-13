@@ -38,8 +38,8 @@ if [ "$1" = san4 ]; then
   python3 -I ../../tools/san4_build.py header ../../work/dump/san4_dump.bin $OUT/exe_tc.h
   i686-w64-mingw32-windres -c 65001 -I $OUT/rsrc $OUT/rsrc/san4cht.rc -O coff -o $OUT/rsrc.o
   i686-w64-mingw32-gcc -O2 -Wall -Wextra -Wno-missing-field-initializers -I$OUT -shared -static-libgcc -o $OUT/ddraw.dll \
-    '-DGAME_EXE="San4WPK.exe"' '-DTAG="san4cht"' '-DDUMP="san4_dump.bin"' -DPROXY_DDRAW \
-    san6cht.c codec.c forwards_ddraw.S ddraw.def $OUT/rsrc.o \
+    '-DGAME_EXE="San4WPK.exe"' '-DTAG="san4cht"' '-DDUMP="san4_dump.bin"' -DPROXY_DDRAW -DSAN4 \
+    san6cht.c codec.c filter.c forwards_ddraw.S ddraw.def $OUT/rsrc.o \
     -lgdi32 -luser32 -lcomctl32 -lshell32 -limm32 -Wl,--kill-at -Wl,--enable-stdcall-fixup
   exit
 fi
