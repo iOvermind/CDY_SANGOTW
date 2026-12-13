@@ -2303,15 +2303,23 @@ static int g_ours_w, g_ours_h, g_src_w, g_src_h;
 
 static void **vtable(void *obj) { return *(void ***)obj; }
 
-/* One slot of a COM table pointed at f; the old function. */
-static void *hook_slot(void *obj, int slot, void *f) {
-    void **e = vtable(obj) + slot, *old = *e;
-    if (old == f) return NULL;
+/* One slot of a COM table pointed at f, the function found there kept in *orig. Only the first one is kept:
+ * the 256-colour compatibility layer puts its own functions into the same tables when it makes an object,
+ * keeping ours to call next, and taking its function as ours to call next would make the two call each other
+ * without end. A slot found so taken over is left as it is. */
+static void hook_slot(void *obj, int slot, void *f, void **orig, const char *name) {
+    void **e = vtable(obj) + slot;
+    if (*e == f) return;
+    if (*orig) {
+        slog("DirectDraw %s: already in another's hands, left as it is", name);
+        return;
+    }
     DWORD prot;
-    if (!VirtualProtect(e, sizeof *e, PAGE_READWRITE, &prot)) return NULL;
+    if (!VirtualProtect(e, sizeof *e, PAGE_READWRITE, &prot)) return;
+    *orig = *e;
     *e = f;
     VirtualProtect(e, sizeof *e, prot, &prot);
-    return old;
+    slog("DirectDraw %s hooked", name);
 }
 
 static HRESULT lock(void *surf, DDSURFACEDESC *d, DWORD fl) {
@@ -2444,10 +2452,7 @@ static HRESULT WINAPI hk_SetPalette(void *self, void *pal) {
 
 static HRESULT WINAPI hk_CreatePalette(void *dd, DWORD fl, PALETTEENTRY *e, void **out, void *outer) {
     HRESULT r = g_create_palette(dd, fl, e, out, outer);
-    if (r == DD_OK && out && *out) {
-        void *old = hook_slot(*out, 6, (void *)hk_SetEntries);
-        if (old) g_set_entries = (SetEntriesFn)old, slog("DirectDraw palette: SetEntries hooked");
-    }
+    if (r == DD_OK && out && *out) hook_slot(*out, 6, (void *)hk_SetEntries, (void **)&g_set_entries, "palette SetEntries");
     return r;
 }
 
@@ -2456,21 +2461,17 @@ static HRESULT WINAPI hk_CreateSurface(void *dd, DDSURFACEDESC *d, void **out, v
     if (r == DD_OK && out && *out && d && (d->dwFlags & DDSD_CAPS) && (d->ddsCaps.dwCaps & DDSCAPS_PRIMARYSURFACE)) {
         g_primary = *out;
         g_ours = g_src = NULL; /* San4 makes its DirectDraw again when the screen size is picked: the old one took these with it */
-        void *old = hook_slot(g_primary, 5, (void *)hk_Blt);
-        if (old) g_blt = (BltFn)old;
-        old = hook_slot(g_primary, 31, (void *)hk_SetPalette);
-        if (old) g_set_palette = (SetPaletteFn)old;
-        slog("DirectDraw primary surface: Blt %s", g_blt ? "hooked" : "not hooked");
+        hook_slot(g_primary, 5, (void *)hk_Blt, (void **)&g_blt, "surface Blt");
+        hook_slot(g_primary, 31, (void *)hk_SetPalette, (void **)&g_set_palette, "surface SetPalette");
+        slog("DirectDraw primary surface made");
     }
     return r;
 }
 
 static void hook_ddraw(void *dd) {
     g_dd = dd;
-    void *old = hook_slot(dd, 6, (void *)hk_CreateSurface);
-    if (old) g_create_surface = (CreateSurfaceFn)old;
-    old = hook_slot(dd, 5, (void *)hk_CreatePalette);
-    if (old) g_create_palette = (CreatePaletteFn)old;
+    hook_slot(dd, 6, (void *)hk_CreateSurface, (void **)&g_create_surface, "CreateSurface");
+    hook_slot(dd, 5, (void *)hk_CreatePalette, (void **)&g_create_palette, "CreatePalette");
 }
 #endif
 
