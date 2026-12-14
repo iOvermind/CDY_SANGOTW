@@ -16,9 +16,20 @@
  * is the exe image after SteamStub has decrypted it (for static analysis). */
 #define _WIN32_WINNT 0x0501
 #define _WIN32_IE 0x0600
-#if defined(SAN4) || defined(SAN5)
+/* The game this build serves (build.sh passes San3's): its exe, and the name of the patch's files
+ * (<TAG>.tbl, <TAG>.ini, result\<TAG>.log, and the folder <TAG>\ of replaced data files and fonts). */
+#ifndef GAME_EXE
+#define GAME_EXE "San6WPK.exe"
+#define TAG "san6cht"
+#define DUMP "san6_dump.bin"
+#define SAN6 1
+#endif
+#if defined(SAN4) || defined(SAN5) || defined(SAN6)
 #define VIEW /* the picture enlarged and filtered from the 畫面 menu */
 #include "filter.h"
+#endif
+#ifdef SAN6
+#define VIEW_PANE /* what is enlarged is the map pane inside the frame, which keeps its size */
 #endif
 #include <windows.h>
 #include <commctrl.h>
@@ -32,14 +43,6 @@
 #include <imm.h>
 #include "codec.h"
 
-/* The game this build serves (build.sh passes San3's): its exe, and the name of the patch's files
- * (<TAG>.tbl, <TAG>.ini, result\<TAG>.log, and the folder <TAG>\ of replaced data files and fonts). */
-#ifndef GAME_EXE
-#define GAME_EXE "San6WPK.exe"
-#define TAG "san6cht"
-#define DUMP "san6_dump.bin"
-#define SAN6 1
-#endif
 #define WTAG_(s) L##s
 #define WTAG(s) WTAG_(s)
 
@@ -537,9 +540,16 @@ static BOOL WINAPI hk_GetTextMetricsA(HDC dc, LPTEXTMETRICA tm) {
 }
 #endif
 
+#ifdef VIEW
+static void note_view(HDC dc, const char *fn);
+#else
+#define note_view(dc, fn) ((void)0)
+#endif
+
 static BOOL WINAPI hk_TextOutA(HDC dc, int x, int y, LPCSTR s, int n) {
     wchar_t w[1024];
     log_text("TextOutA", s, n);
+    note_view(dc, "TextOutA");
     return TextOutW(dc, x, y, w, decode((const unsigned char *)s, n, w, 1024, NULL, NULL));
 }
 
@@ -547,6 +557,7 @@ static BOOL WINAPI hk_ExtTextOutA(HDC dc, int x, int y, UINT o, const RECT *r, L
     wchar_t w[1024];
     INT wdx[1024];
     log_text("ExtTextOutA", s, (int)n);
+    note_view(dc, "ExtTextOutA");
     if (o & ETO_GLYPH_INDEX) return ExtTextOutA(dc, x, y, o, r, s, n, dx);
     int k = decode((const unsigned char *)s, (int)n, w, 1024, dx, wdx);
     return ExtTextOutW(dc, x, y, o, r, w, k, dx ? wdx : NULL);
@@ -555,6 +566,7 @@ static BOOL WINAPI hk_ExtTextOutA(HDC dc, int x, int y, UINT o, const RECT *r, L
 static LONG WINAPI hk_TabbedTextOutA(HDC dc, int x, int y, LPCSTR s, int n, int nt, const INT *tabs, int org) {
     wchar_t w[1024];
     log_text("TabbedTextOutA", s, n);
+    note_view(dc, "TabbedTextOutA");
     return TabbedTextOutW(dc, x, y, w, decode((const unsigned char *)s, n, w, 1024, NULL, NULL), nt, tabs, org);
 }
 
@@ -592,6 +604,7 @@ static int WINAPI hk_DrawTextA(HDC dc, LPCSTR s, int n, LPRECT r, UINT fmt) {
     char fn[64];
     snprintf(fn, sizeof fn, "DrawTextA fmt=%x x=%ld-%ld", fmt, r ? r->left : 0, r ? r->right : 0);
     log_text(fn, s, n);
+    note_view(dc, "DrawTextA");
     int k = decode((const unsigned char *)s, n, w, 2048, NULL, NULL);
     int advance = game_advance(GetCurrentObject(dc, OBJ_FONT)) * g_line_pct / 100;
     if (advance > 0 && !(fmt & (DT_SINGLELINE | DT_WORDBREAK)) && wmemchr(w, '\n', k))
@@ -1051,12 +1064,19 @@ static HMENU class_menu(LPCSTR cls) {
 }
 
 #ifdef VIEW
-/* ---- the picture enlarged by a whole number (San4, San5) -------------------------------------------
+/* ---- the picture enlarged by a whole number (San4, San5, San6's map) ------------------------------
  * The game draws at 640x480 or 800x600 into a bitmap and copies it to its window (BitBlt). The process is
  * DPI-aware, so Windows no longer blurs it up; the window instead gets g_scale times the game's size and
  * every copy to it is stretched by that. The game keeps seeing its own size: its window's client and
- * frame are reported divided, and points and rectangles cross between the two sizes here. */
-static HWND g_main;
+ * frame are reported divided, and points and rectangles cross between the two sizes here.
+ * San6 (VIEW_PANE): what is enlarged is the map pane inside the game's frame, and the frame keeps the size
+ * the player gives it; the pane's client is reported divided, so the game shows less of the map, larger.
+ * The toolbars, panels and dialogs stay at their own size. */
+static HWND g_main; /* the window enlarged: San4's and San5's main window, San6's map pane */
+#ifdef VIEW_PANE
+static HWND g_frame; /* San6's frame, with the 畫面 menu */
+static WNDPROC g_frame_proc;
+#endif
 static int g_scale = 1; /* the scale in use: g_want, or less when the window would not fit its screen */
 static int g_want = 1;  /* the scale picked (畫面 menu, ini, San5's size list) */
 static WNDPROC g_main_proc;
@@ -1181,6 +1201,9 @@ static BOOL WINAPI hk_GetClientRect(HWND h, LPRECT r) {
 
 static BOOL WINAPI hk_GetWindowRect(HWND h, LPRECT r) {
     BOOL ok = GetWindowRect(h, r);
+#ifdef VIEW_PANE
+    return ok; /* the frame places the pane on its real size */
+#endif
     if (ok && scaled(h)) {
         RECT c;
         GetClientRect(h, &c);
@@ -1191,6 +1214,9 @@ static BOOL WINAPI hk_GetWindowRect(HWND h, LPRECT r) {
 }
 
 static BOOL WINAPI hk_SetWindowPos(HWND h, HWND after, int x, int y, int cx, int cy, UINT fl) {
+#ifdef VIEW_PANE
+    return SetWindowPos(h, after, x, y, cx, cy, fl);
+#endif
     if (h && h == g_main && !(fl & SWP_NOSIZE)) {
         int fw, fh;
         frame(h, &fw, &fh);
@@ -1211,6 +1237,9 @@ static BOOL WINAPI hk_SetWindowPos(HWND h, HWND after, int x, int y, int cx, int
 
 /* The game centres its window in the work area by its own size: centred again by the real one. */
 static BOOL WINAPI hk_MoveWindow(HWND h, int x, int y, int cx, int cy, BOOL paint) {
+#ifdef VIEW_PANE
+    return MoveWindow(h, x, y, cx, cy, paint);
+#endif
     if (h && h == g_main) {
         int fw, fh;
         frame(h, &fw, &fh);
@@ -1331,13 +1360,33 @@ static void view_menu(HMENU bar) {
     AppendMenuW(bar, MF_POPUP, (UINT_PTR)m, L"\u756B\u9762(&V)"); /* 畫面 */
 }
 
+#ifndef VIEW_PANE
 /* The game's own client size: the real one divided by the scale. */
 static void base_size(HWND h, int *w, int *hh) {
     RECT c;
     GetClientRect(h, &c);
     *w = c.right / g_scale, *hh = c.bottom / g_scale;
 }
+#endif
 
+#ifdef VIEW_PANE
+/* Each item enabled (the frame greys commands it has no handler for) and checked as it stands; scales that
+ * would leave the map smaller than 320 x 240 of the game's points greyed. */
+static void view_popup(HMENU m) {
+    if (m != g_view) return;
+    RECT c = {0, 0, 0, 0};
+    if (g_main) GetClientRect(g_main, &c);
+    for (int k = 1; k <= MAX_SCALE; k++) {
+        BOOL fits = k == 1 || (c.right / k >= 320 && c.bottom / k >= 240);
+        EnableMenuItem(m, ID_SCALE + k, MF_BYCOMMAND | (fits ? MF_ENABLED : MF_GRAYED));
+        CheckMenuItem(m, ID_SCALE + k, MF_BYCOMMAND | (k == g_scale ? MF_CHECKED : MF_UNCHECKED));
+    }
+    for (int i = 0; i < NFILTERS; i++) {
+        EnableMenuItem(m, ID_FILTER + i, MF_BYCOMMAND | MF_ENABLED);
+        CheckMenuItem(m, ID_FILTER + i, MF_BYCOMMAND | (g_filters & g_filter_items[i].flag ? MF_CHECKED : MF_UNCHECKED));
+    }
+}
+#else
 /* Scales that would not fit the screen are greyed when the menu opens. */
 static void view_popup(HMENU m) {
     if (m != g_view || !g_main) return;
@@ -1350,6 +1399,7 @@ static void view_popup(HMENU m) {
         CheckMenuItem(m, ID_SCALE + k, MF_BYCOMMAND | (k == g_scale ? MF_CHECKED : MF_UNCHECKED));
     }
 }
+#endif
 
 static void view_save(const char *key, int v) {
     char path[MAX_PATH], t[16];
@@ -1358,6 +1408,20 @@ static void view_save(const char *key, int v) {
     WritePrivateProfileStringA("view", key, t, path);
 }
 
+#ifdef VIEW_PANE
+/* The pane keeps its size and the game is told its new one (WM_SIZE, divided on the way in). */
+static void set_scale(HWND h, int k) {
+    (void)h;
+    if (k == g_scale || !g_main) return;
+    g_want = g_scale = k;
+    view_save("scale", k);
+    RECT c;
+    GetClientRect(g_main, &c);
+    SendMessageA(g_main, WM_SIZE, SIZE_RESTORED, MAKELPARAM(c.right, c.bottom));
+    InvalidateRect(g_main, NULL, FALSE);
+    slog("scale %d (map %ldx%ld of the game's points)", k, c.right / k, c.bottom / k);
+}
+#else
 /* The window grows or shrinks about its centre, kept inside the work area. */
 static void set_scale(HWND h, int k) {
     int w, hh, fw, fh;
@@ -1379,6 +1443,7 @@ static void set_scale(HWND h, int k) {
     slog("scale %d (%dx%d)", k, w * k, hh * k);
     InvalidateRect(h, NULL, FALSE);
 }
+#endif
 
 static int view_command(HWND h, WPARAM wp) {
     if (HIWORD(wp)) return 0;
@@ -1393,7 +1458,7 @@ static int view_command(HWND h, WPARAM wp) {
     CheckMenuItem(GetMenu(h), ID_FILTER + i, MF_BYCOMMAND | (g_filters & g_filter_items[i].flag ? MF_CHECKED : MF_UNCHECKED));
     view_save("filters", g_filters);
     slog("filters %d", g_filters);
-    InvalidateRect(h, NULL, FALSE);
+    InvalidateRect(g_main ? g_main : h, NULL, FALSE);
     return 1;
 }
 
@@ -1401,6 +1466,96 @@ static BOOL WINAPI hk_PatBlt(HDC dc, int x, int y, int cx, int cy, DWORD rop) {
     if (window_dc(dc)) x = up(x), y = up(y), cx = up(cx), cy = up(cy);
     return PatBlt(dc, x, y, cx, cy, rop);
 }
+
+static RECT up_rect(const RECT *r) { return (RECT){up(r->left), up(r->top), up(r->right), up(r->bottom)}; }
+
+static int WINAPI hk_FillRect(HDC dc, const RECT *r, HBRUSH b) {
+    if (!r || !window_dc(dc)) return FillRect(dc, r, b);
+    RECT u = up_rect(r);
+    return FillRect(dc, &u, b);
+}
+
+static BOOL WINAPI hk_InvertRect(HDC dc, const RECT *r) {
+    if (!r || !window_dc(dc)) return InvertRect(dc, r);
+    RECT u = up_rect(r);
+    return InvertRect(dc, &u);
+}
+
+static BOOL WINAPI hk_DrawFocusRect(HDC dc, const RECT *r) {
+    if (!r || !window_dc(dc)) return DrawFocusRect(dc, r);
+    RECT u = up_rect(r);
+    return DrawFocusRect(dc, &u);
+}
+
+static int WINAPI hk_StretchDIBits(HDC dc, int x, int y, int w, int h, int sx, int sy, int sw, int sh, const void *bits,
+                                   const BITMAPINFO *bi, UINT usage, DWORD rop) {
+    if (window_dc(dc)) {
+        note_view(dc, "StretchDIBits");
+        SetStretchBltMode(dc, COLORONCOLOR);
+        x = up(x), y = up(y), w = up(w), h = up(h);
+    }
+    return StretchDIBits(dc, x, y, w, h, sx, sy, sw, sh, bits, bi, usage, rop);
+}
+
+static BOOL WINAPI hk_ScrollWindow(HWND h, int dx, int dy, const RECT *r, const RECT *clip) {
+    if (!scaled(h)) return ScrollWindow(h, dx, dy, r, clip);
+    RECT ur, uc;
+    if (r) ur = up_rect(r);
+    if (clip) uc = up_rect(clip);
+    return ScrollWindow(h, up(dx), up(dy), r ? &ur : NULL, clip ? &uc : NULL);
+}
+
+static int WINAPI hk_ScrollWindowEx(HWND h, int dx, int dy, const RECT *r, const RECT *clip, HRGN rgn, LPRECT upd, UINT fl) {
+    if (!scaled(h)) return ScrollWindowEx(h, dx, dy, r, clip, rgn, upd, fl);
+    RECT ur, uc;
+    if (r) ur = up_rect(r);
+    if (clip) uc = up_rect(clip);
+    int k = ScrollWindowEx(h, up(dx), up(dy), r ? &ur : NULL, clip ? &uc : NULL, rgn, upd, fl);
+    if (upd) *upd = (RECT){down(upd->left), down(upd->top), (upd->right + g_scale - 1) / g_scale, (upd->bottom + g_scale - 1) / g_scale};
+    return k;
+}
+
+static BOOL WINAPI hk_ValidateRect(HWND h, const RECT *r) {
+    if (!r || !scaled(h)) return ValidateRect(h, r);
+    RECT u = up_rect(r);
+    return ValidateRect(h, &u);
+}
+
+static BOOL WINAPI hk_RedrawWindow(HWND h, const RECT *r, HRGN rgn, UINT fl) {
+    if (!r || !scaled(h)) return RedrawWindow(h, r, rgn, fl);
+    RECT u = up_rect(r);
+    return RedrawWindow(h, &u, rgn, fl);
+}
+
+/* Points from the enlarged window are enlarged first, points into it divided after. */
+static int WINAPI hk_MapWindowPoints(HWND from, HWND to, LPPOINT pts, UINT n) {
+    if (scaled(from))
+        for (UINT i = 0; i < n; i++) pts[i].x = up(pts[i].x), pts[i].y = up(pts[i].y);
+    int r = MapWindowPoints(from, to, pts, n);
+    if (scaled(to))
+        for (UINT i = 0; i < n; i++) pts[i].x = down(pts[i].x), pts[i].y = down(pts[i].y);
+    return r;
+}
+
+/* Drawing on the enlarged window that is not enlarged, logged once per kind (for finding what to add). */
+static void note_view(HDC dc, const char *fn) {
+    static const char *seen[16];
+    static int n;
+    if (!window_dc(dc) || g_scale <= 1) return;
+    for (int i = 0; i < n; i++)
+        if (seen[i] == fn) return;
+    if (n < 16) seen[n++] = fn;
+    slog("view: %s on the enlarged window, not enlarged", fn);
+}
+
+#ifdef VIEW_PANE
+static LRESULT CALLBACK frame_proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
+    if (m == WM_COMMAND && view_command(h, wp)) return 0;
+    LRESULT r = CallWindowProcA(g_frame_proc, h, m, wp, lp);
+    if (m == WM_INITMENUPOPUP) view_popup((HMENU)wp);
+    return r;
+}
+#endif
 
 static BOOL WINAPI hk_InvalidateRect(HWND h, const RECT *r, BOOL erase) {
     if (!r || !scaled(h)) return InvalidateRect(h, r, erase);
@@ -1472,6 +1627,23 @@ static HWND WINAPI hk_CreateWindowExA(DWORD ex, LPCSTR cls, LPCSTR name, DWORD s
         view_menu(served);
         DrawMenuBar(h);
         g_main_proc = (WNDPROC)SetWindowLongPtrA(h, GWLP_WNDPROC, (LONG_PTR)main_proc);
+    }
+#endif
+#ifdef VIEW_PANE
+    /* San6's frame (with its menu) and its map pane (MFC's first pane, id 0xE900), both of class SAN6WINDOW;
+     * the pane is made while the frame is being made. */
+    if (h && same_class(cls, "SAN6WINDOW")) {
+        if (!(st & WS_CHILD) && menu && !g_frame) {
+            g_frame = h;
+            view_menu(menu);
+            DrawMenuBar(h);
+            g_frame_proc = (WNDPROC)SetWindowLongPtrA(h, GWLP_WNDPROC, (LONG_PTR)frame_proc);
+            slog("frame: 畫面 menu added");
+        } else if ((st & WS_CHILD) && (UINT_PTR)menu == 0xE900 && !g_main) {
+            g_main = h;
+            g_main_proc = (WNDPROC)SetWindowLongPtrA(h, GWLP_WNDPROC, (LONG_PTR)main_proc);
+            slog("map pane: %dx%d, scale %d", cx, cy, g_scale);
+        }
     }
 #endif
     if (h && name && !IS_INTRESOURCE(name)) {
@@ -2159,6 +2331,15 @@ static Hook g_hooks[] = {
     {"user32.dll", "ClientToScreen", hk_ClientToScreen},
     {"gdi32.dll", "BitBlt", hk_BitBlt},
     {"gdi32.dll", "PatBlt", hk_PatBlt},
+    {"gdi32.dll", "StretchDIBits", hk_StretchDIBits},
+    {"user32.dll", "FillRect", hk_FillRect},
+    {"user32.dll", "InvertRect", hk_InvertRect},
+    {"user32.dll", "DrawFocusRect", hk_DrawFocusRect},
+    {"user32.dll", "ScrollWindow", hk_ScrollWindow},
+    {"user32.dll", "ScrollWindowEx", hk_ScrollWindowEx},
+    {"user32.dll", "ValidateRect", hk_ValidateRect},
+    {"user32.dll", "RedrawWindow", hk_RedrawWindow},
+    {"user32.dll", "MapWindowPoints", hk_MapWindowPoints},
 #endif
 #ifdef SAN5
     {"gdi32.dll", "GetTextMetricsA", hk_GetTextMetricsA},
@@ -2648,8 +2829,13 @@ static void read_ini(void) {
 #ifdef VIEW
     g_filters = GetPrivateProfileIntA("view", "filters", 0, path) & (F_BLEND | F_SMOOTH | F_CRT);
 #ifndef SAN5 /* San5 takes the scale from its own window-size list at every start */
-    g_scale = GetPrivateProfileIntA("view", "scale", MAX_SCALE, path);
-    if (g_scale < 1 || g_scale > MAX_SCALE) g_scale = MAX_SCALE;
+#ifdef VIEW_PANE
+#define DEFAULT_SCALE 2 /* San6's map: twice, the game's window being free in size */
+#else
+#define DEFAULT_SCALE MAX_SCALE /* as large as fits the screen */
+#endif
+    g_scale = GetPrivateProfileIntA("view", "scale", DEFAULT_SCALE, path);
+    if (g_scale < 1 || g_scale > MAX_SCALE) g_scale = DEFAULT_SCALE;
     g_want = g_scale;
 #endif
 #endif
