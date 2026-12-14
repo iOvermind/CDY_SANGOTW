@@ -48,7 +48,9 @@ Run with the repo's .venv (Pillow). Fonts: see FONT_DIRS; SANGOTW_FONTS names on
 SANGOTW_GLYPHS picks other glyph sources, for a preview build: 'songti' for every style that offers it,
 or style=name pairs, which win over a bare name: SANGOTW_GLYPHS=songti,city=libian (choices: GLYPHS, and
 NUMERALS for round; city also offers the clerical fonts baoli, baoli_fit, libian and libian_fit). Unset, the shipped defaults are built.
-The city names are 通格像素黑體 (GLYPHS city 'tong'), every one of the 51 drawn again, like San4's and San5's."""
+The city names are 隸變-繁 fitted stroke by stroke (GLYPHS city 'libian_fit'), every one of the 51 drawn again.
+SANGOTW_FIT_EACH=square or keep fits each glyph to the box by itself (stretched, or keeping its shape) instead
+of one scale for all, for a preview."""
 import csv, glob, os, struct, sys
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
@@ -184,7 +186,8 @@ N8 = ((-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1))
 # same plate (戦争 and 戦闘): where their lettering is not, they give the plate under ours.
 STYLE = {
     # city names on the strategy map: yellow 16-dot glyphs, 1 px strokes as in the original
-    'city': dict(px=16, bold=0, glyphs='tong', fonts=GLYPHS['city'], pred='opaque', bg='clear', parts=()),
+    # (隸變 fitted, one scale for all 51: user's choice 2026-12-15, to try in the game)
+    'city': dict(px=16, bold=0, glyphs='libian_fit', fonts=GLYPHS['city'], pred='opaque', bg='clear', parts=()),
     # command panel buttons, 32x32 framed stone: light face with a dark drop shadow. The originals are
     # 13 px wide glyphs, 2 px stems and 1-2 px bars, 27 px for two. The Chinese glyphs are denser and hide a
     # drop shadow on the textured stone, so they get a dark outline all round (user's choice 2026-12-11)
@@ -345,6 +348,10 @@ def fitted(text, st):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import glyph_fit
     f = font(st['font'], max(st['fit']) * glyph_fit.K)
+    each = os.environ.get('SANGOTW_FIT_EACH', st.get('each', ''))
+    if each:  # each glyph fills the box by itself, as the original's hand-drawn glyphs do
+        return {(k * st['pitch'] + x, y) for k, c in enumerate(text)
+                for x, y in glyph_fit.small(c, f, glyph_fit.fit(c, f, st['fit'], square=each == 'square'), st['fit'])[0]}
     key = (st['font'], st['fit'])
     if key not in FIT_SCALE:
         chars = ''.join(r['tc'] for r in csv.DictReader(open(DATA, encoding='utf-8'), delimiter='\t')
