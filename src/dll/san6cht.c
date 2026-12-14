@@ -1077,6 +1077,7 @@ static HWND g_main; /* the window enlarged: San4's and San5's main window, San6'
 static HWND g_frame; /* San6's frame, with the 畫面 menu */
 static WNDPROC g_frame_proc;
 #endif
+static const char *caller(void *a);
 static int g_scale = 1; /* the scale in use: g_want, or less when the window would not fit its screen */
 static int g_want = 1;  /* the scale picked (畫面 menu, ini, San5's size list) */
 static WNDPROC g_main_proc;
@@ -1215,6 +1216,7 @@ static BOOL WINAPI hk_GetWindowRect(HWND h, LPRECT r) {
 
 static BOOL WINAPI hk_SetWindowPos(HWND h, HWND after, int x, int y, int cx, int cy, UINT fl) {
 #ifdef VIEW_PANE
+    if (h == g_frame && !(fl & SWP_NOSIZE)) slog("SetWindowPos frame %dx%d from %s", cx, cy, caller(__builtin_return_address(0)));
     return SetWindowPos(h, after, x, y, cx, cy, fl);
 #endif
     if (h && h == g_main && !(fl & SWP_NOSIZE)) {
@@ -1238,6 +1240,7 @@ static BOOL WINAPI hk_SetWindowPos(HWND h, HWND after, int x, int y, int cx, int
 /* The game centres its window in the work area by its own size: centred again by the real one. */
 static BOOL WINAPI hk_MoveWindow(HWND h, int x, int y, int cx, int cy, BOOL paint) {
 #ifdef VIEW_PANE
+    if (h == g_frame) slog("MoveWindow frame %dx%d from %s", cx, cy, caller(__builtin_return_address(0)));
     return MoveWindow(h, x, y, cx, cy, paint);
 #endif
     if (h && h == g_main) {
@@ -1537,6 +1540,14 @@ static int WINAPI hk_MapWindowPoints(HWND from, HWND to, LPPOINT pts, UINT n) {
     return r;
 }
 
+static void where(void *a, char *out, int cap);
+/* "module+offset" of a, for the log (one at a time). */
+static const char *caller(void *a) {
+    static char buf[96];
+    where(a, buf, sizeof buf);
+    return buf;
+}
+
 /* Drawing on the enlarged window that is not enlarged, logged once per kind (for finding what to add). */
 static void note_view(HDC dc, const char *fn) {
     static const char *seen[16];
@@ -1551,6 +1562,16 @@ static void note_view(HDC dc, const char *fn) {
 #ifdef VIEW_PANE
 static LRESULT CALLBACK frame_proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
     if (m == WM_COMMAND && view_command(h, wp)) return 0;
+    if (m == WM_WINDOWPOSCHANGED) {
+        static int told;
+        const WINDOWPOS *p = (const WINDOWPOS *)lp;
+        if (!(p->flags & SWP_NOSIZE) && told++ < 12) {
+            RECT c;
+            GetClientRect(h, &c);
+            slog("frame size %dx%d (client %ldx%ld) from %s", p->cx, p->cy, c.right, c.bottom,
+                 caller(__builtin_return_address(0)));
+        }
+    }
     LRESULT r = CallWindowProcA(g_frame_proc, h, m, wp, lp);
     if (m == WM_INITMENUPOPUP) view_popup((HMENU)wp);
     return r;
