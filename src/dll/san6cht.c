@@ -1079,6 +1079,7 @@ static WNDPROC g_frame_proc;
 #endif
 static const char *caller(void *a);
 static int g_scale = 1; /* the scale in use: g_want, or less when the window would not fit its screen */
+static int g_den = 1;   /* the scale is g_scale / g_den; whole but for San6's map (below) */
 static int g_want = 1;  /* the scale picked (畫面 menu, ini, San5's size list) */
 static WNDPROC g_main_proc;
 static int g_filters; /* F_* of filter.h, from the 畫面 menu, kept in <tag>.ini [view] filters */
@@ -1144,9 +1145,12 @@ static void san5_code(void) {
 }
 #endif
 
-static int up(int v) { return v * g_scale; }
-static int down(int v) { return v >= 0 ? v / g_scale : -((-v + g_scale - 1) / g_scale); }
-static int scaled(HWND h) { return g_scale > 1 && h && h == g_main; }
+static int up(int v) { return v >= 0 ? v * g_scale / g_den : -((-v * g_scale + g_den - 1) / g_den); }
+static int down(int v) { return v >= 0 ? v * g_den / g_scale : -((-v * g_den + g_scale - 1) / g_scale); }
+static int down_ceil(int v) { return -down(-v); }
+static int up_len(int at, int n) { return up(at + n) - up(at); } /* the edges enlarged: no gaps at 4/3 */
+static int rescaled(void) { return g_scale != g_den; }
+static int scaled(HWND h) { return rescaled() && h && h == g_main; }
 
 /* The frame's width and height around the real client. */
 static void frame(HWND h, int *fw, int *fh) {
@@ -1220,13 +1224,13 @@ static BOOL WINAPI hk_GetWindowRect(HWND h, LPRECT r) {
  * of its own. The map's part is made k times again, the frame kept inside the work area (what does not fit
  * scrolls). */
 static void frame_to_map(POINT *p) {
-    if (!g_main || g_scale < 2) return;
+    if (!g_main || !rescaled()) return;
     RECT f, m;
     GetWindowRect(g_frame, &f);
     GetClientRect(g_main, &m);
     int bw = f.right - f.left - m.right, bh = f.bottom - f.top - m.bottom;
-    p->x = bw + (p->x - bw) * g_scale;
-    p->y = bh + (p->y - bh) * g_scale;
+    p->x = bw + up(p->x - bw);
+    p->y = bh + up(p->y - bh);
     MONITORINFO mi = {sizeof mi};
     if (GetMonitorInfoA(MonitorFromWindow(g_frame, MONITOR_DEFAULTTONEAREST), &mi)) {
         p->x = min(p->x, mi.rcWork.right - mi.rcWork.left);
@@ -1288,7 +1292,7 @@ static BOOL WINAPI hk_MoveWindow(HWND h, int x, int y, int cx, int cy, BOOL pain
     return MoveWindow(h, x, y, cx, cy, paint);
 }
 
-static int window_dc(HDC dc) { return (g_scale > 1 || g_filters) && g_main && WindowFromDC(dc) == g_main; }
+static int window_dc(HDC dc) { return (rescaled() || g_filters) && g_main && WindowFromDC(dc) == g_main; }
 
 /* The game's pixels (8 bits with a palette, 16 as 5-6-5, or 32), cx x cy from sx, sy of a W x H picture,
  * enlarged g_scale times through the filters and drawn at x, y of the game's client (its own points). */
@@ -1333,6 +1337,7 @@ static const uint32_t *scale_pixels(int cx, int cy, const unsigned char *bits, i
 
 static BOOL draw_scaled(HDC dc, int x, int y, int cx, int cy, const unsigned char *bits, int stride, int bottom_up,
                         int W, int H, int bpp, const RGBQUAD *pal, int sx, int sy) {
+    if (g_den != 1) return FALSE; /* the filters enlarge by whole numbers */
     const uint32_t *out = scale_pixels(cx, cy, bits, stride, bottom_up, W, H, bpp, pal, sx, sy);
     if (!out) return FALSE;
     int s = g_scale;
@@ -1356,13 +1361,13 @@ static BOOL filtered_blt(HDC dc, int x, int y, int cx, int cy, HDC src, int sx, 
 
 static BOOL WINAPI hk_BitBlt(HDC dc, int x, int y, int cx, int cy, HDC src, int sx, int sy, DWORD rop) {
     if (!window_dc(dc)) return BitBlt(dc, x, y, cx, cy, src, sx, sy, rop);
-    if (g_filters && rop == SRCCOPY) {
+    if (g_filters && rop == SRCCOPY && g_den == 1) {
         if (filtered_blt(dc, x, y, cx, cy, src, sx, sy)) return TRUE;
         static LONG told;
         if (!InterlockedExchange(&told, 1)) slog("filters: the picture is not an 8 or 32 bit DIB section, copied plain");
     }
     SetStretchBltMode(dc, COLORONCOLOR);
-    return StretchBlt(dc, up(x), up(y), up(cx), up(cy), src, sx, sy, cx, cy, rop);
+    return StretchBlt(dc, up(x), up(y), up_len(x, cx), up_len(y, cy), src, sx, sy, cx, cy, rop);
 }
 
 /* The 畫面 menu: the scale (1-4 times, those that fit the screen) and each filter on or off, kept in
@@ -1382,7 +1387,7 @@ static void view_menu(HMENU bar) {
     HMENU m = g_view = CreatePopupMenu();
     static const wchar_t *const times[MAX_SCALE] = {L"1 \u500D(&1)", L"2 \u500D(&2)", L"3 \u500D(&3)", L"4 \u500D(&4)"}; /* 倍 */
     for (int k = 1; k <= MAX_SCALE; k++)
-        AppendMenuW(m, MF_STRING | MFT_RADIOCHECK | (k == g_scale ? MF_CHECKED : 0), ID_SCALE + k, times[k - 1]);
+        AppendMenuW(m, MF_STRING | MFT_RADIOCHECK | (k == g_want ? MF_CHECKED : 0), ID_SCALE + k, times[k - 1]);
     AppendMenuW(m, MF_SEPARATOR, 0, NULL);
     for (int i = 0; i < NFILTERS; i++)
         AppendMenuW(m, MF_STRING | (g_filters & g_filter_items[i].flag ? MF_CHECKED : 0), ID_FILTER + i, g_filter_items[i].text);
@@ -1399,6 +1404,33 @@ static void base_size(HWND h, int *w, int *hh) {
 #endif
 
 #ifdef VIEW_PANE
+/* The screen's scale (dots per inch, 96 = 100%) where the frame is. San6 is enlarged by Windows to it
+ * (GDI scaling) and knows only 96; asked as a DPI-aware thread for the moment. */
+static int screen_dpi(void) {
+    typedef HANDLE(WINAPI * SetCtx)(HANDLE);
+    typedef HRESULT(WINAPI * MonDpi)(HMONITOR, int, UINT *, UINT *);
+    SetCtx set = (SetCtx)(void *)GetProcAddress(GetModuleHandleA("user32.dll"), "SetThreadDpiAwarenessContext");
+    HMODULE sh = LoadLibraryA("shcore.dll");
+    MonDpi get = sh ? (MonDpi)(void *)GetProcAddress(sh, "GetDpiForMonitor") : NULL;
+    UINT x = 96, y = 96;
+    if (set && get) {
+        HANDLE was = set((HANDLE)-4 /* per monitor, v2 */);
+        HMONITOR mon = g_frame ? MonitorFromWindow(g_frame, MONITOR_DEFAULTTONEAREST) : MonitorFromPoint((POINT){0, 0}, MONITOR_DEFAULTTOPRIMARY);
+        if (FAILED(get(mon, 0 /* MDT_EFFECTIVE_DPI */, &x, &y)) || x < 48) x = 96;
+        set(was);
+    }
+    return (int)x;
+}
+
+/* The 畫面 menu's n times are n of the screen's dots to one of the game's: the map's own scale is n less
+ * what Windows already gives (at 150%: 1 is 2/3, 2 is 4/3, 3 is 2). */
+static void pane_ratio(int n) {
+    int a = n * 96, b = screen_dpi(), x = a, y = b;
+    while (y) { int t = x % y; x = y; y = t; }
+    g_scale = a / x, g_den = b / x;
+    slog("scale %d: the map %d/%d of Windows' size (screen %d%%)", n, g_scale, g_den, b * 100 / 96);
+}
+
 /* Each item enabled (the frame greys commands it has no handler for) and checked as it stands. The map
  * goes up to three times: San6's window is about 1024 x 768 of its own points, and the pane is only small
  * before a game is under way (the opening screen), so its size at the moment does not decide. */
@@ -1408,7 +1440,7 @@ static void view_popup(HMENU m) {
     for (int k = 1; k <= MAX_SCALE; k++) {
         BOOL fits = k <= PANE_MAX_SCALE;
         EnableMenuItem(m, ID_SCALE + k, MF_BYCOMMAND | (fits ? MF_ENABLED : MF_GRAYED));
-        CheckMenuItem(m, ID_SCALE + k, MF_BYCOMMAND | (k == g_scale ? MF_CHECKED : MF_UNCHECKED));
+        CheckMenuItem(m, ID_SCALE + k, MF_BYCOMMAND | (k == g_want ? MF_CHECKED : MF_UNCHECKED));
     }
     for (int i = 0; i < NFILTERS; i++) {
         EnableMenuItem(m, ID_FILTER + i, MF_BYCOMMAND | MF_ENABLED);
@@ -1441,8 +1473,9 @@ static void view_save(const char *key, int v) {
 /* The pane keeps its size and the game is told its new one (WM_SIZE, divided on the way in). */
 static void set_scale(HWND h, int k) {
     (void)h;
-    if (k == g_scale || !g_main) return;
-    g_want = g_scale = k;
+    if (k == g_want || !g_main) return;
+    g_want = k;
+    pane_ratio(k);
     view_save("scale", k);
     RECT c;
     GetClientRect(g_main, &c);
@@ -1453,7 +1486,7 @@ static void set_scale(HWND h, int k) {
     if (g_frame && !IsZoomed(g_frame) && GetMonitorInfoA(MonitorFromWindow(g_frame, MONITOR_DEFAULTTONEAREST), &mi))
         SetWindowPos(g_frame, NULL, 0, 0, mi.rcWork.right - mi.rcWork.left, mi.rcWork.bottom - mi.rcWork.top,
                      SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
-    slog("scale %d (map %ldx%ld of the game's points)", k, c.right / k, c.bottom / k);
+    slog("scale %d (map %dx%d of the game's points)", k, down(c.right), down(c.bottom));
 }
 #else
 /* The window grows or shrinks about its centre, kept inside the work area. */
@@ -1497,7 +1530,7 @@ static int view_command(HWND h, WPARAM wp) {
 }
 
 static BOOL WINAPI hk_PatBlt(HDC dc, int x, int y, int cx, int cy, DWORD rop) {
-    if (window_dc(dc)) x = up(x), y = up(y), cx = up(cx), cy = up(cy);
+    if (window_dc(dc)) cx = up_len(x, cx), cy = up_len(y, cy), x = up(x), y = up(y);
     return PatBlt(dc, x, y, cx, cy, rop);
 }
 
@@ -1526,13 +1559,17 @@ static int WINAPI hk_StretchDIBits(HDC dc, int x, int y, int w, int h, int sx, i
     if (window_dc(dc)) {
         note_view(dc, "StretchDIBits");
         SetStretchBltMode(dc, COLORONCOLOR);
-        x = up(x), y = up(y), w = up(w), h = up(h);
+        w = up_len(x, w), h = up_len(y, h), x = up(x), y = up(y);
     }
     return StretchDIBits(dc, x, y, w, h, sx, sy, sw, sh, bits, bi, usage, rop);
 }
 
+/* A shift that is not a whole number of pixels once enlarged (at 4/3) cannot be copied: all is repainted. */
+static int whole_shift(int dx, int dy) { return dx * g_scale % g_den == 0 && dy * g_scale % g_den == 0; }
+
 static BOOL WINAPI hk_ScrollWindow(HWND h, int dx, int dy, const RECT *r, const RECT *clip) {
     if (!scaled(h)) return ScrollWindow(h, dx, dy, r, clip);
+    if (!whole_shift(dx, dy)) return InvalidateRect(h, NULL, FALSE);
     RECT ur, uc;
     if (r) ur = up_rect(r);
     if (clip) uc = up_rect(clip);
@@ -1541,11 +1578,19 @@ static BOOL WINAPI hk_ScrollWindow(HWND h, int dx, int dy, const RECT *r, const 
 
 static int WINAPI hk_ScrollWindowEx(HWND h, int dx, int dy, const RECT *r, const RECT *clip, HRGN rgn, LPRECT upd, UINT fl) {
     if (!scaled(h)) return ScrollWindowEx(h, dx, dy, r, clip, rgn, upd, fl);
+    if (!whole_shift(dx, dy)) {
+        RECT c;
+        GetClientRect(h, &c);
+        if (rgn) SetRectRgn(rgn, 0, 0, c.right, c.bottom);
+        if (upd) *upd = (RECT){0, 0, down_ceil(c.right), down_ceil(c.bottom)};
+        if (fl & SW_INVALIDATE) InvalidateRect(h, NULL, (fl & SW_ERASE) != 0);
+        return SIMPLEREGION;
+    }
     RECT ur, uc;
     if (r) ur = up_rect(r);
     if (clip) uc = up_rect(clip);
     int k = ScrollWindowEx(h, up(dx), up(dy), r ? &ur : NULL, clip ? &uc : NULL, rgn, upd, fl);
-    if (upd) *upd = (RECT){down(upd->left), down(upd->top), (upd->right + g_scale - 1) / g_scale, (upd->bottom + g_scale - 1) / g_scale};
+    if (upd) *upd = (RECT){down(upd->left), down(upd->top), down_ceil(upd->right), down_ceil(upd->bottom)};
     return k;
 }
 
@@ -1583,7 +1628,7 @@ static const char *caller(void *a) {
 static void note_view(HDC dc, const char *fn) {
     static const char *seen[16];
     static int n;
-    if (!window_dc(dc) || g_scale <= 1) return;
+    if (!window_dc(dc) || !rescaled()) return;
     for (int i = 0; i < n; i++)
         if (seen[i] == fn) return;
     if (n < 16) seen[n++] = fn;
@@ -1625,7 +1670,7 @@ static HDC WINAPI hk_BeginPaint(HWND h, LPPAINTSTRUCT ps) {
     if (dc && scaled(h)) {
         RECT *r = &ps->rcPaint;
         r->left = down(r->left), r->top = down(r->top);
-        r->right = (r->right + g_scale - 1) / g_scale, r->bottom = (r->bottom + g_scale - 1) / g_scale;
+        r->right = down_ceil(r->right), r->bottom = down_ceil(r->bottom);
     }
     return dc;
 }
@@ -1714,6 +1759,7 @@ static HWND WINAPI hk_CreateWindowExA(DWORD ex, LPCSTR cls, LPCSTR name, DWORD s
         } else if ((st & WS_CHILD) && (UINT_PTR)menu == 0xE900 && !g_main) {
             g_main = h;
             g_main_proc = (WNDPROC)SetWindowLongPtrA(h, GWLP_WNDPROC, (LONG_PTR)main_proc);
+            pane_ratio(g_want);
             slog("map pane: %dx%d, scale %d", cx, cy, g_scale);
         }
     }
