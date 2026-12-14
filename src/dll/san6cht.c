@@ -1214,9 +1214,35 @@ static BOOL WINAPI hk_GetWindowRect(HWND h, LPRECT r) {
     return ok;
 }
 
+#ifdef VIEW_PANE
+/* San6 fits its frame to the map, as a size and as the frame's largest (WM_GETMINMAXINFO): the frame's
+ * borders, bars and edges plus the map's size in the game's points, which the enlarged map gives as a k-th
+ * of its own. The map's part is made k times again, the frame kept inside the work area (what does not fit
+ * scrolls). */
+static void frame_to_map(POINT *p) {
+    if (!g_main || g_scale < 2) return;
+    RECT f, m;
+    GetWindowRect(g_frame, &f);
+    GetClientRect(g_main, &m);
+    int bw = f.right - f.left - m.right, bh = f.bottom - f.top - m.bottom;
+    p->x = bw + (p->x - bw) * g_scale;
+    p->y = bh + (p->y - bh) * g_scale;
+    MONITORINFO mi = {sizeof mi};
+    if (GetMonitorInfoA(MonitorFromWindow(g_frame, MONITOR_DEFAULTTONEAREST), &mi)) {
+        p->x = min(p->x, mi.rcWork.right - mi.rcWork.left);
+        p->y = min(p->y, mi.rcWork.bottom - mi.rcWork.top);
+    }
+}
+#endif
+
 static BOOL WINAPI hk_SetWindowPos(HWND h, HWND after, int x, int y, int cx, int cy, UINT fl) {
 #ifdef VIEW_PANE
-    if (h == g_frame && !(fl & SWP_NOSIZE)) slog("SetWindowPos frame %dx%d from %s", cx, cy, caller(__builtin_return_address(0)));
+    if (h == g_frame && !(fl & SWP_NOSIZE)) {
+        POINT p = {cx, cy};
+        frame_to_map(&p);
+        if (p.x != cx || p.y != cy) slog("frame fitted to the map: %dx%d asked, %ldx%ld at scale %d", cx, cy, p.x, p.y, g_scale);
+        cx = p.x, cy = p.y;
+    }
     return SetWindowPos(h, after, x, y, cx, cy, fl);
 #endif
     if (h && h == g_main && !(fl & SWP_NOSIZE)) {
@@ -1422,6 +1448,11 @@ static void set_scale(HWND h, int k) {
     GetClientRect(g_main, &c);
     SendMessageA(g_main, WM_SIZE, SIZE_RESTORED, MAKELPARAM(c.right, c.bottom));
     InvalidateRect(g_main, NULL, FALSE);
+    /* As large as the screen allows: the frame's largest (the game's, made k times) decides. */
+    MONITORINFO mi = {sizeof mi};
+    if (g_frame && !IsZoomed(g_frame) && GetMonitorInfoA(MonitorFromWindow(g_frame, MONITOR_DEFAULTTONEAREST), &mi))
+        SetWindowPos(g_frame, NULL, 0, 0, mi.rcWork.right - mi.rcWork.left, mi.rcWork.bottom - mi.rcWork.top,
+                     SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
     slog("scale %d (map %ldx%ld of the game's points)", k, c.right / k, c.bottom / k);
 }
 #else
@@ -1573,6 +1604,11 @@ static LRESULT CALLBACK frame_proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
         }
     }
     LRESULT r = CallWindowProcA(g_frame_proc, h, m, wp, lp);
+    if (m == WM_GETMINMAXINFO) {
+        MINMAXINFO *mm = (MINMAXINFO *)lp;
+        frame_to_map(&mm->ptMaxSize);
+        frame_to_map(&mm->ptMaxTrackSize);
+    }
     if (m == WM_INITMENUPOPUP) view_popup((HMENU)wp);
     return r;
 }
@@ -1668,7 +1704,13 @@ static HWND WINAPI hk_CreateWindowExA(DWORD ex, LPCSTR cls, LPCSTR name, DWORD s
             view_menu(menu);
             DrawMenuBar(h);
             g_frame_proc = (WNDPROC)SetWindowLongPtrA(h, GWLP_WNDPROC, (LONG_PTR)frame_proc);
-            slog("frame: 畫面 menu added");
+            /* San6 remembers the map's size (x 0x77FCA8, y 0x77FCAC) whenever the frame changes, and fits the
+             * frame to it for the next picture. While the frame is being built the map is a sliver (about
+             * 457 x 25), that is remembered, and the opening fits the frame to it: a window of menus and
+             * buttons only, which stays so. Forgotten here, the opening fits the frame to its picture. */
+            int *map = (int *)0x77FCA8;
+            slog("frame: 畫面 menu added; the map's remembered %dx%d forgotten", map[0], map[1]);
+            map[0] = map[1] = 0;
         } else if ((st & WS_CHILD) && (UINT_PTR)menu == 0xE900 && !g_main) {
             g_main = h;
             g_main_proc = (WNDPROC)SetWindowLongPtrA(h, GWLP_WNDPROC, (LONG_PTR)main_proc);
