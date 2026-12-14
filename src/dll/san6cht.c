@@ -1373,14 +1373,14 @@ static void base_size(HWND h, int *w, int *hh) {
 #endif
 
 #ifdef VIEW_PANE
-/* Each item enabled (the frame greys commands it has no handler for) and checked as it stands; scales that
- * would leave the map smaller than 320 x 240 of the game's points greyed. */
+/* Each item enabled (the frame greys commands it has no handler for) and checked as it stands. The map
+ * goes up to three times: San6's window is about 1024 x 768 of its own points, and the pane is only small
+ * before a game is under way (the opening screen), so its size at the moment does not decide. */
+#define PANE_MAX_SCALE 3
 static void view_popup(HMENU m) {
     if (m != g_view) return;
-    RECT c = {0, 0, 0, 0};
-    if (g_main) GetClientRect(g_main, &c);
     for (int k = 1; k <= MAX_SCALE; k++) {
-        BOOL fits = k == 1 || (c.right / k >= 320 && c.bottom / k >= 240);
+        BOOL fits = k <= PANE_MAX_SCALE;
         EnableMenuItem(m, ID_SCALE + k, MF_BYCOMMAND | (fits ? MF_ENABLED : MF_GRAYED));
         CheckMenuItem(m, ID_SCALE + k, MF_BYCOMMAND | (k == g_scale ? MF_CHECKED : MF_UNCHECKED));
     }
@@ -2866,6 +2866,9 @@ static void read_ini(void) {
 #endif
     g_scale = GetPrivateProfileIntA("view", "scale", DEFAULT_SCALE, path);
     if (g_scale < 1 || g_scale > MAX_SCALE) g_scale = DEFAULT_SCALE;
+#ifdef VIEW_PANE
+    if (g_scale > PANE_MAX_SCALE) g_scale = PANE_MAX_SCALE;
+#endif
     g_want = g_scale;
 #endif
 #endif
