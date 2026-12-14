@@ -2492,10 +2492,17 @@ static HRESULT WINAPI hk_Blt(void *self, RECT *dst, void *src, RECT *sr, DWORD f
     return CALL_NEXT(BltFn, hk_Blt, g_in_blt, self, &r, src, src ? &s : sr, fl, fx);
 }
 
-/* The whole last picture drawn again, after the palette changed. */
+/* San4's own pointers to its DirectDraw, primary surface and picture surface (RVAs of its data), each set
+ * to 0 when San4 lets the object go: the palette can change while it is taking them down, before it makes
+ * them again for the screen size picked. */
+static void *san4_object(unsigned rva) { return g_exe ? *(void **)((char *)g_exe + rva) : NULL; }
+
+/* The whole last picture drawn again, after the palette changed, while San4 still has all of it. */
 static void repaint_filtered(void) {
     static LONG busy;
-    if (!g_filters || !g_src || !g_primary || !g_main || InterlockedExchange(&busy, 1)) return;
+    if (!g_filters || !g_src || !g_primary || !g_main) return;
+    if (san4_object(0x179A58) != g_dd || san4_object(0x179A5C) != g_primary || san4_object(0x179A60) != g_src) return;
+    if (InterlockedExchange(&busy, 1)) return;
     POINT o = {0, 0};
     ClientToScreen(g_main, &o);
     RECT d = {o.x, o.y, o.x + g_src_w, o.y + g_src_h}, s = {0, 0, g_src_w, g_src_h}, r;
