@@ -1604,8 +1604,17 @@ static void dpi_aware(void) {
     HMODULE u = GetModuleHandleA("user32.dll");
     SetCtx f = (SetCtx)(void *)GetProcAddress(u, "SetProcessDpiAwarenessContext");
     SetAware g = (SetAware)(void *)GetProcAddress(u, "SetProcessDPIAware");
+#ifdef VIEW_PANE
+    /* San6's frame, toolbars, panels and dialogs are too small at the screen's own scale: Windows enlarges
+     * the whole game by the screen's scale, drawing its GDI text and lines at that size (GDI scaling), and
+     * the map pane is enlarged again from the 畫面 menu. */
+    BOOL ok = f && f((HANDLE)-5 /* DPI_AWARENESS_CONTEXT_UNAWARE_GDISCALED */);
+    (void)g;
+    slog("DPI: enlarged by Windows with GDI scaling: %s", ok ? "yes" : "no");
+#else
     BOOL ok = f ? f((HANDLE)-2 /* DPI_AWARENESS_CONTEXT_SYSTEM_AWARE */) : g && g();
     slog("DPI aware: %s", ok ? "yes" : "no");
+#endif
 }
 #endif /* VIEW */
 
