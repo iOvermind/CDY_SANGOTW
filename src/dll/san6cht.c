@@ -2293,34 +2293,61 @@ typedef ULONG(WINAPI *ReleaseFn)(void *);
 typedef HRESULT(WINAPI *CreatePaletteFn)(void *, DWORD, PALETTEENTRY *, void **, void *);
 typedef HRESULT(WINAPI *SetEntriesFn)(void *, DWORD, DWORD, DWORD, PALETTEENTRY *);
 typedef HRESULT(WINAPI *SetPaletteFn)(void *, void *);
-static CreateSurfaceFn g_create_surface;
-static CreatePaletteFn g_create_palette;
-static SetEntriesFn g_set_entries;
-static SetPaletteFn g_set_palette;
-static BltFn g_blt;
 static void *g_dd, *g_primary, *g_ours, *g_src;
 static int g_ours_w, g_ours_h, g_src_w, g_src_h;
 
 static void **vtable(void *obj) { return *(void ***)obj; }
 
-/* One slot of a COM table pointed at f, the function found there kept in *orig. Only the first one is kept:
- * the 256-colour compatibility layer puts its own functions into the same tables when it makes an object,
- * keeping ours to call next, and taking its function as ours to call next would make the two call each other
- * without end. A slot found so taken over is left as it is. */
-static void hook_slot(void *obj, int slot, void *f, void **orig, const char *name) {
-    void **e = vtable(obj) + slot;
-    if (*e == f) return;
-    if (*orig) {
-        slog("DirectDraw %s: already in another's hands, left as it is", name);
-        return;
+/* Each COM table slot we point at one of our functions, with the function that was there. The 256-colour
+ * compatibility layer gives objects tables of their own (each palette, each primary surface), so the
+ * function to call next is looked up by the table the object has. A table seen first with our function
+ * already in it is a copy of one we changed: it gets that one's function. */
+typedef struct { void **e; int slot; void *ours, *orig; } Hooked;
+static Hooked g_hooked[64];
+static int g_nhooked;
+
+static void hook_slot(void *obj, int slot, void *f, const char *name) {
+    void **e = vtable(obj) + slot, *orig = *e;
+    Hooked *h = NULL;
+    for (int i = 0; i < g_nhooked && !h; i++)
+        if (g_hooked[i].e == e) h = &g_hooked[i];
+    if (h && orig == f) return;
+    if (!h && orig == f) {
+        orig = NULL;
+        for (int i = 0; i < g_nhooked && !orig; i++)
+            if (g_hooked[i].ours == f) orig = g_hooked[i].orig;
+        if (!orig) return;
+    }
+    /* a known table with another function in it now was freed and made anew at the same place: taken again */
+    if (!h) {
+        if (g_nhooked == sizeof g_hooked / sizeof *g_hooked) {
+            slog("DirectDraw %s: too many tables, not hooked", name);
+            return;
+        }
+        h = &g_hooked[g_nhooked++];
     }
     DWORD prot;
-    if (!VirtualProtect(e, sizeof *e, PAGE_READWRITE, &prot)) return;
-    *orig = *e;
-    *e = f;
-    VirtualProtect(e, sizeof *e, prot, &prot);
-    slog("DirectDraw %s hooked", name);
+    if (*e != f) {
+        if (!VirtualProtect(e, sizeof *e, PAGE_READWRITE, &prot)) return;
+        *e = f;
+        VirtualProtect(e, sizeof *e, prot, &prot);
+    }
+    *h = (Hooked){e, slot, f, orig};
+    slog("DirectDraw %s hooked (table %d)", name, (int)(h - g_hooked) + 1);
 }
+
+/* The function that was in obj's table before ours (f); the first one kept for f when obj's table is not known. */
+static void *next(void *obj, void *f) {
+    void *first = NULL;
+    for (int i = 0; i < g_nhooked; i++) {
+        if (g_hooked[i].ours != f) continue;
+        if (g_hooked[i].e == vtable(obj) + g_hooked[i].slot) return g_hooked[i].orig;
+        if (!first) first = g_hooked[i].orig;
+    }
+    return first;
+}
+static HRESULT WINAPI hk_CreateSurface(void *, DDSURFACEDESC *, void **, void *);
+static HRESULT WINAPI hk_Blt(void *, RECT *, void *, RECT *, DWORD, void *);
 
 static HRESULT lock(void *surf, DDSURFACEDESC *d, DWORD fl) {
     memset(d, 0, sizeof *d);
@@ -2382,7 +2409,7 @@ static BOOL own_surface(int w, int h) {
     d.dwFlags = DDSD_CAPS | DDSD_WIDTH | DDSD_HEIGHT;
     d.ddsCaps.dwCaps = DDSCAPS_OFFSCREENPLAIN | DDSCAPS_SYSTEMMEMORY;
     d.dwWidth = w, d.dwHeight = h;
-    if (!g_dd || g_create_surface(g_dd, &d, &g_ours, NULL) != DD_OK) return g_ours = NULL, FALSE;
+    if (!g_dd || ((CreateSurfaceFn)next(g_dd, (void *)hk_CreateSurface))(g_dd, &d, &g_ours, NULL) != DD_OK) return g_ours = NULL, FALSE;
     g_ours_w = w, g_ours_h = h;
     return TRUE;
 }
@@ -2414,17 +2441,18 @@ static BOOL present_filtered(void *src, RECT *r, const RECT *sr) {
     }
     unlock(g_ours);
     RECT from = {0, 0, ow, oh};
-    return g_blt(g_primary, r, g_ours, &from, DDBLT_WAIT, NULL) == DD_OK;
+    return ((BltFn)next(g_primary, (void *)hk_Blt))(g_primary, r, g_ours, &from, DDBLT_WAIT, NULL) == DD_OK;
 }
 
 static HRESULT WINAPI hk_Blt(void *self, RECT *dst, void *src, RECT *sr, DWORD fl, void *fx) {
-    if (self != g_primary || !g_main || !dst || (g_scale <= 1 && !g_filters)) return g_blt(self, dst, src, sr, fl, fx);
+    BltFn blt = (BltFn)next(self, (void *)hk_Blt);
+    if (self != g_primary || !g_main || !dst || (g_scale <= 1 && !g_filters)) return blt(self, dst, src, sr, fl, fx);
     /* the client's own points become the enlarged ones; the client's origin on the screen stays */
     POINT o = {0, 0};
     ClientToScreen(g_main, &o);
     RECT r = {o.x + up(dst->left - o.x), o.y + up(dst->top - o.y), o.x + up(dst->right - o.x), o.y + up(dst->bottom - o.y)};
     if (src && g_filters && !(fl & DDBLT_COLORFILL) && present_filtered(src, &r, sr)) return DD_OK;
-    return g_blt(self, &r, src, sr, fl, fx);
+    return blt(self, &r, src, sr, fl, fx);
 }
 
 /* The whole last picture drawn again, after the palette changed. */
@@ -2439,30 +2467,30 @@ static void repaint_filtered(void) {
 }
 
 static HRESULT WINAPI hk_SetEntries(void *self, DWORD fl, DWORD start, DWORD n, PALETTEENTRY *e) {
-    HRESULT r = g_set_entries(self, fl, start, n, e);
+    HRESULT r = ((SetEntriesFn)next(self, (void *)hk_SetEntries))(self, fl, start, n, e);
     if (r == DD_OK) repaint_filtered();
     return r;
 }
 
 static HRESULT WINAPI hk_SetPalette(void *self, void *pal) {
-    HRESULT r = g_set_palette(self, pal);
+    HRESULT r = ((SetPaletteFn)next(self, (void *)hk_SetPalette))(self, pal);
     if (r == DD_OK && self == g_primary) repaint_filtered();
     return r;
 }
 
 static HRESULT WINAPI hk_CreatePalette(void *dd, DWORD fl, PALETTEENTRY *e, void **out, void *outer) {
-    HRESULT r = g_create_palette(dd, fl, e, out, outer);
-    if (r == DD_OK && out && *out) hook_slot(*out, 6, (void *)hk_SetEntries, (void **)&g_set_entries, "palette SetEntries");
+    HRESULT r = ((CreatePaletteFn)next(dd, (void *)hk_CreatePalette))(dd, fl, e, out, outer);
+    if (r == DD_OK && out && *out) hook_slot(*out, 6, (void *)hk_SetEntries, "palette SetEntries");
     return r;
 }
 
 static HRESULT WINAPI hk_CreateSurface(void *dd, DDSURFACEDESC *d, void **out, void *outer) {
-    HRESULT r = g_create_surface(dd, d, out, outer);
+    HRESULT r = ((CreateSurfaceFn)next(dd, (void *)hk_CreateSurface))(dd, d, out, outer);
     if (r == DD_OK && out && *out && d && (d->dwFlags & DDSD_CAPS) && (d->ddsCaps.dwCaps & DDSCAPS_PRIMARYSURFACE)) {
         g_primary = *out;
         g_ours = g_src = NULL; /* San4 makes its DirectDraw again when the screen size is picked: the old one took these with it */
-        hook_slot(g_primary, 5, (void *)hk_Blt, (void **)&g_blt, "surface Blt");
-        hook_slot(g_primary, 31, (void *)hk_SetPalette, (void **)&g_set_palette, "surface SetPalette");
+        hook_slot(g_primary, 5, (void *)hk_Blt, "surface Blt");
+        hook_slot(g_primary, 31, (void *)hk_SetPalette, "surface SetPalette");
         slog("DirectDraw primary surface made");
     }
     return r;
@@ -2470,8 +2498,8 @@ static HRESULT WINAPI hk_CreateSurface(void *dd, DDSURFACEDESC *d, void **out, v
 
 static void hook_ddraw(void *dd) {
     g_dd = dd;
-    hook_slot(dd, 6, (void *)hk_CreateSurface, (void **)&g_create_surface, "CreateSurface");
-    hook_slot(dd, 5, (void *)hk_CreatePalette, (void **)&g_create_palette, "CreatePalette");
+    hook_slot(dd, 6, (void *)hk_CreateSurface, "CreateSurface");
+    hook_slot(dd, 5, (void *)hk_CreatePalette, "CreatePalette");
 }
 #endif
 
