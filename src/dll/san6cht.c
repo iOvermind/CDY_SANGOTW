@@ -2294,7 +2294,7 @@ typedef HRESULT(WINAPI *CreatePaletteFn)(void *, DWORD, PALETTEENTRY *, void **,
 typedef HRESULT(WINAPI *SetEntriesFn)(void *, DWORD, DWORD, DWORD, PALETTEENTRY *);
 typedef HRESULT(WINAPI *SetPaletteFn)(void *, void *);
 static void *g_dd, *g_primary, *g_ours, *g_src;
-static int g_ours_w, g_ours_h, g_src_w, g_src_h;
+static int g_ours_w, g_ours_h, g_src_w, g_src_h, g_prim_w, g_prim_h;
 
 static void **vtable(void *obj) { return *(void ***)obj; }
 
@@ -2457,15 +2457,39 @@ static BOOL present_filtered(void *src, RECT *r, const RECT *sr) {
     return CALL_NEXT(BltFn, hk_Blt, g_in_blt, g_primary, r, g_ours, &from, DDBLT_WAIT, NULL) == DD_OK;
 }
 
+static int ceil_div(int a, int k) { return a >= 0 ? (a + k - 1) / k : -(-a / k); }
+static int floor_div(int a, int k) { return a >= 0 ? a / k : -((-a + k - 1) / k); }
+
+/* d, a rectangle of the primary in the game's own points (the client's origin plus its own size), and s, the
+ * same pixels of the picture, cut to what fits in the primary once enlarged; r, the enlarged rectangle. The
+ * client's origin on the screen stays, the client's own points are enlarged. The 256-colour layer's primary
+ * is the screen, and it writes outside its memory for a rectangle past its edge, as when San4 changes to
+ * 800 x 600 before its window is enlarged again. FALSE when nothing is left. */
+static BOOL enlarged(RECT *d, RECT *s, RECT *r) {
+    POINT o = {0, 0};
+    ClientToScreen(g_main, &o);
+    int k = g_scale;
+    if (g_prim_w > 0 && g_prim_h > 0) {
+        int x0 = o.x + ceil_div(-o.x, k), y0 = o.y + ceil_div(-o.y, k);
+        int x1 = o.x + floor_div(g_prim_w - o.x, k), y1 = o.y + floor_div(g_prim_h - o.y, k);
+        if (d->left < x0) s->left += x0 - d->left, d->left = x0;
+        if (d->top < y0) s->top += y0 - d->top, d->top = y0;
+        if (d->right > x1) s->right -= d->right - x1, d->right = x1;
+        if (d->bottom > y1) s->bottom -= d->bottom - y1, d->bottom = y1;
+    }
+    if (d->right <= d->left || d->bottom <= d->top) return FALSE;
+    *r = (RECT){o.x + up(d->left - o.x), o.y + up(d->top - o.y), o.x + up(d->right - o.x), o.y + up(d->bottom - o.y)};
+    return TRUE;
+}
+
 static HRESULT WINAPI hk_Blt(void *self, RECT *dst, void *src, RECT *sr, DWORD fl, void *fx) {
     if (g_in_blt || self != g_primary || !g_main || !dst || (g_scale <= 1 && !g_filters))
         return CALL_NEXT(BltFn, hk_Blt, g_in_blt, self, dst, src, sr, fl, fx);
-    /* the client's own points become the enlarged ones; the client's origin on the screen stays */
-    POINT o = {0, 0};
-    ClientToScreen(g_main, &o);
-    RECT r = {o.x + up(dst->left - o.x), o.y + up(dst->top - o.y), o.x + up(dst->right - o.x), o.y + up(dst->bottom - o.y)};
-    if (src && g_filters && !(fl & DDBLT_COLORFILL) && present_filtered(src, &r, sr)) return DD_OK;
-    return CALL_NEXT(BltFn, hk_Blt, g_in_blt, self, &r, src, sr, fl, fx);
+    RECT d = *dst, s = sr ? *sr : d, r;
+    if (src && !sr) return CALL_NEXT(BltFn, hk_Blt, g_in_blt, self, dst, src, sr, fl, fx); /* not San4's way */
+    if (!enlarged(&d, &s, &r)) return DD_OK;
+    if (src && g_filters && !(fl & DDBLT_COLORFILL) && present_filtered(src, &r, &s)) return DD_OK;
+    return CALL_NEXT(BltFn, hk_Blt, g_in_blt, self, &r, src, src ? &s : sr, fl, fx);
 }
 
 /* The whole last picture drawn again, after the palette changed. */
@@ -2474,8 +2498,8 @@ static void repaint_filtered(void) {
     if (!g_filters || !g_src || !g_primary || !g_main || InterlockedExchange(&busy, 1)) return;
     POINT o = {0, 0};
     ClientToScreen(g_main, &o);
-    RECT r = {o.x, o.y, o.x + up(g_src_w), o.y + up(g_src_h)};
-    present_filtered(g_src, &r, NULL);
+    RECT d = {o.x, o.y, o.x + g_src_w, o.y + g_src_h}, s = {0, 0, g_src_w, g_src_h}, r;
+    if (enlarged(&d, &s, &r)) present_filtered(g_src, &r, &s);
     busy = 0;
 }
 
@@ -2489,7 +2513,7 @@ static HRESULT WINAPI hk_SetEntries(void *self, DWORD fl, DWORD start, DWORD n, 
 static HRESULT WINAPI hk_SetPalette(void *self, void *pal) {
     int outer = !g_in_palette;
     HRESULT r = CALL_NEXT(SetPaletteFn, hk_SetPalette, g_in_palette, self, pal);
-    if (r == DD_OK && outer && self == g_primary) repaint_filtered();
+    if (r == DD_OK && outer && pal && self == g_primary) repaint_filtered();
     return r;
 }
 
@@ -2504,6 +2528,13 @@ static HRESULT WINAPI hk_CreateSurface(void *dd, DDSURFACEDESC *d, void **out, v
     if (r == DD_OK && out && *out && d && (d->dwFlags & DDSD_CAPS) && (d->ddsCaps.dwCaps & DDSCAPS_PRIMARYSURFACE)) {
         g_primary = *out;
         g_ours = g_src = NULL; /* San4 makes its DirectDraw again when the screen size is picked: the old one took these with it */
+        DDSURFACEDESC sd;
+        memset(&sd, 0, sizeof sd);
+        sd.dwSize = sizeof sd;
+        g_prim_w = g_prim_h = 0;
+        if (((HRESULT(WINAPI *)(void *, DDSURFACEDESC *))vtable(g_primary)[22])(g_primary, &sd) == DD_OK)
+            g_prim_w = sd.dwWidth, g_prim_h = sd.dwHeight;
+        slog("DirectDraw primary surface: %dx%d", g_prim_w, g_prim_h);
         hook_slot(g_primary, 5, (void *)hk_Blt, "surface Blt");
         hook_slot(g_primary, 31, (void *)hk_SetPalette, "surface SetPalette");
         slog("DirectDraw primary surface made");
