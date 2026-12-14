@@ -53,6 +53,7 @@ static CRITICAL_SECTION g_lock;
 static FILE *g_log;
 static LONG g_text_calls, g_ui_calls, g_missing_logs;
 static wchar_t g_face[LF_FACESIZE] = L"MingLiU", g_face_prop[LF_FACESIZE] = L"PMingLiU";
+static wchar_t g_ui_face[LF_FACESIZE]; /* Windows' message font, which games take as their "system" one */
 static int g_line_pct = 100;
 
 static void slog(const char *fmt, ...) {
@@ -470,8 +471,9 @@ static HFONT make_font(const LOGFONTA *a) {
        get the configured face of the same pitch; symbol fonts and Western faces stay. */
     BYTE cs = a->lfCharSet;
     int cjk = cs == SHIFTJIS_CHARSET || cs == CHINESEBIG5_CHARSET || cs == GB2312_CHARSET || cs == HANGEUL_CHARSET;
-    int sub = cs != SYMBOL_CHARSET && (cjk || japanese_face(orig));
-    int prop = proportional(a, orig);
+    int ui = g_ui_face[0] && !lstrcmpiW(orig, g_ui_face); /* on Japanese Windows MS UI Gothic, so substituted */
+    int sub = cs != SYMBOL_CHARSET && (cjk || japanese_face(orig) || ui);
+    int prop = ui || proportional(a, orig);
     w.lfCharSet = sub ? CHINESEBIG5_CHARSET : cs;
     lstrcpynW(w.lfFaceName, sub ? (prop ? g_face_prop : g_face) : orig, LF_FACESIZE);
     char face[LF_FACESIZE * 3], to[LF_FACESIZE * 3];
@@ -1606,6 +1608,79 @@ static BOOL WINAPI hk_RedrawWindow(HWND h, const RECT *r, HRGN rgn, UINT fl) {
     return RedrawWindow(h, &u, rgn, fl);
 }
 
+/* The window's DC in the game's points: its origin (San6's map, a scroll view, moves it by the scroll
+ * position), clipping and conversions are enlarged on the way in and divided on the way out. */
+static BOOL WINAPI hk_SetViewportOrgEx(HDC dc, int x, int y, LPPOINT prev) {
+    if (!window_dc(dc)) return SetViewportOrgEx(dc, x, y, prev);
+    BOOL ok = SetViewportOrgEx(dc, up(x), up(y), prev);
+    if (ok && prev) prev->x = down(prev->x), prev->y = down(prev->y);
+    return ok;
+}
+
+static BOOL WINAPI hk_OffsetViewportOrgEx(HDC dc, int x, int y, LPPOINT prev) {
+    if (!window_dc(dc)) return OffsetViewportOrgEx(dc, x, y, prev);
+    BOOL ok = OffsetViewportOrgEx(dc, up(x), up(y), prev);
+    if (ok && prev) prev->x = down(prev->x), prev->y = down(prev->y);
+    return ok;
+}
+
+static int WINAPI hk_GetClipBox(HDC dc, LPRECT r) {
+    int k = GetClipBox(dc, r);
+    if (k != ERROR && r && window_dc(dc))
+        *r = (RECT){down(r->left), down(r->top), down_ceil(r->right), down_ceil(r->bottom)};
+    return k;
+}
+
+static int WINAPI hk_IntersectClipRect(HDC dc, int l, int t, int r, int b) {
+    if (window_dc(dc)) l = up(l), t = up(t), r = up(r), b = up(b);
+    return IntersectClipRect(dc, l, t, r, b);
+}
+
+static int WINAPI hk_ExcludeClipRect(HDC dc, int l, int t, int r, int b) {
+    if (window_dc(dc)) l = up(l), t = up(t), r = up(r), b = up(b);
+    return ExcludeClipRect(dc, l, t, r, b);
+}
+
+static BOOL WINAPI hk_RectVisible(HDC dc, const RECT *r) {
+    if (!r || !window_dc(dc)) return RectVisible(dc, r);
+    RECT u = up_rect(r);
+    return RectVisible(dc, &u);
+}
+
+static BOOL WINAPI hk_PtVisible(HDC dc, int x, int y) {
+    if (window_dc(dc)) x = up(x), y = up(y);
+    return PtVisible(dc, x, y);
+}
+
+static BOOL convert_points(HDC dc, LPPOINT pts, int n, BOOL (WINAPI *f)(HDC, LPPOINT, int)) {
+    if (!window_dc(dc)) return f(dc, pts, n);
+    for (int i = 0; i < n; i++) pts[i].x = up(pts[i].x), pts[i].y = up(pts[i].y);
+    BOOL ok = f(dc, pts, n);
+    for (int i = 0; i < n; i++) pts[i].x = down(pts[i].x), pts[i].y = down(pts[i].y);
+    return ok;
+}
+static BOOL WINAPI hk_DPtoLP(HDC dc, LPPOINT pts, int n) { return convert_points(dc, pts, n, DPtoLP); }
+static BOOL WINAPI hk_LPtoDP(HDC dc, LPPOINT pts, int n) { return convert_points(dc, pts, n, LPtoDP); }
+
+/* A clipping region, in the game's device points, selected as a copy enlarged. */
+static int WINAPI hk_SelectClipRgn(HDC dc, HRGN rgn) {
+    if (!rgn || !window_dc(dc)) return SelectClipRgn(dc, rgn);
+    DWORD n = GetRegionData(rgn, 0, NULL);
+    RGNDATA *d = n ? HeapAlloc(GetProcessHeap(), 0, n) : NULL;
+    HRGN big = NULL;
+    if (d && GetRegionData(rgn, n, d)) {
+        RECT *r = (RECT *)d->Buffer;
+        for (DWORD i = 0; i < d->rdh.nCount; i++) r[i] = up_rect(&r[i]);
+        d->rdh.rcBound = up_rect(&d->rdh.rcBound);
+        big = ExtCreateRegion(NULL, n, d);
+    }
+    if (d) HeapFree(GetProcessHeap(), 0, d);
+    if (!big) return SelectClipRgn(dc, rgn);
+    int k = SelectClipRgn(dc, big);
+    DeleteObject(big);
+    return k;
+}
+
 /* Points from the enlarged window are enlarged first, points into it divided after. */
 static int WINAPI hk_MapWindowPoints(HWND from, HWND to, LPPOINT pts, UINT n) {
     if (scaled(from))
@@ -2458,6 +2533,16 @@ static Hook g_hooks[] = {
     {"user32.dll", "ValidateRect", hk_ValidateRect},
     {"user32.dll", "RedrawWindow", hk_RedrawWindow},
     {"user32.dll", "MapWindowPoints", hk_MapWindowPoints},
+    {"gdi32.dll", "SetViewportOrgEx", hk_SetViewportOrgEx},
+    {"gdi32.dll", "OffsetViewportOrgEx", hk_OffsetViewportOrgEx},
+    {"gdi32.dll", "GetClipBox", hk_GetClipBox},
+    {"gdi32.dll", "IntersectClipRect", hk_IntersectClipRect},
+    {"gdi32.dll", "ExcludeClipRect", hk_ExcludeClipRect},
+    {"gdi32.dll", "RectVisible", hk_RectVisible},
+    {"gdi32.dll", "PtVisible", hk_PtVisible},
+    {"gdi32.dll", "DPtoLP", hk_DPtoLP},
+    {"gdi32.dll", "LPtoDP", hk_LPtoDP},
+    {"gdi32.dll", "SelectClipRgn", hk_SelectClipRgn},
 #endif
 #ifdef SAN5
     {"gdi32.dll", "GetTextMetricsA", hk_GetTextMetricsA},
@@ -2943,6 +3028,9 @@ static void read_ini(void) {
     char a[LF_FACESIZE * 3], b[LF_FACESIZE * 3];
     utf8(g_face, -1, a, sizeof a);
     utf8(g_face_prop, -1, b, sizeof b);
+    NONCLIENTMETRICSW ncm = {sizeof ncm};
+    if (SystemParametersInfoW(SPI_GETNONCLIENTMETRICS, sizeof ncm, &ncm, 0))
+        lstrcpynW(g_ui_face, ncm.lfMessageFont.lfFaceName, LF_FACESIZE);
     slog("fonts: fixed %s, proportional %s, line height %d%%", a, b, g_line_pct);
 #ifdef VIEW
     g_filters = GetPrivateProfileIntA("view", "filters", 0, path) & (F_BLEND | F_SMOOTH | F_CRT);
