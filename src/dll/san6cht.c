@@ -2302,9 +2302,10 @@ static void **vtable(void *obj) { return *(void ***)obj; }
  * compatibility layer gives objects tables of their own (each palette, each primary surface), so the
  * function to call next is looked up by the table the object has. A table seen first with our function
  * already in it is a copy of one we changed: it gets that one's function.
- * The layer may also put its own function over ours later, keeping ours to call next. Such a table is
- * taken again, its new function called first; when that comes back into ours, the table's first function
- * (from before anyone) is called instead, so neither calls the other without end. */
+ * The layer may also put its own function over ours later: that is its own 256-colour work, and the table
+ * is left to it (taking it back made San4 write past its picture buffer). A table found with its first
+ * function back in it, as when the layer makes a primary surface again, is taken again. When a call into
+ * ours comes back into ours, the table's first function is called, so nothing calls round without end. */
 typedef struct { void **e; int slot; void *ours, *orig, *first; } Hooked;
 static Hooked g_hooked[64];
 static int g_nhooked;
@@ -2329,15 +2330,18 @@ static void hook_slot(void *obj, int slot, void *f, const char *name) {
         }
         h = &g_hooked[g_nhooked++];
         *h = (Hooked){e, slot, f, orig, orig};
-    } else
-        h->orig = orig;
+    } else if (orig != h->first) {
+        static int told;
+        if (told++ < 8) slog("DirectDraw %s: table %d is the layer's now, left to it", name, (int)(h - g_hooked) + 1);
+        return;
+    }
     DWORD prot;
     if (*e != f) {
         if (!VirtualProtect(e, sizeof *e, PAGE_READWRITE, &prot)) return;
         *e = f;
         VirtualProtect(e, sizeof *e, prot, &prot);
     }
-    slog("DirectDraw %s hooked (table %d%s)", name, (int)(h - g_hooked) + 1, h->orig != h->first ? ", again over the layer's" : "");
+    slog("DirectDraw %s hooked (table %d)", name, (int)(h - g_hooked) + 1);
 }
 
 /* The function to call after ours (f) for obj: the one found in its table, or its table's first one when
