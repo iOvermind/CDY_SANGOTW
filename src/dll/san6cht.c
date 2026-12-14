@@ -2301,53 +2301,66 @@ static void **vtable(void *obj) { return *(void ***)obj; }
 /* Each COM table slot we point at one of our functions, with the function that was there. The 256-colour
  * compatibility layer gives objects tables of their own (each palette, each primary surface), so the
  * function to call next is looked up by the table the object has. A table seen first with our function
- * already in it is a copy of one we changed: it gets that one's function. */
-typedef struct { void **e; int slot; void *ours, *orig; } Hooked;
+ * already in it is a copy of one we changed: it gets that one's function.
+ * The layer may also put its own function over ours later, keeping ours to call next. Such a table is
+ * taken again, its new function called first; when that comes back into ours, the table's first function
+ * (from before anyone) is called instead, so neither calls the other without end. */
+typedef struct { void **e; int slot; void *ours, *orig, *first; } Hooked;
 static Hooked g_hooked[64];
 static int g_nhooked;
 
 static void hook_slot(void *obj, int slot, void *f, const char *name) {
     void **e = vtable(obj) + slot, *orig = *e;
+    if (orig == f) {
+        for (int i = 0; i < g_nhooked; i++)
+            if (g_hooked[i].e == e) return;
+        orig = NULL;
+        for (int i = 0; i < g_nhooked && !orig; i++)
+            if (g_hooked[i].ours == f) orig = g_hooked[i].first;
+        if (!orig) return;
+    }
     Hooked *h = NULL;
     for (int i = 0; i < g_nhooked && !h; i++)
         if (g_hooked[i].e == e) h = &g_hooked[i];
-    if (h && orig == f) return;
-    if (!h && orig == f) {
-        orig = NULL;
-        for (int i = 0; i < g_nhooked && !orig; i++)
-            if (g_hooked[i].ours == f) orig = g_hooked[i].orig;
-        if (!orig) return;
-    }
-    /* a known table with another function in it now was freed and made anew at the same place: taken again */
     if (!h) {
         if (g_nhooked == sizeof g_hooked / sizeof *g_hooked) {
             slog("DirectDraw %s: too many tables, not hooked", name);
             return;
         }
         h = &g_hooked[g_nhooked++];
-    }
+        *h = (Hooked){e, slot, f, orig, orig};
+    } else
+        h->orig = orig;
     DWORD prot;
     if (*e != f) {
         if (!VirtualProtect(e, sizeof *e, PAGE_READWRITE, &prot)) return;
         *e = f;
         VirtualProtect(e, sizeof *e, prot, &prot);
     }
-    *h = (Hooked){e, slot, f, orig};
-    slog("DirectDraw %s hooked (table %d)", name, (int)(h - g_hooked) + 1);
+    slog("DirectDraw %s hooked (table %d%s)", name, (int)(h - g_hooked) + 1, h->orig != h->first ? ", again over the layer's" : "");
 }
 
-/* The function that was in obj's table before ours (f); the first one kept for f when obj's table is not known. */
-static void *next(void *obj, void *f) {
-    void *first = NULL;
+/* The function to call after ours (f) for obj: the one found in its table, or its table's first one when
+ * ours is already running (depth > 0: the layer's function came back into ours); for a table not known,
+ * the first one kept for f. */
+static void *next(void *obj, void *f, int depth) {
+    Hooked *any = NULL;
     for (int i = 0; i < g_nhooked; i++) {
         if (g_hooked[i].ours != f) continue;
-        if (g_hooked[i].e == vtable(obj) + g_hooked[i].slot) return g_hooked[i].orig;
-        if (!first) first = g_hooked[i].orig;
+        if (g_hooked[i].e == vtable(obj) + g_hooked[i].slot) return depth ? g_hooked[i].first : g_hooked[i].orig;
+        if (!any) any = &g_hooked[i];
     }
-    return first;
+    return any ? any->first : NULL;
 }
 static HRESULT WINAPI hk_CreateSurface(void *, DDSURFACEDESC *, void **, void *);
 static HRESULT WINAPI hk_Blt(void *, RECT *, void *, RECT *, DWORD, void *);
+/* How deep each of ours is in calling the next function: above 0, a call into ours came back from it. */
+static int g_in_blt, g_in_entries, g_in_palette, g_in_cpal, g_in_csurf;
+
+/* The next function for obj after ours (f), called with the depth counter in raised for the call. */
+#define CALL_NEXT(T, f, in, obj, ...)                                                                      \
+    (in++, g_r = ((T)next(obj, (void *)f, in - 1))(obj, __VA_ARGS__), in--, g_r)
+static HRESULT g_r;
 
 static HRESULT lock(void *surf, DDSURFACEDESC *d, DWORD fl) {
     memset(d, 0, sizeof *d);
@@ -2409,7 +2422,7 @@ static BOOL own_surface(int w, int h) {
     d.dwFlags = DDSD_CAPS | DDSD_WIDTH | DDSD_HEIGHT;
     d.ddsCaps.dwCaps = DDSCAPS_OFFSCREENPLAIN | DDSCAPS_SYSTEMMEMORY;
     d.dwWidth = w, d.dwHeight = h;
-    if (!g_dd || ((CreateSurfaceFn)next(g_dd, (void *)hk_CreateSurface))(g_dd, &d, &g_ours, NULL) != DD_OK) return g_ours = NULL, FALSE;
+    if (!g_dd || CALL_NEXT(CreateSurfaceFn, hk_CreateSurface, g_in_csurf, g_dd, &d, &g_ours, NULL) != DD_OK) return g_ours = NULL, FALSE;
     g_ours_w = w, g_ours_h = h;
     return TRUE;
 }
@@ -2441,18 +2454,18 @@ static BOOL present_filtered(void *src, RECT *r, const RECT *sr) {
     }
     unlock(g_ours);
     RECT from = {0, 0, ow, oh};
-    return ((BltFn)next(g_primary, (void *)hk_Blt))(g_primary, r, g_ours, &from, DDBLT_WAIT, NULL) == DD_OK;
+    return CALL_NEXT(BltFn, hk_Blt, g_in_blt, g_primary, r, g_ours, &from, DDBLT_WAIT, NULL) == DD_OK;
 }
 
 static HRESULT WINAPI hk_Blt(void *self, RECT *dst, void *src, RECT *sr, DWORD fl, void *fx) {
-    BltFn blt = (BltFn)next(self, (void *)hk_Blt);
-    if (self != g_primary || !g_main || !dst || (g_scale <= 1 && !g_filters)) return blt(self, dst, src, sr, fl, fx);
+    if (g_in_blt || self != g_primary || !g_main || !dst || (g_scale <= 1 && !g_filters))
+        return CALL_NEXT(BltFn, hk_Blt, g_in_blt, self, dst, src, sr, fl, fx);
     /* the client's own points become the enlarged ones; the client's origin on the screen stays */
     POINT o = {0, 0};
     ClientToScreen(g_main, &o);
     RECT r = {o.x + up(dst->left - o.x), o.y + up(dst->top - o.y), o.x + up(dst->right - o.x), o.y + up(dst->bottom - o.y)};
     if (src && g_filters && !(fl & DDBLT_COLORFILL) && present_filtered(src, &r, sr)) return DD_OK;
-    return blt(self, &r, src, sr, fl, fx);
+    return CALL_NEXT(BltFn, hk_Blt, g_in_blt, self, &r, src, sr, fl, fx);
 }
 
 /* The whole last picture drawn again, after the palette changed. */
@@ -2467,25 +2480,27 @@ static void repaint_filtered(void) {
 }
 
 static HRESULT WINAPI hk_SetEntries(void *self, DWORD fl, DWORD start, DWORD n, PALETTEENTRY *e) {
-    HRESULT r = ((SetEntriesFn)next(self, (void *)hk_SetEntries))(self, fl, start, n, e);
-    if (r == DD_OK) repaint_filtered();
+    int outer = !g_in_entries;
+    HRESULT r = CALL_NEXT(SetEntriesFn, hk_SetEntries, g_in_entries, self, fl, start, n, e);
+    if (r == DD_OK && outer) repaint_filtered();
     return r;
 }
 
 static HRESULT WINAPI hk_SetPalette(void *self, void *pal) {
-    HRESULT r = ((SetPaletteFn)next(self, (void *)hk_SetPalette))(self, pal);
-    if (r == DD_OK && self == g_primary) repaint_filtered();
+    int outer = !g_in_palette;
+    HRESULT r = CALL_NEXT(SetPaletteFn, hk_SetPalette, g_in_palette, self, pal);
+    if (r == DD_OK && outer && self == g_primary) repaint_filtered();
     return r;
 }
 
 static HRESULT WINAPI hk_CreatePalette(void *dd, DWORD fl, PALETTEENTRY *e, void **out, void *outer) {
-    HRESULT r = ((CreatePaletteFn)next(dd, (void *)hk_CreatePalette))(dd, fl, e, out, outer);
+    HRESULT r = CALL_NEXT(CreatePaletteFn, hk_CreatePalette, g_in_cpal, dd, fl, e, out, outer);
     if (r == DD_OK && out && *out) hook_slot(*out, 6, (void *)hk_SetEntries, "palette SetEntries");
     return r;
 }
 
 static HRESULT WINAPI hk_CreateSurface(void *dd, DDSURFACEDESC *d, void **out, void *outer) {
-    HRESULT r = ((CreateSurfaceFn)next(dd, (void *)hk_CreateSurface))(dd, d, out, outer);
+    HRESULT r = CALL_NEXT(CreateSurfaceFn, hk_CreateSurface, g_in_csurf, dd, d, out, outer);
     if (r == DD_OK && out && *out && d && (d->dwFlags & DDSD_CAPS) && (d->ddsCaps.dwCaps & DDSCAPS_PRIMARYSURFACE)) {
         g_primary = *out;
         g_ours = g_src = NULL; /* San4 makes its DirectDraw again when the screen size is picked: the old one took these with it */
