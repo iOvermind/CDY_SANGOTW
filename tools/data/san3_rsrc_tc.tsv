@@ -149,7 +149,7 @@ dialog-156-6	~724fe1096d40	計　謀
 dialog-156-7	~c27313e78830	商　人
 dialog-156-8	~71d1242f1ea3	特　殊
 dialog-156-9	~bc72331270a9	功　能
-dialog-156-10	~d3920ccb783e	說明
+dialog-156-10	~d3920ccb783e	說　明
 dialog-156-11	~cce5a218523c	\n\n武\n\n\n\n將
 dialog-156-14	~f6cfaba131ef	？
 dialog-156-15	~dd5e5483f943	
@@ -188,10 +188,10 @@ dialog-157-19	~cbc697782d33	士兵
 dialog-157-20	~faf71458e5a9	行情
 dialog-158-0	~8788f67fa567	待　命
 dialog-158-1	~b0741950ac7f	移　動
-dialog-158-2	~08fe1f4606e6	起兵
+dialog-158-2	~08fe1f4606e6	起　兵
 dialog-158-3	~948c0d64de34	武　將
 dialog-158-4	~bc72331270a9	功　能
-dialog-158-5	~d3920ccb783e	說明
+dialog-158-5	~d3920ccb783e	說　明
 dialog-158-6	~f6cfaba131ef	？
 dialog-158-7	~dd5e5483f943	
 dialog-158-9	~0fa963cec616	都市
@@ -287,7 +287,7 @@ dialog-170-0	~8f071f4c02cc	關　閉
 dialog-170-1	~7c352bf33362	事件畫面
 dialog-170-3	~6640e4a39293	訊息
 dialog-171-0	~b922a64a528c	關 閉
-dialog-171-1	~152613603b49	備戰
+dialog-171-1	~152613603b49	 備  戰 
 dialog-171-2	~8c96abfe8ee7	 訓  練 
 dialog-171-3	~41ac2500a84e	搜尋武將
 dialog-171-4	~a0fd877e4d20	土地開發
@@ -386,7 +386,7 @@ dialog-178-5	~be96a95afb27	上 陣
 dialog-178-6	~ac2c173eb174	撤 退
 dialog-178-7	~dde862e92cb9	委 任
 dialog-178-8	~0edf90cf798f	功 能
-dialog-178-9	~d3920ccb783e	說明
+dialog-178-9	~d3920ccb783e	說 明
 dialog-178-10	~f6cfaba131ef	？
 dialog-178-11	~de8e0b27d780	○○○大人，請對○○○下令
 dialog-179-0	~3110ba04b03b	守方武將頭像
@@ -407,7 +407,7 @@ dialog-181-6	~724fe1096d40	計　謀
 dialog-181-7	~c27313e78830	商　人
 dialog-181-8	~71d1242f1ea3	特　殊
 dialog-181-9	~bc72331270a9	功　能
-dialog-181-10	~e0295be1d7ce	版本
+dialog-181-10	~e0295be1d7ce	版　本
 dialog-181-11	~cce5a218523c	\n\n武\n\n\n\n將
 dialog-181-14	~f6cfaba131ef	？
 dialog-181-15	~dd5e5483f943	
@@ -429,10 +429,10 @@ dialog-181-32	~cbc697782d33	士兵
 dialog-181-33	~faf71458e5a9	行情
 dialog-182-0	~8788f67fa567	待　命
 dialog-182-1	~b0741950ac7f	移　動
-dialog-182-2	~08fe1f4606e6	起兵
+dialog-182-2	~08fe1f4606e6	起　兵
 dialog-182-3	~948c0d64de34	武　將
 dialog-182-4	~bc72331270a9	功　能
-dialog-182-5	~e0295be1d7ce	版本
+dialog-182-5	~e0295be1d7ce	版　本
 dialog-182-6	~f6cfaba131ef	？
 dialog-182-7	~dd5e5483f943	
 dialog-182-9	~0fa963cec616	都市
@@ -463,7 +463,7 @@ dialog-183-5	~be96a95afb27	上 陣
 dialog-183-6	~ac2c173eb174	撤 退
 dialog-183-7	~dde862e92cb9	委 任
 dialog-183-8	~0edf90cf798f	功 能
-dialog-183-9	~e0295be1d7ce	版本
+dialog-183-9	~e0295be1d7ce	版 本
 dialog-183-10	~f6cfaba131ef	？
 dialog-183-11	~de8e0b27d780	○○○大人，請對○○○下令
 dialog-30721-title	~7c26abe56cce	開啟新檔
