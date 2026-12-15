@@ -34,6 +34,8 @@
 #define ZY_READING_SHOWN 0x4F9764  /* where 0x403E09 copies a reading to */
 #define ZY_RVA_OFFICER 0x3CCF      /* (id) the officer record, its name first */
 #define ZY_RVA_GET_READING 0x3E09  /* (id) the officer's reading, for screens */
+#define ZY_RVA_GET_CITY_READING 0xC833C /* (city) the city's reading, for screens */
+#define ZY_CITY_READING_SHOWN 0x57F970  /* where 0x4C833C copies it to */
 #define ZY_RVA_BY_READING 0x73988  /* (a, b) the lists' order by reading */
 #define ZY_CELLS 60
 #define ZY_INDEX_KANA 0x2C         /* index cells that list; 0x2C on are the other pages */
@@ -288,6 +290,13 @@ static const char *__cdecl zy_no_reading(int id) {
     return shown;
 }
 
+static const char *__cdecl zy_no_city_reading(int city) {
+    (void)city;
+    char *shown = (char *)zy_byte(ZY_CITY_READING_SHOWN);
+    shown[0] = 0;
+    return shown;
+}
+
 typedef const unsigned char *(__cdecl *ZyOfficer)(int);
 static int zy_strokes_of(int id, unsigned char *out) {
     const unsigned char *name = ((ZyOfficer)zy_at(ZY_RVA_OFFICER))(id);
@@ -342,8 +351,11 @@ static void zy_patch(void) {
     zy_jump(reading, zy_reading);
     static const unsigned char get_jp[5] = {0x55, 0x8B, 0xEC, 0x6A, 0x0B}, by_jp[6] = {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x0C};
     unsigned char *get = zy_at(ZY_RVA_GET_READING), *by = zy_at(ZY_RVA_BY_READING);
-    int hidden = !memcmp(get, get_jp, 5), ordered = !memcmp(by, by_jp, 6);
-    if (hidden) zy_jump(get, zy_no_reading);
+    static const unsigned char city_jp[5] = {0x55, 0x8B, 0xEC, 0x6A, 0x07};
+    unsigned char *city = zy_at(ZY_RVA_GET_CITY_READING);
+    int hidden = !memcmp(get, get_jp, 5) + !memcmp(city, city_jp, 5), ordered = !memcmp(by, by_jp, 6);
+    if (!memcmp(get, get_jp, 5)) zy_jump(get, zy_no_reading);
+    if (!memcmp(city, city_jp, 5)) zy_jump(city, zy_no_city_reading);
     if (ordered) zy_jump(by, zy_after);
     DWORD none = (DWORD)(zy_at(ZY_RVA_NO_CASE));
     write_code((unsigned char *)&cases[7], &none, 4);  /* 平假 */
@@ -352,5 +364,5 @@ static void zy_patch(void) {
     unsigned char *limit = zy_at(ZY_RVA_INDEX_LIMIT), all = ZY_CELLS;
     if (*limit == ZY_INDEX_KANA) write_code(limit, &all, 1); /* the keyboard's last row too */
     done = 1;
-    slog("注音選字: picker patched, readings hidden %d, lists by strokes %d", hidden, ordered);
+    slog("注音選字: picker patched, readings hidden %d of 2, lists by strokes %d", hidden, ordered);
 }
