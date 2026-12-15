@@ -1359,15 +1359,15 @@ static BOOL WINAPI hk_MoveWindow(HWND h, int x, int y, int cx, int cy, BOOL pain
 static int window_dc(HDC dc) { return (rescaled() || g_filters) && g_main && WindowFromDC(dc) == g_main; }
 
 /* The game's pixels (8 bits with a palette, 16 as 5-6-5, or 32), cx x cy from sx, sy of a W x H picture,
- * enlarged g_scale times through the filters and drawn at x, y of the game's client (its own points). */
+ * enlarged s times through the filters. */
 static const uint32_t *scale_pixels(int cx, int cy, const unsigned char *bits, int stride, int bottom_up, int W, int H,
-                                     int bpp, const RGBQUAD *pal, int sx, int sy) {
+                                     int bpp, const RGBQUAD *pal, int sx, int sy, int s) {
     static uint32_t *buf, *tmp, *out;
     static long nbuf, ntmp, nout;
     if ((bpp != 8 && bpp != 16 && bpp != 32) || sx < 0 || sy < 0 || cx <= 0 || cy <= 0 || sx + cx > W || sy + cy > H) return NULL;
     int bx = sx > FILTER_MARGIN ? sx - FILTER_MARGIN : 0, by = sy > FILTER_MARGIN ? sy - FILTER_MARGIN : 0;
     int bx1 = sx + cx + FILTER_MARGIN < W ? sx + cx + FILTER_MARGIN : W, by1 = sy + cy + FILTER_MARGIN < H ? sy + cy + FILTER_MARGIN : H;
-    int bw = bx1 - bx, bh = by1 - by, s = g_scale;
+    int bw = bx1 - bx, bh = by1 - by;
     long need[3] = {(long)bw * bh, filter_tmp(bw, bh), (long)cx * s * cy * s};
     uint32_t **bufs[3] = {&buf, &tmp, &out};
     long *have[3] = {&nbuf, &ntmp, &nout};
@@ -1401,12 +1401,19 @@ static const uint32_t *scale_pixels(int cx, int cy, const unsigned char *bits, i
 
 static BOOL draw_scaled(HDC dc, int x, int y, int cx, int cy, const unsigned char *bits, int stride, int bottom_up,
                         int W, int H, int bpp, const RGBQUAD *pal, int sx, int sy) {
-    if (g_den != 1) return FALSE; /* the filters enlarge by whole numbers */
-    const uint32_t *out = scale_pixels(cx, cy, bits, stride, bottom_up, W, H, bpp, pal, sx, sy);
+    int s = (g_scale + g_den - 1) / g_den; /* the filters enlarge by whole numbers: at 4/3, 2 and then down */
+    const uint32_t *out = scale_pixels(cx, cy, bits, stride, bottom_up, W, H, bpp, pal, sx, sy, s);
     if (!out) return FALSE;
-    int s = g_scale;
     BITMAPINFO bi = {{sizeof(BITMAPINFOHEADER), cx * s, -cy * s, 1, 32, BI_RGB, 0, 0, 0, 0, 0}, {{0}}};
-    return SetDIBitsToDevice(dc, up(x), up(y), cx * s, cy * s, 0, 0, 0, cy * s, out, &bi, DIB_RGB_COLORS) > 0;
+    if (g_den == 1)
+        return SetDIBitsToDevice(dc, up(x), up(y), cx * s, cy * s, 0, 0, 0, cy * s, out, &bi, DIB_RGB_COLORS) > 0;
+    int was = SetStretchBltMode(dc, HALFTONE);
+    POINT org;
+    SetBrushOrgEx(dc, 0, 0, &org);
+    int r = StretchDIBits(dc, up(x), up(y), up_len(x, cx), up_len(y, cy), 0, 0, cx * s, cy * s, out, &bi, DIB_RGB_COLORS, SRCCOPY);
+    SetStretchBltMode(dc, was);
+    SetBrushOrgEx(dc, org.x, org.y, NULL);
+    return r > 0;
 }
 
 /* The copy through the filters when the game's picture is a DIB section (San5); FALSE when it is not. */
@@ -1425,7 +1432,7 @@ static BOOL filtered_blt(HDC dc, int x, int y, int cx, int cy, HDC src, int sx, 
 
 static BOOL WINAPI hk_BitBlt(HDC dc, int x, int y, int cx, int cy, HDC src, int sx, int sy, DWORD rop) {
     if (!window_dc(dc)) return BitBlt(dc, x, y, cx, cy, src, sx, sy, rop);
-    if (g_filters && rop == SRCCOPY && g_den == 1) {
+    if (g_filters && rop == SRCCOPY) {
         if (filtered_blt(dc, x, y, cx, cy, src, sx, sy)) return TRUE;
         static LONG told;
         if (!InterlockedExchange(&told, 1)) slog("filters: the picture is not an 8 or 32 bit DIB section, copied plain");
@@ -2992,7 +2999,7 @@ static BOOL present_filtered(void *src, RECT *r, const RECT *sr) {
     RECT s = sr ? *sr : (RECT){0, 0, W, H};
     int cx = s.right - s.left, cy = s.bottom - s.top, k = g_scale, ow = cx * k, oh = cy * k;
     const uint32_t *px = bpp == 8 && primary_palette(pal)
-        ? scale_pixels(cx, cy, d.lpSurface, d.lPitch, 0, W, H, bpp, pal, s.left, s.top) : NULL;
+        ? scale_pixels(cx, cy, d.lpSurface, d.lPitch, 0, W, H, bpp, pal, s.left, s.top, k) : NULL;
     unlock(src);
     static LONG told;
     if (!InterlockedExchange(&told, 1)) slog("DirectDraw picture: %dx%d, %d bits%s", W, H, bpp, px ? "" : ", not filtered");
