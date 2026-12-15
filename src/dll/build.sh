@@ -21,7 +21,7 @@ if [ "$1" = san3 ]; then
   cat $OUT/rsrc/san3cht.rc $OUT/bmp/bitmaps.rc > $OUT/all.rc
   i686-w64-mingw32-windres -c 65001 -I $OUT/rsrc -I $OUT/bmp $OUT/all.rc -O coff -o $OUT/rsrc.o
   i686-w64-mingw32-gcc -O2 -Wall -Wextra -Wno-missing-field-initializers -I$OUT -shared -static-libgcc -o $OUT/winmm.dll \
-    '-DGAME_EXE="San3.exe"' '-DTAG="san3cht"' '-DDUMP="san3_dump.bin"' \
+    '-DGAME_EXE="San3.exe"' '-DTAG="san3cht"' '-DDUMP="san3_dump.bin"' -DSAN3 \
     san6cht.c codec.c forwards.S winmm.def $OUT/rsrc.o \
     -lgdi32 -luser32 -lcomctl32 -lshell32 -limm32 -Wl,--kill-at -Wl,--enable-stdcall-fixup
   exit

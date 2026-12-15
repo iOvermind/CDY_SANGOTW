@@ -28,6 +28,9 @@
 #define VIEW /* the picture enlarged and filtered from the 畫面 menu */
 #include "filter.h"
 #endif
+#ifdef SAN3
+#define WHOLE /* every window of the game's enlarged, its dialogs and Windows' controls with it (whole.c) */
+#endif
 #ifdef SAN6
 #define VIEW_PANE /* what is enlarged is the map pane inside the frame, which keeps its size */
 #endif
@@ -650,8 +653,14 @@ static int in_self(const void *p) {
     return (const unsigned char *)p >= (const unsigned char *)g_self && (const unsigned char *)p < g_self_end;
 }
 
+#ifdef WHOLE
+static WNDPROC whole_inner(HWND h, WNDPROC p);
+#else
+static WNDPROC whole_inner(HWND h, WNDPROC p) { (void)h; return p; }
+#endif
+
 /* The game's own procedure gets the game's bytes. */
-static int game_proc(HWND h) { return in_exe((void *)GetWindowLongA(h, GWL_WNDPROC)); }
+static int game_proc(HWND h) { return in_exe((void *)whole_inner(h, (WNDPROC)GetWindowLongA(h, GWL_WNDPROC))); }
 
 static int class_is(HWND h, const char *name) {
     char cls[64];
@@ -942,7 +951,11 @@ static LRESULT translate(const char *fn, HWND h, UINT m, WPARAM wp, LPARAM lp, S
     return r;
 }
 
-static LRESULT send_a(const char *fn, HWND h, UINT m, WPARAM wp, LPARAM lp) {
+#ifdef WHOLE
+#include "whole.c"
+#endif
+
+static LRESULT send_text(const char *fn, HWND h, UINT m, WPARAM wp, LPARAM lp) {
     if (h && IsWindow(h)) {
         if (m == WM_GETTEXT) return get_text(fn, h, (LPSTR)lp, (int)wp);
         if (m == WM_GETTEXTLENGTH) return get_text_len(h);
@@ -960,6 +973,19 @@ static LRESULT send_a(const char *fn, HWND h, UINT m, WPARAM wp, LPARAM lp) {
     return SendMessageA(h, m, wp, lp);
 }
 
+/* Sizes and points multiplied on the way out of the game (whole.c), text in the game's bytes. */
+static LRESULT send_a(const char *fn, HWND h, UINT m, WPARAM wp, LPARAM lp) {
+#ifdef WHOLE
+    Xl x;
+    xl_up(h, m, wp, lp, &x);
+    LRESULT r = send_text(fn, h, x.m, x.wp, x.lp);
+    xl_up_done(h, &x, &r);
+    return r;
+#else
+    return send_text(fn, h, m, wp, lp);
+#endif
+}
+
 static LRESULT WINAPI hk_SendMessageA(HWND h, UINT m, WPARAM wp, LPARAM lp) { return send_a("SendMessageA", h, m, wp, lp); }
 
 static LRESULT WINAPI hk_SendDlgItemMessageA(HWND dlg, int id, UINT m, WPARAM wp, LPARAM lp) {
@@ -969,8 +995,7 @@ static LRESULT WINAPI hk_SendDlgItemMessageA(HWND dlg, int id, UINT m, WPARAM wp
 
 /* The game's procedure hands a message to the procedure it subclassed. MFC registers its classes
  * with the DefWindowProcA it imports, which is hk_DefWindowProcA: that one translates by itself. */
-static LRESULT WINAPI hk_CallWindowProcA(WNDPROC proc, HWND h, UINT m, WPARAM wp, LPARAM lp) {
-    watch(h, m);
+static LRESULT cwp_text(WNDPROC proc, HWND h, UINT m, WPARAM wp, LPARAM lp) {
     if (!in_exe((void *)proc) && !in_self((void *)proc) && h && lp) {
         if (m == WM_SETTEXT) {
             Wide w;
@@ -990,8 +1015,7 @@ static LRESULT WINAPI hk_CallWindowProcA(WNDPROC proc, HWND h, UINT m, WPARAM wp
     return g_real_cwp(proc, h, m, wp, lp);
 }
 
-static LRESULT WINAPI hk_DefWindowProcA(HWND h, UINT m, WPARAM wp, LPARAM lp) {
-    watch(h, m);
+static LRESULT def_text(HWND h, UINT m, WPARAM wp, LPARAM lp) {
     if (m == WM_SETTEXT && lp) {
         Wide w;
         widen(&w, (const char *)lp, -1);
@@ -1003,8 +1027,7 @@ static LRESULT WINAPI hk_DefWindowProcA(HWND h, UINT m, WPARAM wp, LPARAM lp) {
     return DefWindowProcA(h, m, wp, lp);
 }
 
-static LRESULT WINAPI hk_DefDlgProcA(HWND h, UINT m, WPARAM wp, LPARAM lp) {
-    watch(h, m);
+static LRESULT dlg_text(HWND h, UINT m, WPARAM wp, LPARAM lp) {
     if (m == WM_SETTEXT && lp) {
         Wide w;
         widen(&w, (const char *)lp, -1);
@@ -1017,6 +1040,37 @@ static LRESULT WINAPI hk_DefDlgProcA(HWND h, UINT m, WPARAM wp, LPARAM lp) {
         return r;
     }
     return DefDlgProcA(h, m, wp, lp);
+}
+
+/* The game hands a message on to Windows' procedures: sizes and points multiplied (whole.c). */
+#ifdef WHOLE
+#define TO_WINDOWS(call)                                                                                               \
+    do {                                                                                                               \
+        Xl x;                                                                                                          \
+        xl_up(h, m, wp, lp, &x);                                                                                       \
+        wp = x.wp, lp = x.lp;                                                                                          \
+        LRESULT r = call;                                                                                              \
+        xl_up_done(h, &x, &r);                                                                                         \
+        return r;                                                                                                      \
+    } while (0)
+#else
+#define TO_WINDOWS(call) return call
+#endif
+
+static LRESULT WINAPI hk_CallWindowProcA(WNDPROC proc, HWND h, UINT m, WPARAM wp, LPARAM lp) {
+    watch(h, m);
+    if (in_exe((void *)proc) || in_self((void *)proc)) return cwp_text(proc, h, m, wp, lp);
+    TO_WINDOWS(cwp_text(proc, h, m, wp, lp));
+}
+
+static LRESULT WINAPI hk_DefWindowProcA(HWND h, UINT m, WPARAM wp, LPARAM lp) {
+    watch(h, m);
+    TO_WINDOWS(def_text(h, m, wp, lp));
+}
+
+static LRESULT WINAPI hk_DefDlgProcA(HWND h, UINT m, WPARAM wp, LPARAM lp) {
+    watch(h, m);
+    TO_WINDOWS(dlg_text(h, m, wp, lp));
 }
 
 #ifdef SAN6
@@ -1049,13 +1103,21 @@ static ATOM WINAPI hk_RegisterClassA(const WNDCLASSA *wc) {
             slog("class %s: menu served from the patch", wc->lpszClassName);
         }
     }
+#ifdef WHOLE
+    return wh_register(&c);
+#else
     return RegisterClassA(&c);
+#endif
 }
 
 /* A dialog box the patch has translated comes from the patch (San5's version box). */
 static INT_PTR WINAPI hk_DialogBoxParamA(HINSTANCE inst, LPCSTR name, HWND parent, DLGPROC proc, LPARAM lp) {
     if (ours(inst, name, (LPCSTR)RT_DIALOG)) inst = g_self;
+#ifdef WHOLE
+    return wh_dialog_box(inst, name, parent, proc, lp);
+#else
     return DialogBoxParamA(inst, name, parent, proc, lp);
+#endif
 }
 
 static HMENU class_menu(LPCSTR cls) {
@@ -1795,18 +1857,64 @@ static void dpi_aware(void) {
 }
 #endif /* VIEW */
 
+#ifdef SAN3
+static int crt_cp932(void);
+
+/* Bytes of .text changed: {rva, length, Steam bytes, ours}, each written only while the Steam bytes are
+ * there (after SteamStub has decrypted .text). */
+typedef struct { DWORD rva; unsigned n; unsigned char jp[5], tc[5]; } CodeSite;
+static const CodeSite g_san3_code[] = {
+    /* 新武將登錄 enables 決定 when the name and the 読み仮名 are filled (0x454470); the reading takes only
+     * half-width kana, which a Chinese player has no way to type, and the patch clears every officer's
+     * reading: the name alone enables it. */
+    {0x54480, 2, {0x74, 0x14}, {0x90, 0x90}},
+};
+
+static void san3_code(void) {
+    static LONG done;
+    if (done) return;
+    unsigned ok = 0, n = sizeof g_san3_code / sizeof *g_san3_code;
+    for (unsigned i = 0; i < n; i++) {
+        const CodeSite *c = &g_san3_code[i];
+        unsigned char *p = (unsigned char *)g_exe + c->rva;
+        if (!readable(p, c->n)) continue;
+        if (!memcmp(p, c->tc, c->n)) { ok++; continue; }
+        if (memcmp(p, c->jp, c->n)) continue;
+        DWORD old;
+        VirtualProtect(p, c->n, PAGE_EXECUTE_READWRITE, &old);
+        memcpy(p, c->tc, c->n);
+        VirtualProtect(p, c->n, old, &old);
+        FlushInstructionCache(GetCurrentProcess(), p, c->n);
+        ok++;
+    }
+    if (ok == n && crt_cp932()) {
+        done = 1;
+        slog("san3 code: %u sites changed", ok);
+    }
+}
+#endif
+
 static HWND WINAPI hk_CreateWindowExA(DWORD ex, LPCSTR cls, LPCSTR name, DWORD st, int x, int y, int cx, int cy,
                                       HWND parent, HMENU menu, HINSTANCE inst, LPVOID param) {
     patch_relocs("window");
 #ifdef SAN6
     san6_code();
 #endif
+#ifdef SAN3
+    san3_code();
+#endif
 #ifdef SAN5
     san5_code();
 #endif
     HMENU served = !menu && !(st & WS_CHILD) ? class_menu(cls) : NULL;
     if (served) menu = served;
+#ifdef WHOLE
+    wh_create(ex, st, menu, &x, &y, &cx, &cy);
+#endif
     HWND h = CreateWindowExA(ex, cls, name, st, x, y, cx, cy, parent, menu, inst, param);
+#ifdef WHOLE
+    wh_created(h, cls, st, parent);
+#endif
 #ifdef VIEW
     if (h && served && !g_main) {
         g_main = h;
@@ -1998,7 +2106,11 @@ static const unsigned char k_from_handle[] = {0x6a, 0x00, 0xe8, 0x60, 0xff, 0xff
 #define BAR_SIZE_DEFAULT 0x78
 
 static HWND WINAPI hk_CreateDialogIndirectParamA(HINSTANCE inst, LPCDLGTEMPLATEA t, HWND parent, DLGPROC proc, LPARAM lp) {
+#ifdef WHOLE
+    HWND h = wh_create_dialog(inst, t, parent, proc, lp);
+#else
     HWND h = CreateDialogIndirectParamA(inst, t, parent, proc, lp);
+#endif
     if (!h) return h;
     Dlg *d = NULL;
     for (int i = 0; i < 64 && !d; i++)
@@ -2340,25 +2452,38 @@ static BOOL WINAPI hk_CreateProcessA(LPCSTR app, LPSTR cmd, LPSECURITY_ATTRIBUTE
 }
 
 /* ---- San6: Japanese-only assumptions of the game -------------------------------------------- */
-#ifdef SAN6
-/* The game's C library takes its multibyte code page from GetACP at start-up (_setmbcp(-3), RVA
- * 0x2CDF88), and its _ismbcl1/_ismbcl2/_ismbchira/_ismbckata answer only under 932: on a Chinese
- * system (950) every character of a new officer's name failed the check (RVA 0x195F37..0x59607E,
- * 名前には漢字・ひらがな・カタカナのみ). The game was written for 932, as on a Japanese Windows. */
+#if defined(SAN6) || defined(SAN3)
+/* The game's C library takes its multibyte code page from GetACP at start-up (_setmbcp(-3)), and its
+ * _ismbcl1/_ismbcl2/_ismbchira/_ismbckata and _ismbslead/_ismbstrail answer as for 932 only under 932:
+ * on a Chinese system (950) San6 refused every character of a new officer's name (RVA
+ * 0x195F37..0x59607E, 名前には漢字・ひらがな・カタカナのみ), San3 put the name back (0x440330: each byte
+ * a lead or trail byte, else the last good name). The games were written for 932, as on a Japanese
+ * Windows. */
 static UINT WINAPI hk_GetACP(void) { return 932; }
 
+#ifdef SAN6
 #define RVA_SETMBCP 0x2CDF88
 #define RVA_MBCODEPAGE 0x41F55C
 static const unsigned char SETMBCP_HEAD[] = {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x18, 0x53, 0x56, 0x57, 0x6A, 0x19};
+#else
+#define RVA_SETMBCP 0xA01A3
+#define RVA_MBCODEPAGE 0x109768
+static const unsigned char SETMBCP_HEAD[] = {0x6A, 0x14, 0x68, 0x68, 0x92, 0x4D, 0x00, 0xE8};
+#endif
 
 /* Once .text is decrypted: if the library started before the GetACP hook took, set 932 again. */
-static void crt_cp932(void) {
+static int crt_cp932(void) {
     unsigned char *f = (unsigned char *)g_exe + RVA_SETMBCP;
     int *cp = (int *)((unsigned char *)g_exe + RVA_MBCODEPAGE);
-    if (!readable(f, sizeof SETMBCP_HEAD) || memcmp(f, SETMBCP_HEAD, sizeof SETMBCP_HEAD)) return;
-    if (*cp != 932) ((int(__cdecl *)(int))f)(932);
-    slog("C library code page %d", *cp);
+    if (!readable(f, sizeof SETMBCP_HEAD) || memcmp(f, SETMBCP_HEAD, sizeof SETMBCP_HEAD)) return 0;
+    int was = *cp;
+    if (was != 932) ((int(__cdecl *)(int))f)(932);
+    slog("C library code page %d (was %d)", *cp, was);
+    return 1;
 }
+#endif
+
+#ifdef SAN6
 
 /* The name check's last test (RVA 0x196051, call _ismbckata) also accepts a 字碼表 code that stands for
  * a Han character, so names with characters cp932 lacks (黃 吳 …) pass like cp932 kanji. */
@@ -2495,8 +2620,10 @@ static Hook g_hooks[] = {
     /* As ddraw.dll the proxy is not the exe's winmm: reach timeGetTime through the import table. */
     {"winmm.dll", "timeGetTime", px_timeGetTime},
 #endif
-#ifdef SAN6
+#if defined(SAN6) || defined(SAN3)
     {"kernel32.dll", "GetACP", hk_GetACP},
+#endif
+#ifdef SAN6
     {"imm32.dll", "ImmAssociateContext", hk_ImmAssociateContext},
     {"imm32.dll", "ImmGetOpenStatus", hk_ImmGetOpenStatus},
     {"imm32.dll", "ImmSetOpenStatus", hk_ImmSetOpenStatus},
@@ -2546,6 +2673,47 @@ static Hook g_hooks[] = {
 #endif
 #ifdef SAN5
     {"gdi32.dll", "GetTextMetricsA", hk_GetTextMetricsA},
+#endif
+#ifdef WHOLE
+    {"user32.dll", "GetClientRect", wh_GetClientRect},
+    {"user32.dll", "GetWindowRect", wh_GetWindowRect},
+    {"user32.dll", "SetWindowPos", wh_SetWindowPos},
+    {"user32.dll", "MoveWindow", wh_MoveWindow},
+    {"user32.dll", "DeferWindowPos", wh_DeferWindowPos},
+    {"user32.dll", "ScreenToClient", wh_ScreenToClient},
+    {"user32.dll", "ClientToScreen", wh_ClientToScreen},
+    {"user32.dll", "MapWindowPoints", wh_MapWindowPoints},
+    {"user32.dll", "GetCursorPos", wh_GetCursorPos},
+    {"user32.dll", "GetMessagePos", wh_GetMessagePos},
+    {"user32.dll", "ChildWindowFromPoint", wh_ChildWindowFromPoint},
+    {"user32.dll", "GetWindowPlacement", wh_GetWindowPlacement},
+    {"user32.dll", "SetWindowPlacement", wh_SetWindowPlacement},
+    {"user32.dll", "AdjustWindowRectEx", wh_AdjustWindowRectEx},
+    {"user32.dll", "GetSystemMetrics", wh_GetSystemMetrics},
+    {"user32.dll", "SystemParametersInfoA", wh_SystemParametersInfoA},
+    {"user32.dll", "InvalidateRect", wh_InvalidateRect},
+    {"user32.dll", "ValidateRect", wh_ValidateRect},
+    {"user32.dll", "RedrawWindow", wh_RedrawWindow},
+    {"user32.dll", "ScrollWindow", wh_ScrollWindow},
+    {"user32.dll", "ScrollWindowEx", wh_ScrollWindowEx},
+    {"user32.dll", "BeginPaint", wh_BeginPaint},
+    {"user32.dll", "GetDC", wh_GetDC},
+    {"user32.dll", "GetWindowDC", wh_GetWindowDC},
+    {"user32.dll", "SetWindowLongA", wh_SetWindowLongA},
+    {"user32.dll", "GetWindowLongA", wh_GetWindowLongA},
+    {"user32.dll", "GetClassLongA", wh_GetClassLongA},
+    {"user32.dll", "GetClassInfoA", wh_GetClassInfoA},
+    {"user32.dll", "GetClassInfoExA", wh_GetClassInfoExA},
+    {"user32.dll", "PostMessageA", wh_PostMessageA},
+    {"user32.dll", "TrackPopupMenu", wh_TrackPopupMenu},
+    {"gdi32.dll", "SelectClipRgn", wh_SelectClipRgn},
+    {"gdi32.dll", "ExtSelectClipRgn", wh_ExtSelectClipRgn},
+    {"gdi32.dll", "SetViewportOrgEx", wh_SetViewportOrgEx},
+    {"gdi32.dll", "OffsetViewportOrgEx", wh_OffsetViewportOrgEx},
+    {"gdi32.dll", "DPtoLP", wh_DPtoLP},
+    {"gdi32.dll", "LPtoDP", wh_LPtoDP},
+    {"gdi32.dll", "GetDeviceCaps", wh_GetDeviceCaps},
+    {"gdi32.dll", "DeleteObject", wh_DeleteObject},
 #endif
     {"user32.dll", "GrayStringA", hk_GrayStringA},
     {"user32.dll", "SetWindowTextA", hk_SetWindowTextA},
@@ -3126,6 +3294,9 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID reserved) {
     read_ini();
 #ifdef VIEW
     dpi_aware();
+#endif
+#ifdef WHOLE
+    wh_start();
 #endif
     load_private_fonts();
     load_table();
