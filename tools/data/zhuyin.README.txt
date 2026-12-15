@@ -1,0 +1,9 @@
+zhuyin.tsv and common4808.txt come from 全字庫 (CNS11643 中文標準交換碼全字庫), data.gov.tw dataset 5961,
+release 20261028 (https://data.cns11643.gov.tw/opendata/Properties.zip and MapingTables.zip), under the
+政府資料開放授權條款－第一版 (Open Government Data License, Taiwan, v1.0).
+
+zhuyin.tsv: Properties/CNS_phonetic.txt and CNS_stroke.txt joined on the CNS code and mapped to Unicode with
+MapingTables/Unicode/CNS2UNICODE_Unicode BMP.txt; one line per character and reading, BMP only.
+First tone unmarked, ˊ ˇ ˋ after the syllable, the light tone's ˙ before it (as the source writes it).
+
+common4808.txt: the characters whose CNS_source.txt sources include 常用國字標準字體表 (4808), in CNS order.

@@ -61,8 +61,8 @@ int codec_encode(const u16 *w, int n, unsigned char *out, int cap, unsigned *mis
         if (cp >= 0xd800 && cp < 0xdc00 && i + 1 < n && w[i + 1] >= 0xdc00 && w[i + 1] < 0xe000) {
             cp = 0x10000 + ((cp - 0xd800) << 10) + (w[++i] - 0xdc00);
             code = astral_code(cp);
-        } else if (!(len = cp932_encode((u16)cp, b))) {
-            code = g_rev[cp];
+        } else if (!(code = g_rev[cp])) { /* the table first: San4 and San5 give some cp932 characters codes */
+            len = cp932_encode((u16)cp, b);
         }
         if (!len) {
             if (!code) {

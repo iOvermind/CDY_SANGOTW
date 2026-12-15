@@ -11,7 +11,7 @@ from san4_names.tsv; both go in the DLL header, the names also into the data fil
 import os, sys
 os.environ['SANGOTW_GAME'] = 'san4'
 sys.path.insert(0, os.path.dirname(__file__))
-import build_message as bm, codetable, codetable5, exe_tc, ls11, msg4, san4_names, san5_exe, san5_names
+import build_message as bm, codetable, codetable5, exe_tc, ls11, msg4, san4_names, san5_exe, san5_names, zhuyin
 
 REFS = os.path.join(codetable.DATA, 'san4_exe_refs.tsv')
 TEXT = san5_exe.TEXT
@@ -27,10 +27,30 @@ def exe_rows():
     return san5_exe.load() if os.path.exists(san5_exe.TSV) else []
 
 
+def texts():
+    """The translation, in the order its characters get custom codes."""
+    return (sorted(set(san4_names.load().values())) + sorted(san5_names.gaiji().values())
+            + [t for _, _, t in exe_rows()] + [row['tc'] for _, row in sorted(bm.load_tc().items())]
+            + [row['tc'] for _, row in sorted(bm.load_tc(PREMSG_TC).items())])
+
+
+def pins():
+    """The translation's codes as they were before cp932's extensions got codes of their own (save files keep
+    names in this encoding): those codes stay, every new one comes after."""
+    return codetable5.build(texts(), has=codetable.in_cp932)
+
+
+def candidates():
+    """The 注音選字 candidates: the free custom codes go to Big5 level 1 characters cp932 lacks."""
+    t = texts()
+    base = codetable5.build(t + [zhuyin.SYMBOLS] + zhuyin.candidates(t, codetable5.in_cp932, 0), pins())
+    return zhuyin.candidates(t, codetable5.in_cp932, len(codetable5.CUSTOM) - len(base))
+
+
 def table():
-    return codetable5.build(sorted(set(san4_names.load().values())) + sorted(san5_names.gaiji().values())
-                            + [t for _, _, t in exe_rows()] + [row['tc'] for _, row in sorted(bm.load_tc().items())]
-                            + [row['tc'] for _, row in sorted(bm.load_tc(PREMSG_TC).items())])
+    """The translation's characters, then the 注音選字 symbols and candidates, which come last so that adding
+    them moves no code the translation has."""
+    return codetable5.build(texts() + [zhuyin.SYMBOLS] + candidates(), pins())
 
 
 def calls(parts):
@@ -97,6 +117,7 @@ def data(out):
     print(f'{n} endings in PREMSG.S4 in Chinese', file=sys.stderr)
     san4_names.build(out, None, enc)
     codetable5.write(t, os.path.join(out, 'san4cht.tbl'))
+    zhuyin.write(candidates(), os.path.join(out, 'san4zy.txt'))
     print(f'{len(tc)} of {len(jp)} messages in Chinese; {len(emptied)} p00 pieces no longer used emptied; '
           f'{len(t)} custom codes of {len(codetable5.CUSTOM)}',
           file=sys.stderr)

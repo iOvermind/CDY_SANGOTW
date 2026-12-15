@@ -1157,6 +1157,18 @@ static WNDPROC g_main_proc;
 static int g_filters; /* F_* of filter.h, from the 畫面 menu, kept in <tag>.ini [view] filters */
 #define MAX_SCALE 4
 
+static void write_code(unsigned char *p, const void *b, unsigned n) {
+    DWORD old;
+    VirtualProtect(p, n, PAGE_EXECUTE_READWRITE, &old);
+    memcpy(p, b, n);
+    VirtualProtect(p, n, old, &old);
+    FlushInstructionCache(GetCurrentProcess(), p, n);
+}
+
+#ifdef SAN4
+#include "zhuyin.h"
+#endif
+
 #ifdef SAN5
 #define RVA_SIZE_ROWS 0x9180E   /* push 2: the list's rows shown */
 #define RVA_SIZE_ITEMS 0x91812  /* push 0x4C5220: the window-size list's two strings */
@@ -1185,14 +1197,6 @@ static int __cdecl size_choose(int n, const char **items, int a, int b, int c) {
     g_want = g_scale = g_sizes[r].scale;
     slog("window size: line %d, scale %d", r, g_scale);
     return g_sizes[r].base;
-}
-
-static void write_code(unsigned char *p, const void *b, unsigned n) {
-    DWORD old;
-    VirtualProtect(p, n, PAGE_EXECUTE_READWRITE, &old);
-    memcpy(p, b, n);
-    VirtualProtect(p, n, old, &old);
-    FlushInstructionCache(GetCurrentProcess(), p, n);
 }
 
 static void san5_code(void) {
@@ -1256,6 +1260,9 @@ static void present_all(void);
 #endif
 static LRESULT CALLBACK main_proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
     if (m == WM_COMMAND && view_command(h, wp)) return 0;
+#ifdef SAN4
+    if (zy_key(m, wp)) return 0;
+#endif
     if (m == WM_INITMENUPOPUP) view_popup((HMENU)wp), pace_popup((HMENU)wp);
     if (m == WM_GETMINMAXINFO && scaled(h)) {
         /* San4 pins its window to its own size here: the sizes it gives are scaled like the window. */
@@ -1976,6 +1983,9 @@ static HWND WINAPI hk_CreateWindowExA(DWORD ex, LPCSTR cls, LPCSTR name, DWORD s
 #endif
 #ifdef SAN5
     san5_code();
+#endif
+#ifdef SAN4
+    zy_patch();
 #endif
     HMENU served = !menu && !(st & WS_CHILD) ? class_menu(cls) : NULL;
     if (served) menu = served;
@@ -3122,6 +3132,9 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID reserved) {
 #endif
     load_private_fonts();
     load_table();
+#ifdef SAN4
+    zy_load();
+#endif
     install();
     return TRUE;
 }
