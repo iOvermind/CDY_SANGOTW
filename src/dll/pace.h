@@ -63,15 +63,16 @@ static BOOL WINAPI hk_KillTimer(HWND h, UINT_PTR id) {
 
 static DWORD WINAPI hk_GetTickCount(void) { return GetTickCount() + (pace_now() - real_ms()); }
 
-static void WINAPI hk_Sleep(DWORD ms) { Sleep(ms && ms != INFINITE ? pace_ms(ms) : ms); }
+/* A wait k times shorter; under a millisecond, none (the thread only yields). San5 naps SleepEx(1) every 50 ms
+ * of its clock to spare the processor: at 4 times that is every 12.5 ms, and a nap of 1 ms lasts up to a tick
+ * of Windows' clock (15.6 ms), so it slept more than it ran. */
+static DWORD pace_wait(DWORD ms) { return ms == INFINITE ? ms : ms / (DWORD)g_speed; }
 
-static DWORD WINAPI hk_SleepEx(DWORD ms, BOOL alertable) {
-    return SleepEx(ms && ms != INFINITE ? pace_ms(ms) : ms, alertable);
-}
+static void WINAPI hk_Sleep(DWORD ms) { Sleep(pace_wait(ms)); }
 
-static DWORD WINAPI hk_WaitForSingleObject(HANDLE h, DWORD ms) {
-    return WaitForSingleObject(h, ms && ms != INFINITE ? pace_ms(ms) : ms);
-}
+static DWORD WINAPI hk_SleepEx(DWORD ms, BOOL alertable) { return SleepEx(pace_wait(ms), alertable); }
+
+static DWORD WINAPI hk_WaitForSingleObject(HANDLE h, DWORD ms) { return WaitForSingleObject(h, pace_wait(ms)); }
 
 /* ---- the 速度 menu ---- */
 
