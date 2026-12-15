@@ -23,7 +23,7 @@ The repo's .venv (pefile) runs it."""
 import json, os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 os.environ['SANGOTW_GAME'] = 'san5'
-import build_message as bm, codetable5, exe_tc, ls11, msg, san5_exe, san5_names, san5_spike
+import build_message as bm, codetable, codetable5, exe_tc, ls11, msg, san5_exe, san5_names, san5_spike, zhuyin
 
 SRC = bm.GAME.src
 REFS = os.path.join(bm.codetable.DATA, 'san5_exe_refs.tsv')
@@ -82,11 +82,18 @@ def exe_rows():
     return san5_exe.load() if os.path.exists(san5_exe.TSV) else []
 
 
-def table():
+def texts():
     names = san5_names.load()
     tc = bm.load_tc()
-    return codetable5.build(sorted(set(names.values())) + sorted(bm.GAME.gaiji().values())
-                            + [t for _, _, t in exe_rows()] + [row['tc'] for _, row in sorted(tc.items())])
+    return (sorted(set(names.values())) + sorted(bm.GAME.gaiji().values())
+            + [t for _, _, t in exe_rows()] + [row['tc'] for _, row in sorted(tc.items())])
+
+
+def table():
+    """The 字碼表 and the 注音選字 candidates. The codes as they were before cp932's extensions got codes of
+    their own stay (save files keep names in this encoding); every new one comes after."""
+    t = texts()
+    return zhuyin.table(t, codetable5.build(t, has=codetable.in_cp932))
 
 
 def data(out):
@@ -95,7 +102,7 @@ def data(out):
     bad = bm.check(jp, tc)
     if bad:
         sys.exit('\n'.join(f'{k}\t{p}' for k, p in bad))
-    t = table()
+    t, chars = table()
     patches = san5_names.patches(codetable5.encoder(t))
     d = os.path.join(out, 'san5cht')
     os.makedirs(d, exist_ok=True)
@@ -109,13 +116,14 @@ def data(out):
             raw[o:o + size] = new.ljust(size, b'\0')
         open(os.path.join(d, f), 'wb').write(raw)
     codetable5.write(t, os.path.join(d, 'san5cht.tbl'))
+    zhuyin.write(chars, os.path.join(out, 'san5zy.txt'))
     print(f'{len(tc)} of {len(jp)} messages in Chinese; {sum(len(patches[f]) for f in san5_names.FILES)} name '
           f'fields; {len(t)} custom codes of {len(codetable5.CUSTOM)}', file=sys.stderr)
 
 
 def header(dump, out):
     image = open(dump, 'rb').read()
-    t = table()
+    t = table()[0]
     enc = codetable5.encoder(t)
     refs = exe_tc.load_refs(REFS) if os.path.exists(REFS) else {}
     inplace, relocs, sites, errors = [], [], [], []
@@ -156,6 +164,6 @@ def header(dump, out):
 if __name__ == '__main__':
     cmd, *args = sys.argv[1:]
     if cmd == 'refs':
-        exe_tc.write_refs(args[0], san5_exe.TSV, REFS, codetable5.encoder(table()))
+        exe_tc.write_refs(args[0], san5_exe.TSV, REFS, codetable5.encoder(table()[0]))
     else:
         {'data': data, 'header': header}[cmd](*args)

@@ -40,17 +40,9 @@ def pins():
     return codetable5.build(texts(), has=codetable.in_cp932)
 
 
-def candidates():
-    """The 注音選字 candidates: the free custom codes go to Big5 level 1 characters cp932 lacks."""
-    t = texts()
-    base = codetable5.build(t + [zhuyin.SYMBOLS] + zhuyin.candidates(t, codetable5.in_cp932, 0), pins())
-    return zhuyin.candidates(t, codetable5.in_cp932, len(codetable5.CUSTOM) - len(base))
-
-
 def table():
-    """The translation's characters, then the 注音選字 symbols and candidates, which come last so that adding
-    them moves no code the translation has."""
-    return codetable5.build(texts() + [zhuyin.SYMBOLS] + candidates(), pins())
+    """The 字碼表 and the 注音選字 candidates."""
+    return zhuyin.table(texts(), pins())
 
 
 def calls(parts):
@@ -103,7 +95,7 @@ def data(out):
     bad = bm.check(jp, tc)
     if bad:
         sys.exit('\n'.join(f'{k}\t{p}' for k, p in bad))
-    t = table()
+    t, chars = table()
     enc = codetable5.encoder(t)
     os.makedirs(os.path.join(out, 'san4cht'), exist_ok=True)
     path = os.path.join(out, 'san4cht', 'MESSAGE.S4')
@@ -117,7 +109,7 @@ def data(out):
     print(f'{n} endings in PREMSG.S4 in Chinese', file=sys.stderr)
     san4_names.build(out, None, enc)
     codetable5.write(t, os.path.join(out, 'san4cht.tbl'))
-    zhuyin.write(candidates(), os.path.join(out, 'san4zy.txt'))
+    zhuyin.write(chars, os.path.join(out, 'san4zy.txt'))
     print(f'{len(tc)} of {len(jp)} messages in Chinese; {len(emptied)} p00 pieces no longer used emptied; '
           f'{len(t)} custom codes of {len(codetable5.CUSTOM)}',
           file=sys.stderr)
@@ -125,7 +117,7 @@ def data(out):
 
 def header(dump, out):
     image = open(dump, 'rb').read()
-    enc = codetable5.encoder(table())
+    enc = codetable5.encoder(table()[0])
     refs = exe_tc.load_refs(REFS) if os.path.exists(REFS) else {}
     inplace, relocs, sites, errors = [], [], [], []
     for rva, jp, tc in exe_rows():
@@ -159,6 +151,6 @@ def header(dump, out):
 if __name__ == '__main__':
     cmd, *args = sys.argv[1:]
     if cmd == 'refs':
-        exe_tc.write_refs(args[0], san5_exe.TSV, REFS, codetable5.encoder(table()))
+        exe_tc.write_refs(args[0], san5_exe.TSV, REFS, codetable5.encoder(table()[0]))
     else:
         {'data': data, 'header': header}[cmd](*args)

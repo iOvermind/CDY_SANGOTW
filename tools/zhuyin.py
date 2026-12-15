@@ -96,6 +96,16 @@ def write(chars, path):
             o.write(f'{r}\t{ch}\t{s}\n')
 
 
+
+def table(texts, pins):
+    """(字碼表, candidates) for a game of tools/codetable5.py: the translation's texts, pinned codes kept, then
+    the 注音 symbols and the candidates, which come last so that adding them moves no code the translation has;
+    the custom codes left go to Big5 level 1 characters cp932 lacks."""
+    import codetable5
+    base = codetable5.build(texts + [SYMBOLS] + candidates(texts, codetable5.in_cp932, 0), pins)
+    chars = candidates(texts, codetable5.in_cp932, len(codetable5.CUSTOM) - len(base))
+    return codetable5.build(texts + [SYMBOLS] + chars, pins), chars
+
 if __name__ == '__main__':
     import importlib
     os.environ['SANGOTW_GAME'] = sys.argv[1]
