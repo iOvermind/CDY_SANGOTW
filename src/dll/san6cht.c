@@ -958,6 +958,7 @@ static LRESULT translate(const char *fn, HWND h, UINT m, WPARAM wp, LPARAM lp, S
     return r;
 }
 
+#include "pace.h"
 #ifdef WHOLE
 #include "whole.c"
 #endif
@@ -1255,7 +1256,7 @@ static void present_all(void);
 #endif
 static LRESULT CALLBACK main_proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
     if (m == WM_COMMAND && view_command(h, wp)) return 0;
-    if (m == WM_INITMENUPOPUP) view_popup((HMENU)wp);
+    if (m == WM_INITMENUPOPUP) view_popup((HMENU)wp), pace_popup((HMENU)wp);
     if (m == WM_GETMINMAXINFO && scaled(h)) {
         /* San4 pins its window to its own size here: the sizes it gives are scaled like the window. */
         LRESULT r = CallWindowProcA(g_main_proc, h, m, wp, lp);
@@ -1340,7 +1341,19 @@ static BOOL WINAPI hk_SetWindowPos(HWND h, HWND after, int x, int y, int cx, int
         if (h == g_main) {
             int fw, fh;
             frame(h, &fw, &fh);
-            cx = up(cx - fw) + fw, cy = up(cy - fh) + fh;
+            int rw = up(cx - fw) + fw, rh = up(cy - fh) + fh;
+            if (!(fl & SWP_NOMOVE)) {
+                /* San4 sizes its window after centring it by its own size (0x433C9F, 0x430AD9): the enlarged
+                 * window keeps the centre the game meant, inside the work area. */
+                RECT wa;
+                work_area(&wa);
+                x -= (rw - cx) / 2, y -= (rh - cy) / 2;
+                if (x + rw > wa.right) x = wa.right - rw;
+                if (y + rh > wa.bottom) y = wa.bottom - rh;
+                if (x < wa.left) x = wa.left;
+                if (y < wa.top) y = wa.top;
+            }
+            cx = rw, cy = rh;
         } else if (h && GetAncestor(h, GA_ROOTOWNER) == g_main) {
             cx = up(cx), cy = up(cy); /* the movie window, placed in screen points from ClientToScreen */
         }
@@ -1512,6 +1525,7 @@ static void view_menu(HMENU bar) {
     for (int i = 0; i < NFILTERS; i++)
         AppendMenuW(m, MF_STRING | (g_filters & g_filter_items[i].flag ? MF_CHECKED : 0), ID_FILTER + i, g_filter_items[i].text);
     AppendMenuW(bar, MF_POPUP, (UINT_PTR)m, L"\u756B\u9762(&V)"); /* 畫面 */
+    pace_menu(bar);
 }
 
 #ifndef VIEW_PANE
@@ -1634,6 +1648,7 @@ static void set_scale(HWND h, int k) {
 
 static int view_command(HWND h, WPARAM wp) {
     if (HIWORD(wp)) return 0;
+    if (pace_command(wp)) return 1;
     int k = LOWORD(wp) - ID_SCALE;
     if (k >= 1 && k <= MAX_SCALE) {
         set_scale(h, k);
@@ -1847,7 +1862,7 @@ static LRESULT CALLBACK frame_proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
         frame_to_map(&mm->ptMaxSize);
         frame_to_map(&mm->ptMaxTrackSize);
     }
-    if (m == WM_INITMENUPOPUP) view_popup((HMENU)wp);
+    if (m == WM_INITMENUPOPUP) view_popup((HMENU)wp), pace_popup((HMENU)wp);
     return r;
 }
 #endif
@@ -2679,6 +2694,12 @@ static Hook g_hooks[] = {
 #if defined(VIEW) && defined(PROXY_DDRAW)
     {"winmm.dll", "mciSendCommandA", hk_mciSendCommandA},
 #endif
+    {"kernel32.dll", "GetTickCount", hk_GetTickCount},
+    {"kernel32.dll", "Sleep", hk_Sleep},
+    {"kernel32.dll", "SleepEx", hk_SleepEx},
+    {"kernel32.dll", "WaitForSingleObject", hk_WaitForSingleObject},
+    {"user32.dll", "SetTimer", hk_SetTimer},
+    {"user32.dll", "KillTimer", hk_KillTimer},
 #if defined(SAN6) || defined(SAN3)
     {"kernel32.dll", "GetACP", hk_GetACP},
 #endif
@@ -2919,9 +2940,8 @@ DWORD WINAPI px_timeGetTime(void) {
         patch_strings("late");
         patch_relocs("late");
     }
-    static DWORD(WINAPI * f)(void);
-    if (!f) f = (void *)real("timeGetTime");
-    return f();
+    /* The game's clock at its 速度; others (Windows' sound) keep the real one. */
+    return in_exe(__builtin_return_address(0)) ? pace_now() : real_ms();
 }
 
 MCIERROR WINAPI px_mciSendCommandA(MCIDEVICEID id, UINT msg, DWORD_PTR a, DWORD_PTR b) {
@@ -2969,6 +2989,7 @@ static void read_ini(void) {
     if (GetPrivateProfileStringA("font", "face_prop_utf8", "", face, sizeof face, path))
         MultiByteToWideChar(CP_UTF8, 0, face, -1, g_face_prop, LF_FACESIZE);
     g_line_pct = GetPrivateProfileIntA("font", "line_height_percent", 100, path);
+    pace_load(path);
     if (g_line_pct < 50 || g_line_pct > 300) g_line_pct = 100;
     char a[LF_FACESIZE * 3], b[LF_FACESIZE * 3];
     utf8(g_face, -1, a, sizeof a);

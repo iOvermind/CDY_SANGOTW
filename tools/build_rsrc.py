@@ -20,6 +20,8 @@ KANA = re.compile('[぀-ヿｦ-ﾟ]')
 NO_ELLIPSIS = {'dialog-221-0', 'dialog-230-0'}
 
 
+MINGLIU = {277}  # San6 dialogs in 細明體 (see the fonts below)
+
 def load_tsv(path=TSV):
     """{id: (jp, tc)}; cells write a newline as \\n. Lines end in \\n only: San5's menus hold 1E and 1F."""
     out = {}
@@ -112,8 +114,10 @@ def main(image, outdir, tsv=TSV, rc_name='san6cht.rc'):
             replace[t.key] = tc
             used.add(t.key)
         fonts = rsrc.fonts(tokens)
-        if tsv == TSV:  # San6: 細明體, whose figures keep a gap at each side; 新細明體's 0 fills its width and the
-            # last of right-aligned figures lost its right edge at a 150% screen. Their Chinese is the same.
+        if tsv == TSV and rtype == rsrc.RT_DIALOG and name in MINGLIU:
+            # San6's info panel: 細明體, whose figures keep a gap at each side; 新細明體's 0 fills its width and the
+            # last of right-aligned figures lost its right edge at a 150% screen. Not every dialog: 細明體's
+            # half-width letters and spaces are wider, and the scenario buttons' lines no longer fitted.
             fonts = {k: 'MingLiU' if v == 'PMingLiU' else v for k, v in fonts.items()}
         replace.update(fonts)
         built = rsrc.build(tokens, replace)

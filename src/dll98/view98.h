@@ -18,7 +18,9 @@
 #define V_ID_SCALE 0x7E00  /* + 0 (自動), 1-4 */
 #define V_ID_FILTER 0x7E10 /* + the filter's index */
 #define V_ID_43 0x7E20
-#define V_ID_SPEED 0x7E30 /* + 1-4 */
+#define V_ID_SPEED 0x7E30 /* + 1 + the rate's index */
+static const int g_vrates[] = {1, 2, 4, 8, 16}; /* 速度's choices */
+#define V_NRATES (int)(sizeof g_vrates / sizeof *g_vrates)
 
 static int g_vk = 1;     /* the scale shown */
 static int g_vwant;      /* the 畫面 menu's choice; 0: 自動 */
@@ -121,8 +123,8 @@ static void v_menu_state(void) {
     for (int i = 0; i < V_NFILTERS; i++)
         CheckMenuItem(g_vview, V_ID_FILTER + i, MF_BYCOMMAND | (g_vfilters & g_vfilter_items[i].flag ? MF_CHECKED : MF_UNCHECKED));
     CheckMenuItem(g_vview, V_ID_43, MF_BYCOMMAND | (g_v43 ? MF_CHECKED : MF_UNCHECKED));
-    for (int s = 1; s <= 4; s++)
-        CheckMenuItem(g_vpace, V_ID_SPEED + s, MF_BYCOMMAND | (s == g_vspeed ? MF_CHECKED : MF_UNCHECKED));
+    for (int i = 0; i < V_NRATES; i++)
+        CheckMenuItem(g_vpace, V_ID_SPEED + 1 + i, MF_BYCOMMAND | (g_vrates[i] == g_vspeed ? MF_CHECKED : MF_UNCHECKED));
 }
 
 static int v_command(UINT id) {
@@ -134,8 +136,8 @@ static int v_command(UINT id) {
         g_vfilters ^= g_vfilter_items[id - V_ID_FILTER].flag;
     } else if (id == V_ID_43) {
         g_v43 = !g_v43;
-    } else if (id > V_ID_SPEED && id <= V_ID_SPEED + 4) {
-        v_speed((int)(id - V_ID_SPEED));
+    } else if (id > V_ID_SPEED && id <= V_ID_SPEED + V_NRATES) {
+        v_speed(g_vrates[id - V_ID_SPEED - 1]);
         slog("速度: %d 倍", g_vspeed);
         v_save();
         return 1;
@@ -225,7 +227,8 @@ static void v_menus(HMENU bar) {
     for (int i = 0; i < V_NFILTERS; i++) AppendMenuW(v, MF_STRING, V_ID_FILTER + i, g_vfilter_items[i].text);
     AppendMenuW(v, MF_SEPARATOR, 0, NULL);
     AppendMenuW(v, MF_STRING, V_ID_43, L"4:3 比例(&R)");
-    for (int s = 1; s <= 4; s++) AppendMenuW(p, MF_STRING | MFT_RADIOCHECK, V_ID_SPEED + s, times[s - 1]);
+    static const wchar_t *const rates[V_NRATES] = {L"1 倍(&1)", L"2 倍(&2)", L"4 倍(&4)", L"8 倍(&8)", L"16 倍(&6)"};
+    for (int i = 0; i < V_NRATES; i++) AppendMenuW(p, MF_STRING | MFT_RADIOCHECK, V_ID_SPEED + 1 + i, rates[i]);
     int at = GetMenuItemCount(bar);
     for (int i = 0; i < at; i++)
         if (GetMenuItemID(bar, i) == 0x9C42) { at = i + 1; break; }
@@ -370,7 +373,9 @@ static void v_start(void) {
     GetPrivateProfileStringW(L"view", L"aspect", L"1:1", a, 8, path);
     g_v43 = !wcscmp(a, L"4:3");
     g_vspeed = (int)GetPrivateProfileIntW(L"view", L"speed", 1, path);
-    if (g_vspeed < 1 || g_vspeed > 4) g_vspeed = 1;
+    int known = 0;
+    for (int i = 0; i < V_NRATES; i++) known |= g_vrates[i] == g_vspeed;
+    if (!known) g_vspeed = 1;
     g_t_real = g_t_game = GetTickCount();
     typedef BOOL(WINAPI * SetCtx)(HANDLE);
     SetCtx f = (SetCtx)(void *)GetProcAddress(GetModuleHandleA("user32.dll"), "SetProcessDpiAwarenessContext");

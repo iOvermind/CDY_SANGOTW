@@ -1210,6 +1210,7 @@ static void wh_menu(HWND frame) {
     wh_menu_state();
     AppendMenuW(sys, MF_SEPARATOR, 0, NULL);
     AppendMenuW(sys, MF_POPUP, (UINT_PTR)m, L"畫面(&V)"); /* 畫面 */
+    pace_menu(sys);
 }
 
 static void wh_menu_state(void) {
@@ -1341,8 +1342,9 @@ static int wh_command(WPARAM wp) {
 static LRESULT CALLBACK vs_proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
     WNDPROC in = inner_of(h);
     if (h == g_wframe) {
-        if (m == WM_SYSCOMMAND && wh_command(wp)) return 0;
+        if (m == WM_SYSCOMMAND && (pace_command(wp) || wh_command(wp))) return 0;
         if (m == WM_INITMENUPOPUP && (HMENU)wp == g_wmenu) wh_menu_state();
+        if (m == WM_INITMENUPOPUP) pace_popup((HMENU)wp);
     }
     if (m == WM_INITDIALOG) dlg_init(h);
     LRESULT r;
