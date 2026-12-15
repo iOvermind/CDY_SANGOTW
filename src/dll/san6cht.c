@@ -1165,7 +1165,7 @@ static void write_code(unsigned char *p, const void *b, unsigned n) {
     FlushInstructionCache(GetCurrentProcess(), p, n);
 }
 
-#ifdef SAN4
+#if defined(SAN4) || defined(SAN5)
 #include "zhuyin.h"
 #endif
 
@@ -1216,6 +1216,15 @@ static void san5_code(void) {
     write_code(p + 5, count, 2);
     write_code(p + 7, call, 5);
     write_code(rows + 1, &count[1], 1);
+    /* An item's effect, "政治up Sランク": 上升 is two cells where up was one, so the rank and 等級 move one
+     * cell right (the line is cleared to x 200, where 等級 now ends). */
+    unsigned char *rank = (unsigned char *)g_exe + 0x99D92, *grade = (unsigned char *)g_exe + 0x99DA4;
+    static const unsigned char rank_jp[5] = {0x68, 0x88, 0, 0, 0}, grade_jp[5] = {0x68, 0x98, 0, 0, 0};
+    if (!memcmp(rank, rank_jp, 5) && !memcmp(grade, grade_jp, 5)) {
+        unsigned char rank_x = 0x98, grade_x = 0xA8;
+        write_code(rank + 1, &rank_x, 1);
+        write_code(grade + 1, &grade_x, 1);
+    }
     done = 1;
     slog("san5 code: window size list of %d", NSIZES);
 }
@@ -1260,7 +1269,7 @@ static void present_all(void);
 #endif
 static LRESULT CALLBACK main_proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
     if (m == WM_COMMAND && view_command(h, wp)) return 0;
-#ifdef SAN4
+#if defined(SAN4) || defined(SAN5)
     if (zy_key(m, wp)) return 0;
 #endif
     if (m == WM_INITMENUPOPUP) view_popup((HMENU)wp), pace_popup((HMENU)wp);
@@ -1984,7 +1993,7 @@ static HWND WINAPI hk_CreateWindowExA(DWORD ex, LPCSTR cls, LPCSTR name, DWORD s
 #ifdef SAN5
     san5_code();
 #endif
-#ifdef SAN4
+#if defined(SAN4) || defined(SAN5)
     zy_patch();
 #endif
     HMENU served = !menu && !(st & WS_CHILD) ? class_menu(cls) : NULL;
@@ -3132,7 +3141,7 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID reserved) {
 #endif
     load_private_fonts();
     load_table();
-#ifdef SAN4
+#if defined(SAN4) || defined(SAN5)
     zy_load();
 #endif
     install();

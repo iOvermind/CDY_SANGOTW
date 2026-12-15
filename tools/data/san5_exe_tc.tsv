@@ -20,7 +20,7 @@ rva	jp	tc
 0AB774	~1910bd12dfde	年齡
 0AB794	~830c3fa1db6d	智力
 0AB7AC	~bdade66a66c8	氣力
-0AB7CC	~b255fe320af7	武將名
+0AB7CC	~b255fe320af7	姓名
 0AB8D8	~1a2e920ba7c6	無
 0AB8E0	~e2b902230d41	‧
 0AB8F8	~7d9d79ceed55	%*u件
@@ -414,8 +414,8 @@ rva	jp	tc
 0AE7B4	~5604cf1d1559	 智謀型 
 0AE7CC	~f38d6844be19	尚未輸入。
 0AE7F0	~38ce3b595c1a	沒有能成為%s的武將。
-0AE80C	~219e08c96026	子女
-0AE810	~2995b69f5a42	父母
+0AE80C	~219e08c96026	子
+0AE810	~2995b69f5a42	親
 0AE814	~518f8a6531b3	要斷絕與父母的關係，\n確定嗎？
 0AE838	~cdfb607afab2	要認此人為父母嗎？
 0AE854	~ceaae94dc7b7	變更父母
