@@ -1,6 +1,18 @@
 dialog	index	id	x	y	cx	cy	reason
-128	0	1110	8	28	56	16	56 wide needed; takes the room from the name box right of it; was 52, grows right
-128	18	1285	68	28	64	16	grows with the dialog
+128	-	-	0	0	208	172	widened by 2 for its text
+128	0	1110	8	28	56	16	56 wide needed; no free space, the dialog widens by 2; was 52, grows right
+128	3	1	74	148	40	16	moved right
+128	4	2	118	148	40	16	moved right
+128	5	111	162	148	40	16	moved right
+128	6	1090	8	92	126	48	grows with the dialog
+128	9	10005	72	60	9	8	moved right
+128	10	10006	72	73	9	8	moved right
+128	11	1724	8	48	126	40	grows with the dialog
+128	14	20018	82	73	28	8	moved right
+128	15	20017	82	60	28	8	moved right
+128	16	5619	142	8	60	132	moved right
+128	17	1284	66	8	68	16	moved right
+128	18	1285	66	28	68	16	moved right
 130	43	32318	6	196	88	63	official
 132	0	1771	184	48	56	16	56 wide needed; one of 3 aligned buttons growing to 56; was 52, grows right
 132	2	1773	184	100	56	16	54 wide needed; one of 3 aligned buttons growing to 56; was 52, grows right
@@ -21,77 +33,204 @@ dialog	index	id	x	y	cx	cy	reason
 135	62	1506	143	16	39	16	official 35 wide, then: 39 wide needed; one of 2 aligned buttons growing to 39; was 35, grows right
 136	4	1601	161	4	15	16	15 wide needed; one of 2 aligned buttons growing to 15; was 12, grows left
 136	5	1602	180	4	15	16	15 wide needed; one of 2 aligned buttons growing to 15; was 12, grows right
-140	0	1497	8	8	47	16	47 wide needed; takes the room from the name box right of it; was 44, grows right
-140	13	32218	59	8	57	16	grows with the dialog
-140	25	10008	109	48	34	8	official
-140	40	10010	272	48	40	8	40 wide needed; was 39, grows right
-149	0	1533	8	8	56	16	56 wide needed; one of 2 aligned buttons growing to 56; takes the room from the name box right of it; was 52, grows right
-149	1	1535	8	28	56	16	56 wide needed; one of 2 aligned buttons growing to 56; takes the room from the name box right of it; was 52, grows right
+140	-	-	0	0	331	240	widened by 1 for its text
+140	0	1497	8	8	47	16	47 wide needed; no free space, the dialog widens by 1; was 44, grows right
+140	3	32219	145	65	108	14	moved right
+140	4	32220	145	85	108	14	moved right
+140	5	32221	145	105	108	14	moved right
+140	6	32222	145	125	108	14	moved right
+140	7	32223	145	145	108	14	moved right
+140	8	32224	145	165	108	14	moved right
+140	9	32225	145	185	108	14	moved right
+140	10	1	193	216	40	16	moved right
+140	11	2	237	216	40	16	moved right
+140	12	1505	281	216	40	16	moved right
+140	13	32218	57	8	60	16	moved right
+140	14	1724	8	32	61	176	grows with the dialog
+140	15	1756	77	32	244	176	moved right
+140	16	1376	119	64	17	16	moved right
+140	17	10001	85	64	31	16	moved right
+140	18	10002	85	84	31	16	moved right
+140	19	10003	85	104	31	16	moved right
+140	20	10004	85	124	31	16	moved right
+140	21	10005	85	144	31	16	moved right
+140	22	10006	85	164	31	16	moved right
+140	23	10007	85	184	31	16	moved right
+140	24	20227	289	64	17	16	moved right
+140	25	10008	110	48	34	8	official 34 wide, then: moved right
+140	26	10009	145	48	108	8	moved right
+140	27	1380	119	84	17	16	moved right
+140	28	1383	119	104	17	16	moved right
+140	29	1385	119	124	17	16	moved right
+140	30	1387	119	144	17	16	moved right
+140	31	1389	119	164	17	16	moved right
+140	32	1391	119	184	17	16	moved right
+140	33	20228	289	84	17	16	moved right
+140	34	20229	289	104	17	16	moved right
+140	35	20233	289	124	17	16	moved right
+140	36	20230	289	144	17	16	moved right
+140	37	20231	289	164	17	16	moved right
+140	38	20232	289	184	17	16	moved right
+140	39	10019	261	124	20	16	moved right
+140	40	10010	273	48	40	8	40 wide needed; was 39, grows both sides
+149	-	-	0	0	244	144	widened by 2 for its text
+149	0	1533	8	8	56	16	56 wide needed; one of 2 aligned buttons growing to 56; no free space, the dialog widens by 2; was 52, grows right
+149	1	1535	8	28	56	16	56 wide needed; one of 2 aligned buttons growing to 56; no free space, the dialog widens by 2; was 52, grows right
 149	2	1539	16	88	46	16	no need; one of 3 aligned buttons growing to 46; was 44, grows right
-149	3	1542	64	88	46	16	46 wide needed; one of 3 aligned buttons growing to 46; was 44, grows right
-149	4	1544	112	88	46	16	no need; one of 3 aligned buttons growing to 46; was 44, grows right
-149	5	1485	132	64	26	16	26 wide needed; was 24, grows right
-149	9	32112	68	8	96	16	grows with the dialog
-149	10	32113	68	28	96	16	grows with the dialog
-150	0	1517	8	8	56	16	55 wide needed; one of 2 aligned buttons growing to 56; takes the room from the name box right of it; was 52, grows right
-150	1	1522	8	32	56	16	56 wide needed; one of 2 aligned buttons growing to 56; takes the room from the name box right of it; was 52, grows right
-150	6	32115	68	8	56	16	grows with the dialog
-150	7	32116	68	32	56	16	grows with the dialog
+149	3	1542	65	88	46	16	46 wide needed; one of 3 aligned buttons growing to 46; was 44, grows both sides
+149	4	1544	114	88	46	16	no need; one of 3 aligned buttons growing to 46; was 44, grows both sides
+149	5	1485	134	64	26	16	26 wide needed; was 24, grows both sides
+149	6	1	106	120	40	16	moved right
+149	7	2	150	120	40	16	moved right
+149	8	32111	194	120	40	16	moved right
+149	9	32112	66	8	100	16	moved right
+149	10	32113	66	28	100	16	moved right
+149	11	1090	8	48	158	64	grows with the dialog
+149	13	5556	174	8	60	104	moved right
+150	-	-	0	0	208	104	widened by 2 for its text
+150	0	1517	8	8	56	16	55 wide needed; one of 2 aligned buttons growing to 56; no free space, the dialog widens by 2; was 52, grows right
+150	1	1522	8	32	56	16	56 wide needed; one of 2 aligned buttons growing to 56; no free space, the dialog widens by 2; was 52, grows right
+150	2	32117	70	56	43	10	moved right
+150	3	1	70	80	40	16	moved right
+150	4	2	114	80	40	16	moved right
+150	5	32114	158	80	40	16	moved right
+150	6	32115	66	8	60	16	moved right
+150	7	32116	66	32	60	16	moved right
+150	8	5557	134	8	64	64	moved right
 152	1	1482	110	8	26	16	26 wide needed; was 24, grows left
 155	0	1644	72	24	56	16	56 wide needed; was 52, grows right
-156	0	32123	8	8	56	16	56 wide needed; takes the room from the name box right of it; was 52, grows right
-156	5	32124	68	8	68	16	grows with the dialog
-157	2	1583	8	36	56	16	56 wide needed; one of 2 aligned buttons growing to 56; takes the room from the name box right of it; was 52, grows right
-157	3	1584	8	56	56	16	no need; one of 2 aligned buttons growing to 56; takes the room from the name box right of it; was 52, grows right
-157	8	1498	68	36	68	16	grows with the dialog
-157	10	32137	68	56	68	16	grows with the dialog
-159	0	1637	8	8	56	16	55 wide needed; one of 2 aligned buttons growing to 56; takes the room from the name box right of it; was 52, grows right
-159	1	1639	8	28	56	16	56 wide needed; one of 2 aligned buttons growing to 56; takes the room from the name box right of it; was 52, grows right
-159	5	32142	68	8	68	16	grows with the dialog
-159	6	32143	68	28	68	16	grows with the dialog
+156	-	-	0	0	148	116	widened by 2 for its text
+156	0	32123	8	8	56	16	56 wide needed; no free space, the dialog widens by 2; was 52, grows right
+156	2	2	53	92	40	16	moved right
+156	3	1570	98	92	40	16	moved right
+156	4	5559	9	32	128	52	moved right
+156	5	32124	66	8	72	16	moved right
+157	-	-	0	0	148	166	widened by 2 for its text
+157	1	1575	85	16	31	10	moved right
+157	2	1583	8	36	56	16	56 wide needed; one of 2 aligned buttons growing to 56; no free space, the dialog widens by 2; was 52, grows right
+157	3	1584	8	56	56	16	no need; one of 2 aligned buttons growing to 56; no free space, the dialog widens by 2; was 52, grows right
+157	5	2	53	140	40	16	moved right
+157	6	1581	98	140	40	16	moved right
+157	7	1722	8	4	130	28	grows with the dialog
+157	8	1498	66	36	72	16	moved right
+157	9	5644	9	80	128	52	moved right
+157	10	32137	66	56	72	16	moved right
+159	-	-	0	0	148	136	widened by 2 for its text
+159	0	1637	8	8	56	16	55 wide needed; one of 2 aligned buttons growing to 56; no free space, the dialog widens by 2; was 52, grows right
+159	1	1639	8	28	56	16	56 wide needed; one of 2 aligned buttons growing to 56; no free space, the dialog widens by 2; was 52, grows right
+159	3	2	53	112	40	16	moved right
+159	4	1635	98	112	40	16	moved right
+159	5	32142	66	8	72	16	moved right
+159	6	32143	66	28	72	16	moved right
+159	7	5565	9	52	128	52	moved right
 160	10	10003	8	81	33	8	official
-162	0	1371	8	8	56	16	56 wide needed; takes the room from the name box right of it; was 52, grows right
-162	5	32125	68	8	68	16	grows with the dialog
-163	0	122	8	8	56	16	56 wide needed; takes the room from the name box right of it; was 52, grows right
-163	10	32126	68	8	60	16	grows with the dialog
-171	0	1101	8	8	56	16	56 wide needed; one of 2 aligned buttons growing to 56; takes the room from the name box right of it; was 52, grows right
-171	1	1106	8	28	56	16	56 wide needed; one of 2 aligned buttons growing to 56; takes the room from the name box right of it; was 52, grows right
-171	5	32134	68	8	68	16	grows with the dialog
-171	6	32135	68	28	68	16	grows with the dialog
-172	0	1099	8	8	56	16	55 wide needed; one of 2 aligned buttons growing to 56; takes the room from the name box right of it; was 52, grows right
-172	1	1096	8	48	56	16	56 wide needed; one of 2 aligned buttons growing to 56; takes the room from the name box right of it; was 52, grows right
-172	5	32136	68	8	68	16	grows with the dialog
-172	8	32137	68	48	68	16	grows with the dialog
-173	0	1614	8	8	56	16	55 wide needed; one of 2 aligned buttons growing to 56; takes the room from the name box right of it; was 52, grows right
-173	1	1616	8	28	56	16	56 wide needed; one of 2 aligned buttons growing to 56; takes the room from the name box right of it; was 52, grows right
-173	5	32138	68	8	68	16	grows with the dialog
-173	6	32139	68	28	68	16	grows with the dialog
-176	0	1626	8	8	56	16	55 wide needed; one of 2 aligned buttons growing to 56; takes the room from the name box right of it; was 52, grows right
-176	1	1628	8	28	56	16	56 wide needed; one of 2 aligned buttons growing to 56; takes the room from the name box right of it; was 52, grows right
-176	5	32140	68	8	68	16	grows with the dialog
-176	6	32141	68	28	68	16	grows with the dialog
-179	0	1620	8	8	56	16	54 wide needed; one of 3 aligned buttons growing to 56; takes the room from the name box right of it; was 52, grows right
-179	1	1129	8	28	56	16	55 wide needed; one of 3 aligned buttons growing to 56; takes the room from the name box right of it; was 52, grows right
-179	2	32146	8	48	56	16	56 wide needed; one of 3 aligned buttons growing to 56; takes the room from the name box right of it; was 52, grows right
-179	6	32144	68	8	68	16	grows with the dialog
-179	7	32145	68	28	68	16	grows with the dialog
-179	8	32147	68	48	68	16	grows with the dialog
-181	0	1707	8	8	56	16	54 wide needed; one of 2 aligned buttons growing to 56; takes the room from the name box right of it; was 52, grows right
-181	1	1711	8	28	56	16	56 wide needed; one of 2 aligned buttons growing to 56; takes the room from the name box right of it; was 52, grows right
-181	6	1734	84	64	26	16	26 wide needed; was 24, grows right
-181	10	32161	68	8	48	16	grows with the dialog
-181	11	32162	68	28	48	16	grows with the dialog
-182	0	1665	8	8	56	16	56 wide needed; one of 2 aligned buttons growing to 56; takes the room from the name box right of it; was 52, grows right
-182	1	1669	8	28	56	16	56 wide needed; one of 2 aligned buttons growing to 56; takes the room from the name box right of it; was 52, grows right
-182	6	1485	84	64	26	16	26 wide needed; was 24, grows right
-182	10	32163	68	8	48	16	grows with the dialog
-182	11	32164	68	28	48	16	grows with the dialog
-183	0	1729	8	8	56	16	56 wide needed; one of 2 aligned buttons growing to 56; takes the room from the name box right of it; was 52, grows right
-183	1	1731	8	28	56	16	56 wide needed; one of 2 aligned buttons growing to 56; takes the room from the name box right of it; was 52, grows right
-183	5	32165	68	8	68	16	grows with the dialog
-183	6	32166	68	28	68	16	grows with the dialog
-201	0	1748	8	8	56	16	56 wide needed; takes the room from the name box right of it; was 52, grows right
-201	5	32169	68	8	68	16	grows with the dialog
+162	-	-	0	0	148	116	widened by 2 for its text
+162	0	1371	8	8	56	16	56 wide needed; no free space, the dialog widens by 2; was 52, grows right
+162	2	2	53	92	40	16	moved right
+162	3	1390	98	92	40	16	moved right
+162	4	5560	9	32	128	52	moved right
+162	5	32125	66	8	72	16	moved right
+163	-	-	0	0	208	124	widened by 2 for its text
+163	0	122	8	8	56	16	56 wide needed; no free space, the dialog widens by 2; was 52, grows right
+163	1	32127	146	16	30	12	moved right
+163	2	32128	146	31	30	12	moved right
+163	3	32129	146	46	30	12	moved right
+163	4	32131	146	61	30	12	moved right
+163	5	32130	146	76	30	12	moved right
+163	7	112	69	101	40	16	moved right
+163	8	1406	113	101	40	16	moved right
+163	9	116	158	101	40	16	moved right
+163	10	32126	66	8	64	16	moved right
+163	11	20055	176	16	16	12	moved right
+163	12	20058	176	31	16	12	moved right
+163	13	20064	176	46	16	12	moved right
+163	14	20070	176	61	16	12	moved right
+163	15	20074	176	76	16	12	moved right
+163	16	1728	138	4	60	88	moved right
+163	20	32132	102	39	20	8	moved right
+163	21	10012	82	39	16	8	moved right
+163	22	1729	8	26	122	66	grows with the dialog
+171	-	-	0	0	148	136	widened by 2 for its text
+171	0	1101	8	8	56	16	56 wide needed; one of 2 aligned buttons growing to 56; no free space, the dialog widens by 2; was 52, grows right
+171	1	1106	8	28	56	16	56 wide needed; one of 2 aligned buttons growing to 56; no free space, the dialog widens by 2; was 52, grows right
+171	3	2	53	112	40	16	moved right
+171	4	1599	98	112	40	16	moved right
+171	5	32134	66	8	72	16	moved right
+171	6	32135	66	28	72	16	moved right
+171	7	5561	9	52	128	52	moved right
+172	-	-	0	0	148	156	widened by 2 for its text
+172	0	1099	8	8	56	16	55 wide needed; one of 2 aligned buttons growing to 56; no free space, the dialog widens by 2; was 52, grows right
+172	1	1096	8	48	56	16	56 wide needed; one of 2 aligned buttons growing to 56; no free space, the dialog widens by 2; was 52, grows right
+172	3	2	53	132	40	16	moved right
+172	4	1608	98	132	40	16	moved right
+172	5	32136	66	8	72	16	moved right
+172	7	20146	66	28	72	16	moved right
+172	8	32137	66	48	72	16	moved right
+172	9	5562	9	72	128	52	moved right
+173	-	-	0	0	148	136	widened by 2 for its text
+173	0	1614	8	8	56	16	55 wide needed; one of 2 aligned buttons growing to 56; no free space, the dialog widens by 2; was 52, grows right
+173	1	1616	8	28	56	16	56 wide needed; one of 2 aligned buttons growing to 56; no free space, the dialog widens by 2; was 52, grows right
+173	3	2	53	112	40	16	moved right
+173	4	1613	98	112	40	16	moved right
+173	5	32138	66	8	72	16	moved right
+173	6	32139	66	28	72	16	moved right
+173	7	5563	9	52	128	52	moved right
+176	-	-	0	0	148	136	widened by 2 for its text
+176	0	1626	8	8	56	16	55 wide needed; one of 2 aligned buttons growing to 56; no free space, the dialog widens by 2; was 52, grows right
+176	1	1628	8	28	56	16	56 wide needed; one of 2 aligned buttons growing to 56; no free space, the dialog widens by 2; was 52, grows right
+176	3	2	53	112	40	16	moved right
+176	4	1624	98	112	40	16	moved right
+176	5	32140	66	8	72	16	moved right
+176	6	32141	66	28	72	16	moved right
+176	7	5564	9	52	128	52	moved right
+179	-	-	0	0	148	156	widened by 2 for its text
+179	0	1620	8	8	56	16	54 wide needed; one of 3 aligned buttons growing to 56; no free space, the dialog widens by 2; was 52, grows right
+179	1	1129	8	28	56	16	55 wide needed; one of 3 aligned buttons growing to 56; no free space, the dialog widens by 2; was 52, grows right
+179	2	32146	8	48	56	16	56 wide needed; one of 3 aligned buttons growing to 56; no free space, the dialog widens by 2; was 52, grows right
+179	4	2	53	132	40	16	moved right
+179	5	1220	98	132	40	16	moved right
+179	6	32144	66	8	72	16	moved right
+179	7	32145	66	28	72	16	moved right
+179	8	32147	66	48	72	16	moved right
+179	9	5566	9	72	128	52	moved right
+181	-	-	0	0	196	164	widened by 2 for its text
+181	0	1707	8	8	56	16	54 wide needed; one of 2 aligned buttons growing to 56; no free space, the dialog widens by 2; was 52, grows right
+181	1	1711	8	28	56	16	56 wide needed; one of 2 aligned buttons growing to 56; no free space, the dialog widens by 2; was 52, grows right
+181	4	1718	66	88	44	16	moved right
+181	5	1720	66	108	44	16	moved right
+181	6	1734	86	64	26	16	26 wide needed; was 24, grows both sides
+181	8	2	101	140	40	16	moved right
+181	9	1733	146	140	40	16	moved right
+181	10	32161	66	8	52	16	moved right
+181	11	32162	66	28	52	16	moved right
+181	13	1090	8	48	110	84	grows with the dialog
+181	14	5567	126	8	60	124	moved right
+182	-	-	0	0	196	164	widened by 2 for its text
+182	0	1665	8	8	56	16	56 wide needed; one of 2 aligned buttons growing to 56; no free space, the dialog widens by 2; was 52, grows right
+182	1	1669	8	28	56	16	56 wide needed; one of 2 aligned buttons growing to 56; no free space, the dialog widens by 2; was 52, grows right
+182	4	1686	66	88	44	16	moved right
+182	5	1691	66	108	44	16	moved right
+182	6	1485	86	64	26	16	26 wide needed; was 24, grows both sides
+182	8	2	93	140	44	16	moved right
+182	9	1674	142	140	44	16	moved right
+182	10	32163	66	8	52	16	moved right
+182	11	32164	66	28	52	16	moved right
+182	12	1722	8	48	110	84	grows with the dialog
+182	14	5568	126	8	60	124	moved right
+183	-	-	0	0	148	136	widened by 2 for its text
+183	0	1729	8	8	56	16	56 wide needed; one of 2 aligned buttons growing to 56; no free space, the dialog widens by 2; was 52, grows right
+183	1	1731	8	28	56	16	56 wide needed; one of 2 aligned buttons growing to 56; no free space, the dialog widens by 2; was 52, grows right
+183	3	2	53	112	40	16	moved right
+183	4	1744	98	112	40	16	moved right
+183	5	32165	66	8	72	16	moved right
+183	6	32166	66	28	72	16	moved right
+183	7	5571	9	52	128	52	moved right
+201	-	-	0	0	149	116	widened by 2 for its text
+201	0	1748	8	8	56	16	56 wide needed; no free space, the dialog widens by 2; was 52, grows right
+201	2	2	53	92	40	16	moved right
+201	3	1766	98	92	40	16	moved right
+201	4	5570	9	32	128	52	moved right
+201	5	32169	66	8	72	16	moved right
 203	7	4294967295	85	46	27	14	27 wide needed; was 24, grows left
 203	10	1116	180	84	40	12	official
 203	11	1112	220	84	38	12	official
@@ -105,35 +244,90 @@ dialog	index	id	x	y	cx	cy	reason
 203	28	4294967295	65	192	56	16	official
 203	55	4294967295	16	120	29	10	official
 203	60	20182	182	284	58	8	58 wide needed; was 56, grows left
-210	0	1681	8	8	56	16	56 wide needed; one of 2 aligned buttons growing to 56; takes the room from the name box right of it; was 52, grows right
-210	1	1660	8	28	56	16	54 wide needed; one of 2 aligned buttons growing to 56; takes the room from the name box right of it; was 52, grows right
-210	6	1483	84	84	26	16	26 wide needed; was 24, grows right
-210	10	32170	68	8	48	16	grows with the dialog
-210	11	32171	68	28	48	16	grows with the dialog
-211	0	1647	8	8	56	16	55 wide needed; one of 3 aligned buttons growing to 56; takes the room from the name box right of it; was 52, grows right
-211	1	1510	8	28	56	16	56 wide needed; one of 3 aligned buttons growing to 56; takes the room from the name box right of it; was 52, grows right
-211	2	1521	8	48	56	16	56 wide needed; one of 3 aligned buttons growing to 56; takes the room from the name box right of it; was 52, grows right
-211	7	1484	84	84	26	16	26 wide needed; was 24, grows right
-211	11	32323	68	8	48	16	grows with the dialog
-211	12	32324	68	28	48	16	grows with the dialog
-211	13	32325	68	48	48	16	grows with the dialog
-217	0	1708	8	8	56	16	56 wide needed; takes the room from the name box right of it; was 52, grows right
-217	5	32200	68	8	88	16	grows with the dialog
+210	-	-	0	0	196	182	widened by 2 for its text
+210	0	1681	8	8	56	16	56 wide needed; one of 2 aligned buttons growing to 56; no free space, the dialog widens by 2; was 52, grows right
+210	1	1660	8	28	56	16	54 wide needed; one of 2 aligned buttons growing to 56; no free space, the dialog widens by 2; was 52, grows right
+210	4	1319	66	108	44	16	moved right
+210	5	1327	66	128	44	16	moved right
+210	6	1483	86	84	26	16	26 wide needed; was 24, grows both sides
+210	8	2	101	160	40	16	moved right
+210	9	1695	146	160	40	16	moved right
+210	10	32170	66	8	52	16	moved right
+210	11	32171	66	28	52	16	moved right
+210	13	20239	66	48	52	16	moved right
+210	14	1090	8	68	110	84	grows with the dialog
+210	16	5572	126	8	60	144	moved right
+211	-	-	0	0	196	186	widened by 2 for its text
+211	0	1647	8	8	56	16	55 wide needed; one of 3 aligned buttons growing to 56; no free space, the dialog widens by 2; was 52, grows right
+211	1	1510	8	28	56	16	56 wide needed; one of 3 aligned buttons growing to 56; no free space, the dialog widens by 2; was 52, grows right
+211	2	1521	8	48	56	16	56 wide needed; one of 3 aligned buttons growing to 56; no free space, the dialog widens by 2; was 52, grows right
+211	5	1527	66	108	44	16	moved right
+211	6	1529	66	128	44	16	moved right
+211	7	1484	86	84	26	16	26 wide needed; was 24, grows both sides
+211	9	2	101	160	40	16	moved right
+211	10	1519	146	160	40	16	moved right
+211	11	32323	66	8	52	16	moved right
+211	12	32324	66	28	52	16	moved right
+211	13	32325	66	48	52	16	moved right
+211	14	1722	8	68	110	84	grows with the dialog
+211	16	5577	126	8	60	144	moved right
+217	-	-	0	0	236	150	widened by 2 for its text
+217	0	1708	8	8	56	16	56 wide needed; no free space, the dialog widens by 2; was 52, grows right
+217	2	1	98	128	40	16	moved right
+217	3	2	142	128	40	16	moved right
+217	4	32197	186	128	40	16	moved right
+217	5	32200	66	8	92	16	moved right
+217	6	1756	8	28	70	40	grows with the dialog
+217	11	1724	8	72	150	48	grows with the dialog
+217	15	5576	166	8	60	112	moved right
+217	16	32198	118	52	29	8	moved right
+217	17	32199	118	40	29	8	moved right
+217	18	1760	86	28	72	40	moved right
+217	19	10005	94	52	16	8	moved right
+217	20	10006	94	40	16	8	moved right
 218	3	1617	20	24	40	8	40 wide needed; was 39, grows right
 218	4	1618	20	40	32	8	32 wide needed; was 31, grows right
-219	0	1736	8	8	56	16	56 wide needed; one of 3 aligned buttons growing to 56; takes the room from the name box right of it; was 52, grows right
-219	1	1738	8	28	56	16	no need; one of 3 aligned buttons growing to 56; takes the room from the name box right of it; was 52, grows right
-219	2	1740	8	48	56	16	55 wide needed; one of 3 aligned buttons growing to 56; takes the room from the name box right of it; was 52, grows right
-219	6	32193	68	8	68	16	grows with the dialog
-219	7	32194	68	28	68	16	grows with the dialog
-219	8	32195	68	48	68	16	grows with the dialog
-221	0	1749	8	8	49	16	official 46 wide, then: 49 wide needed; takes the room from the name box right of it; was 46, grows right
-221	8	32190	59	8	41	16	grows with the dialog
-230	0	1749	8	8	49	16	49 wide needed; takes the room from the name box right of it; was 44, grows right
-230	1	1751	124	20	56	16	56 wide needed; was 52, grows right
-230	18	32190	61	8	47	16	grows with the dialog
-245	0	1522	8	32	56	16	56 wide needed; takes the room from the name box right of it; was 52, grows right
-245	6	32116	68	32	56	16	grows with the dialog
+219	-	-	0	0	148	156	widened by 2 for its text
+219	0	1736	8	8	56	16	56 wide needed; one of 3 aligned buttons growing to 56; no free space, the dialog widens by 2; was 52, grows right
+219	1	1738	8	28	56	16	no need; one of 3 aligned buttons growing to 56; no free space, the dialog widens by 2; was 52, grows right
+219	2	1740	8	48	56	16	55 wide needed; one of 3 aligned buttons growing to 56; no free space, the dialog widens by 2; was 52, grows right
+219	4	2	53	132	40	16	moved right
+219	5	32192	98	132	40	16	moved right
+219	6	32193	66	8	72	16	moved right
+219	7	32194	66	28	72	16	moved right
+219	8	32195	66	48	72	16	moved right
+219	9	5575	9	72	128	52	moved right
+221	-	-	0	0	181	132	widened by 3 for its text
+221	0	1749	8	8	49	16	official 46 wide, then: 49 wide needed; no free space, the dialog widens by 3; was 46, grows right
+221	2	2	78	108	44	16	moved right
+221	3	32191	127	108	44	16	moved right
+221	4	1756	8	32	95	68	grows with the dialog
+221	8	32190	59	8	44	16	moved right
+221	9	5574	111	8	60	92	moved right
+230	-	-	0	0	265	132	widened by 3 for its text
+230	0	1749	8	8	49	16	49 wide needed; no free space, the dialog widens by 3; was 44, grows right
+230	1	1751	127	20	56	16	56 wide needed; was 52, grows both sides
+230	2	1754	127	40	52	52	moved right
+230	3	1	115	108	44	16	moved right
+230	4	2	163	108	44	16	moved right
+230	5	32191	211	108	44	16	moved right
+230	6	1756	8	32	103	68	grows with the dialog
+230	13	10006	66	64	8	8	moved right
+230	14	10007	66	80	9	8	moved right
+230	15	20225	77	64	29	8	moved right
+230	16	20226	77	80	29	8	moved right
+230	17	1724	119	4	68	96	moved right
+230	18	32190	59	8	52	16	moved right
+230	19	5574	195	8	60	92	moved right
+245	-	-	0	0	208	104	widened by 2 for its text
+245	0	1522	8	32	56	16	56 wide needed; no free space, the dialog widens by 2; was 52, grows right
+245	1	32117	70	56	43	10	moved right
+245	2	1	70	80	40	16	moved right
+245	3	2	114	80	40	16	moved right
+245	4	32114	158	80	40	16	moved right
+245	5	32115	66	8	60	16	moved right
+245	6	32116	66	32	60	16	moved right
+245	8	5557	134	8	64	64	moved right
 250	0	1	23	33	40	16	official
 250	1	2	66	33	40	16	official
 256	6	10002	39	44	27	8	27 wide needed; was 26, grows left
@@ -218,26 +412,68 @@ dialog	index	id	x	y	cx	cy	reason
 277	64	10025	63	111	8	8	official
 277	65	10029	63	144	8	8	official
 277	66	1367	4	90	68	8	official
-281	0	1321	10	10	54	14	54 wide needed; takes the room from the name box right of it; was 50, grows right
-281	1	1322	69	10	106	13	grows with the dialog
+281	-	-	0	0	190	195	widened by 1 for its text
+281	0	1321	10	10	54	14	54 wide needed; no free space, the dialog widens by 1; was 50, grows right
+281	1	1322	66	10	110	13	moved right
+281	2	4294967295	10	40	166	50	grows with the dialog
+281	5	4294967295	66	55	13	8	moved right
+281	6	1318	66	65	40	14	moved right
+281	7	1320	116	65	50	14	moved right
+281	8	4294967295	10	100	166	60	grows with the dialog
 281	9	4294967295	21	115	21	8	21 wide needed; was 19, grows right
+281	12	4294967295	67	115	22	8	moved right
+281	13	1314	67	125	40	14	moved right
+281	14	1324	67	140	40	14	moved right
+281	15	1319	116	125	50	14	moved right
+281	16	1	126	170	50	14	moved right
 283	11	1611	355	4	15	16	15 wide needed; one of 2 aligned buttons growing to 15; was 12, grows both sides
 283	12	1612	372	4	15	16	15 wide needed; one of 2 aligned buttons growing to 15; was 12, grows right
 283	13	1613	355	132	15	16	15 wide needed; one of 2 aligned buttons growing to 15; was 12, grows both sides
 283	14	1614	372	132	15	16	15 wide needed; one of 2 aligned buttons growing to 15; was 12, grows right
-289	0	32329	8	8	55	16	55 wide needed; takes the room from the name box right of it; was 52, grows right
-289	18	1418	104	225	26	16	26 wide needed; was 24, grows right
-289	34	10034	134	39	24	8	official
-289	35	10025	134	50	24	8	official
-289	38	10028	194	39	24	8	official
-289	39	10029	194	49	24	8	official
-289	44	20029	160	39	17	8	official
-289	45	20030	160	51	17	8	official
-289	46	20034	221	17	17	8	official
-289	47	20035	222	28	17	8	official
-289	48	20036	222	40	17	8	official
-289	49	20037	222	50	21	8	official
-289	54	32330	67	8	53	16	grows with the dialog
+289	-	-	0	0	259	278	widened by 1 for its text
+289	0	32329	8	8	55	16	55 wide needed; no free space, the dialog widens by 1; was 52, grows right
+289	2	1388	85	105	44	78	moved right
+289	3	32159	133	105	108	14	moved right
+289	4	1392	85	125	44	78	moved right
+289	5	32148	133	125	108	14	moved right
+289	6	1393	85	145	44	78	moved right
+289	7	32149	133	145	108	14	moved right
+289	8	1394	85	165	44	78	moved right
+289	9	32150	133	165	108	14	moved right
+289	10	1396	85	185	44	78	moved right
+289	11	32151	133	185	108	14	moved right
+289	18	1418	105	225	26	16	26 wide needed; was 24, grows both sides
+289	19	32152	153	226	88	14	moved right
+289	20	1	121	256	40	16	moved right
+289	21	2	165	256	40	16	moved right
+289	22	1657	209	256	40	16	moved right
+289	23	1722	8	72	241	136	grows with the dialog
+289	27	20022	85	40	29	8	moved right
+289	28	10019	71	40	9	8	moved right
+289	30	20024	85	52	29	8	moved right
+289	31	10020	71	52	9	8	moved right
+289	32	10022	135	17	24	8	moved right
+289	33	10023	135	28	24	8	moved right
+289	34	10034	135	39	24	8	official 24 wide, then: moved right
+289	35	10025	135	50	24	8	official 24 wide, then: moved right
+289	36	10026	195	17	24	8	moved right
+289	37	10027	195	28	24	8	moved right
+289	38	10028	195	39	24	8	official 24 wide, then: moved right
+289	39	10029	195	49	24	8	official 24 wide, then: moved right
+289	40	20026	161	17	17	8	moved right
+289	41	1756	129	4	120	64	moved right
+289	42	1090	8	28	113	40	grows with the dialog
+289	43	20027	161	28	17	8	moved right
+289	44	20029	161	39	17	8	official 17 wide, then: moved right
+289	45	20030	161	51	17	8	official 17 wide, then: moved right
+289	46	20034	222	17	17	8	official 17 wide, then: moved right
+289	49	20037	223	50	21	8	official 21 wide, then: moved right
+289	51	10021	85	88	44	12	moved right
+289	52	10032	133	88	96	12	moved right
+289	54	32330	65	8	56	16	moved right
+289	59	32335	61	225	40	16	moved right
+289	60	1758	8	212	129	36	grows with the dialog
+289	61	32336	145	212	104	36	moved right
 296	-	-	0	0	167	122	widened by 1 for its text
 296	0	32257	117	12	40	16	moved right
 296	1	32258	117	32	40	16	moved right
@@ -250,9 +486,17 @@ dialog	index	id	x	y	cx	cy	reason
 296	11	10004	97	20	8	8	moved right
 296	13	1724	8	44	101	28	grows with the dialog
 296	14	1726	8	80	101	32	grows with the dialog
-297	0	32276	8	8	56	16	56 wide needed; takes the room from the name box right of it; was 52, grows right
+297	-	-	0	0	192	86	widened by 2 for its text
+297	0	32276	8	8	56	16	56 wide needed; no free space, the dialog widens by 2; was 52, grows right
+297	1	1	138	8	40	16	moved right
+297	2	2	138	28	40	16	moved right
+297	3	32272	138	48	40	16	moved right
+297	4	1722	8	32	66	44	grows with the dialog
 297	5	10002	15	60	27	8	27 wide needed; was 26, grows left
-297	11	32277	68	9	60	16	grows with the dialog
+297	8	10004	62	60	8	8	moved right
+297	9	32275	90	52	31	8	moved right
+297	10	1724	82	32	48	44	moved right
+297	11	32277	66	9	64	16	moved right
 298	6	10002	23	84	27	8	27 wide needed; was 26, grows left
 299	-	-	0	0	207	159	official
 299	0	5605	3	5	65	84	official
@@ -342,8 +586,12 @@ dialog	index	id	x	y	cx	cy	reason
 305	1	1437	8	15	42	10	official
 305	3	1438	71	15	39	10	official
 305	4	10001	51	15	15	10	official
-309	0	1493	8	8	56	16	56 wide needed; takes the room from the name box right of it; was 52, grows right
-309	5	1500	68	8	68	16	grows with the dialog
+309	-	-	0	0	148	118	widened by 2 for its text
+309	0	1493	8	8	56	16	56 wide needed; no free space, the dialog widens by 2; was 52, grows right
+309	2	2	53	92	40	16	moved right
+309	3	1495	98	92	40	16	moved right
+309	4	5649	9	32	128	52	moved right
+309	5	1500	66	8	72	16	moved right
 319	-	-	0	0	187	139	widened by 13 for its text
 319	0	1466	124	8	53	16	no need; one of 6 aligned buttons growing to 53; no free space, the dialog widens by 13; was 40, grows right
 319	1	1467	124	28	53	16	no need; one of 6 aligned buttons growing to 53; no free space, the dialog widens by 13; was 40, grows right
@@ -361,8 +609,13 @@ dialog	index	id	x	y	cx	cy	reason
 354	1	10002	48	11	140	8	official
 354	2	10003	36	54	163	8	official
 354	4	65535	80	32	84	8	official
-378	0	1577	12	12	56	14	56 wide needed; takes the room from the name box right of it; was 50, grows right
-378	1	1578	74	12	54	12	grows with the dialog
+378	-	-	0	0	200	83	widened by 2 for its text
+378	0	1577	12	12	56	14	56 wide needed; no free space, the dialog widens by 2; was 50, grows right
+378	1	1578	70	12	60	12	moved right
+378	2	4294967295	12	36	118	36	grows with the dialog
+378	4	1580	74	52	43	10	moved right
+378	5	1581	142	12	50	14	moved right
+378	6	1	142	32	50	14	moved right
 381	0	1493	8	8	56	16	56 wide needed; was 52, grows right
 382	5	65535	8	124	16	8	16 wide needed; was 15, grows right
 409	-	-	0	0	163	146	widened by 2 for its text
@@ -394,10 +647,14 @@ dialog	index	id	x	y	cx	cy	reason
 409	36	1492	42	96	32	8	official
 409	38	1505	90	107	24	8	moved right
 410	7	1551	13	72	127	24	official
-411	0	1594	8	8	56	16	56 wide needed; one of 2 aligned buttons growing to 56; takes the room from the name box right of it; was 52, grows right
-411	1	1595	8	28	56	16	56 wide needed; one of 2 aligned buttons growing to 56; takes the room from the name box right of it; was 52, grows right
-411	5	1596	68	8	68	16	grows with the dialog
-411	6	1597	68	28	68	16	grows with the dialog
+411	-	-	0	0	148	136	widened by 2 for its text
+411	0	1594	8	8	56	16	56 wide needed; one of 2 aligned buttons growing to 56; no free space, the dialog widens by 2; was 52, grows right
+411	1	1595	8	28	56	16	56 wide needed; one of 2 aligned buttons growing to 56; no free space, the dialog widens by 2; was 52, grows right
+411	3	2	53	112	40	16	moved right
+411	4	1599	98	112	40	16	moved right
+411	5	1596	66	8	72	16	moved right
+411	6	1597	66	28	72	16	moved right
+411	7	5652	9	52	128	52	moved right
 422	0	1605	7	7	18	9	official
 422	1	1606	31	7	168	8	official
 422	2	1607	7	21	18	10	official
@@ -415,28 +672,76 @@ dialog	index	id	x	y	cx	cy	reason
 425	11	1630	106	112	40	10	moved right
 425	12	1620	161	17	49	16	official 49 wide, then: moved right
 425	13	1	161	41	50	14	official 50 wide, then: moved right
-426	1	1435	43	23	118	8	official 122 wide, then: grows with the dialog
-426	2	10019	8	23	32	8	official 28 wide, then: 32 wide needed; takes the room from the name box right of it; was 28, grows right
-426	3	1437	43	34	130	8	official 134 wide, then: grows with the dialog
-426	4	10016	8	34	32	8	official 28 wide, then: 32 wide needed; takes the room from the name box right of it; was 28, grows right
+426	-	-	0	0	185	156	widened by 3 for its text
+426	1	1435	42	23	122	8	official 122 wide, then: moved right
+426	2	10019	8	23	32	8	official 28 wide, then: 32 wide needed; no free space, the dialog widens by 3; was 28, grows right
+426	3	1437	42	34	134	8	official 134 wide, then: moved right
+426	4	10016	8	34	32	8	official 28 wide, then: 32 wide needed; was 28, grows right
 426	5	10017	8	45	48	8	official 43 wide, then: 48 wide needed; was 43, grows right
 426	14	10018	8	97	48	8	official 44 wide, then: 48 wide needed; was 44, grows right
+426	19	1	137	132	40	16	moved right
 431	2	1635	80	164	64	16	64 wide needed; was 60, grows right
-435	0	1693	12	12	48	16	48 wide needed; one of 6 aligned buttons growing to 48; takes the room from the name box right of it; was 44, grows right
-435	1	1694	12	32	48	16	48 wide needed; one of 6 aligned buttons growing to 48; takes the room from the name box right of it; was 44, grows right
-435	2	1695	12	52	48	16	48 wide needed; one of 6 aligned buttons growing to 48; takes the room from the name box right of it; was 44, grows right
-435	3	1696	12	88	48	16	48 wide needed; one of 6 aligned buttons growing to 48; takes the room from the name box right of it; was 44, grows right
-435	4	1697	12	108	48	16	47 wide needed; one of 6 aligned buttons growing to 48; takes the room from the name box right of it; was 44, grows right
-435	5	1698	12	128	48	16	46 wide needed; one of 6 aligned buttons growing to 48; takes the room from the name box right of it; was 44, grows right
-435	8	1699	64	12	56	15	grows with the dialog
-435	9	1700	64	32	56	15	grows with the dialog
-435	10	1701	64	52	56	15	grows with the dialog
-435	11	1702	64	88	56	15	grows with the dialog
-435	12	1703	64	108	56	15	grows with the dialog
-435	13	1704	64	128	56	15	grows with the dialog
-436	2	1705	8	8	55	16	55 wide needed; takes the room from the name box right of it; was 52, grows right
-436	20	1728	104	225	26	16	26 wide needed; was 24, grows right
-436	53	1706	67	8	53	16	grows with the dialog
+435	-	-	0	0	184	155	widened by 2 for its text
+435	0	1693	12	12	48	16	48 wide needed; one of 6 aligned buttons growing to 48; no free space, the dialog widens by 2; was 44, grows right
+435	1	1694	12	32	48	16	48 wide needed; one of 6 aligned buttons growing to 48; no free space, the dialog widens by 2; was 44, grows right
+435	2	1695	12	52	48	16	48 wide needed; one of 6 aligned buttons growing to 48; no free space, the dialog widens by 2; was 44, grows right
+435	3	1696	12	88	48	16	48 wide needed; one of 6 aligned buttons growing to 48; no free space, the dialog widens by 2; was 44, grows right
+435	4	1697	12	108	48	16	47 wide needed; one of 6 aligned buttons growing to 48; no free space, the dialog widens by 2; was 44, grows right
+435	5	1698	12	128	48	16	46 wide needed; one of 6 aligned buttons growing to 48; no free space, the dialog widens by 2; was 44, grows right
+435	6	1	130	12	44	16	moved right
+435	7	2	130	52	44	16	moved right
+435	8	1699	62	12	60	15	moved right
+435	9	1700	62	32	60	15	moved right
+435	10	1701	62	52	60	15	moved right
+435	11	1702	62	88	60	15	moved right
+435	12	1703	62	108	60	15	moved right
+435	13	1704	62	128	60	15	moved right
+435	14	1746	130	32	44	16	moved right
+436	-	-	0	0	259	279	widened by 1 for its text
+436	0	1	169	256	40	16	moved right
+436	1	2	211	256	40	16	moved right
+436	2	1705	8	8	55	16	55 wide needed; no free space, the dialog widens by 1; was 52, grows right
+436	4	1734	85	105	44	78	moved right
+436	5	1739	133	105	108	14	moved right
+436	6	1735	85	125	44	78	moved right
+436	7	1740	133	125	108	14	moved right
+436	8	1736	85	145	44	78	moved right
+436	9	1741	133	145	108	14	moved right
+436	10	1737	85	165	44	78	moved right
+436	11	1742	133	165	108	14	moved right
+436	12	1738	85	185	44	78	moved right
+436	13	1743	133	185	108	14	moved right
+436	20	1728	105	225	26	16	26 wide needed; was 24, grows both sides
+436	21	1744	153	226	88	14	moved right
+436	22	1722	8	72	241	136	grows with the dialog
+436	26	1708	85	40	29	8	moved right
+436	27	10019	71	40	9	8	moved right
+436	29	1710	85	52	29	8	moved right
+436	30	10020	71	52	9	8	moved right
+436	31	10022	135	18	24	8	moved right
+436	32	10023	135	30	24	8	moved right
+436	33	10034	135	42	24	8	moved right
+436	34	10025	135	54	24	8	moved right
+436	35	10026	195	18	24	8	moved right
+436	36	10027	195	30	24	8	moved right
+436	37	10028	195	43	24	8	moved right
+436	38	10029	195	54	24	8	moved right
+436	39	1711	161	18	17	8	moved right
+436	40	1756	129	4	120	64	moved right
+436	41	1090	8	28	113	40	grows with the dialog
+436	42	1712	161	30	17	8	moved right
+436	43	1713	161	42	17	8	moved right
+436	44	1714	161	54	17	8	moved right
+436	45	1715	224	18	17	8	moved right
+436	46	1716	224	30	17	8	moved right
+436	47	1717	224	42	17	8	moved right
+436	48	1718	220	54	21	8	moved right
+436	50	10021	85	88	44	12	moved right
+436	51	10032	133	88	96	12	moved right
+436	53	1706	65	8	56	16	moved right
+436	58	1726	61	225	40	16	moved right
+436	59	1758	8	212	129	36	grows with the dialog
+436	60	1745	145	212	104	36	moved right
 452	1	65535	167	7	92	60	official
 461	2	1976	16	128	48	16	48 wide needed; one of 2 aligned buttons growing to 48; was 44, grows right
 461	3	1977	16	148	48	16	no need; one of 2 aligned buttons growing to 48; was 44, grows right

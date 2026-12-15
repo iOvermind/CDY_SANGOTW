@@ -173,46 +173,37 @@ class Fitter:
             self.rect[i] = r
         return False
 
-    def take(self, members, width):
-        """Widen members to width in place, each taking the room from the textless static (the game fills
-        it) just right of it on its row, which keeps its right edge. True if placed."""
-        old = list(self.rect)
-        for i in members:
-            x, y, cx, cy = self.rect[i]
-            by = width - cx
-            right = [j for j, c in enumerate(self.controls) if c.cls == 'static' and not c.text
-                     and c.style & SS_TYPE not in SS_FRAMES and self.rect[j][0] >= x + cx
-                     and self.rect[j][1] < y + cy and y < self.rect[j][1] + self.rect[j][3]]
-            if not right:
-                self.rect = old
-                return False
-            j = min(right, key=lambda j: self.rect[j][0])
-            nx, ny, ncx, ncy = self.rect[j]
-            if ncx - by < 40:
-                self.rect = old
-                return False
-            self.rect[j] = (nx + by, ny, ncx - by, ncy)
-            self.rect[i] = (x, y, width, cy)
-        if all(self.free(j, self.rect[j]) for j in range(len(self.rect)) if self.rect[j] != old[j]):
-            return True
-        self.rect = old
-        return False
-
     def spread(self, members, width):
-        """Widen members to width in place by moving every control right of them right, growing the group
-        boxes and frames across that line and the dialog with them, by as little as frees the room. The
-        amount moved, or None (all rects as before)."""
+        """Widen members to width in place and the dialog with them, by as little as frees the room: every
+        control right of them moves right, and the group boxes and frames across that line grow. A row of
+        push buttons the line crosses (確定 取消 說明 below) spreads over the new width, its first staying
+        and its last moving the whole amount, so its spacing stays even; a picture it crosses moves half,
+        staying centred. The amount, or None (all rects as before)."""
         cut = max(self.rect[i][0] + self.rect[i][2] for i in members)
         old, dialog = list(self.rect), self.dialog
+        rows = {}
+        for j, c in enumerate(self.controls):
+            if j not in members and kind(c) == 'push':
+                rows.setdefault((old[j][1], old[j][2], old[j][3]), []).append(j)
+        rank = {}
+        for row in rows.values():
+            row.sort(key=lambda j: old[j][0])
+            if len(row) > 1 and old[row[0]][0] < cut <= old[row[-1]][0]:
+                rank.update({j: (k, len(row) - 1) for k, j in enumerate(row)})
         for by in range(1, width - min(self.rect[i][2] for i in members) + GAP + 1):
             for j, (x, y, cx, cy) in enumerate(old):
                 c = self.controls[j]
                 if j in members:
                     self.rect[j] = (x, y, width, cy)
+                elif j in rank:
+                    k, n = rank[j]
+                    self.rect[j] = (x + round(by * k / n), y, cx, cy)
                 elif x >= cut:
                     self.rect[j] = (x + by, y, cx, cy)
                 elif x + cx > cut and (is_group(c) or c.cls == 'static' and c.style & SS_TYPE in SS_FRAMES):
                     self.rect[j] = (x, y, cx + by, cy)
+                elif x + cx > cut and c.cls == 'VOCtrl':
+                    self.rect[j] = (x + by // 2, y, cx, cy)
             self.dialog = dialog[:2] + (dialog[2] + by, dialog[3])
             if all(self.free(j, self.rect[j]) for j in range(len(self.rect)) if self.rect[j] != old[j]):
                 return by
@@ -251,14 +242,12 @@ def fit(layout, texts, fonts, spread=True):
         tries = [(group, width)] + ([([i], wants[i])] if len(group) > 1 else [])
         for members, w in tries:
             how = ('grow' if f.grow(members, w) else
-                   'take' if f.take(members, w) else
                    'spread' if spread and (by := f.spread(members, w)) else None)
             if how:
                 for j in members:
                     moved[j] = (f'{wants[j]} wide needed' if j in wants else 'no need') + \
                                (f'; one of {len(members)} aligned buttons growing to {w}' if len(members) > 1 else '') + \
-                               {'grow': '', 'take': '; takes the room from the name box right of it',
-                                'spread': f'; no free space, the dialog widens by {by}' if how == 'spread' else ''}[how]
+                               (f'; no free space, the dialog widens by {by}' if how == 'spread' else '')
                 done.update(members)
                 break
         else:
