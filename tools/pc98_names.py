@@ -29,6 +29,7 @@ TABLES = {
     'san2': [('B', f'SNDATA{n}.CIM', 30, 255, 43, 20, 6, 27, 7) for n in range(1, 7)] + [
         ('A', 'MAIN.EXE', 0x360A2 + 30, 255, 43, 20, 6, 27, 7),    # SNDATA1's copy, the defaults
         ('A', 'MAIN.EXE', 0x39A24, 16, 24, 2, 12, 15, 9),           # treasures
+        ('A', 'TAIKI.DAT', 0x25, 418, 46, 0, 6, 7, 7),             # officers waiting to appear (088B:0A2F)
     ],
 }
 # Other kana readings, emptied: (disk, file, offset, bytes)
