@@ -20,7 +20,7 @@ slots from the last one back, so the translation, which takes them from the firs
 only the least used picker characters give way when it grows.
 
 The new code replaces whole routines (REGIONS); the MZ relocations inside them go and the new far calls'
-come in (nasm's map file names them RELOC_n)."""
+come in (the source labels them ..@RELOC_n, nasm's map file lists them)."""
 import collections, csv, glob, hashlib, json, os, re, struct, subprocess, sys, tempfile
 sys.path.insert(0, os.path.dirname(__file__))
 import pc98_text as T
