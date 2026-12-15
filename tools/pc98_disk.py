@@ -1,5 +1,6 @@
 """Files in a PC-98 2HD floppy image (raw 1024-byte sectors, FAT12, root directory only), read and rewritten
-in place: a file keeps its size and clusters, so the image keeps its size and layout.
+in place: a file keeps its size and clusters, so the image keeps its size and layout. A new file goes into
+the first free directory entry and clusters; the files there stay where they are.
 
 San1 and San2 keep their game disks this way inside the emulator exe (see docs/notes/san1-survey.md,
 san2-survey.md); the decoded images are what the emulator boots."""
@@ -16,6 +17,7 @@ class Disk:
         else:
             bps, spc, res, nf, nroot, _tot, _med, spf = struct.unpack_from('<HBHBHHBH', self.d, 11)
         self.bps, self.spc = bps, spc
+        self.fats = [(res + k * spf) * bps for k in range(nf)]
         self.fat = bytes(self.d[res * bps:(res + spf) * bps])
         self.root = (res + nf * spf) * bps
         self.nroot = nroot
@@ -68,3 +70,27 @@ class Disk:
         for a, n in spans:
             self.d[a:a + n] = body[k:k + n]
             k += n
+
+    def add(self, name, body):
+        """A new file in the root directory: name as 8.3, its clusters the first free ones."""
+        assert name not in self.entries(), f'{name}: already there'
+        base, _, ext = name.partition('.')
+        n = self.spc * self.bps
+        count = len(self.fat) * 2 // 3
+        clusters = (len(self.d) - self.data) // n + 2
+        free = [c for c in range(2, min(count, clusters)) if self._next(c) == 0][:max(1, -(-len(body) // n))]
+        assert len(free) * n >= len(body), f'{name}: {len(body)} bytes, disk full'
+        fat = bytearray(self.fat)
+        for k, c in enumerate(free):
+            v = free[k + 1] if k + 1 < len(free) else 0xFFF
+            old = struct.unpack_from('<H', fat, c * 3 // 2)[0]
+            new = (old & 0x000F) | (v << 4) if c & 1 else (old & 0xF000) | v
+            struct.pack_into('<H', fat, c * 3 // 2, new)
+            self.d[self.data + (c - 2) * n:self.data + (c - 1) * n] = body[k * n:(k + 1) * n].ljust(n, b'\0')
+        self.fat = bytes(fat)
+        for at in self.fats:
+            self.d[at:at + len(fat)] = fat
+        slot = next(i for i in range(self.nroot) if self.d[self.root + i * 32] in (0, 0xE5))
+        e = base.ljust(8).encode('ascii') + ext.ljust(3).encode('ascii') + bytes([0x20]) + bytes(14)
+        e += struct.pack('<HI', free[0], len(body))
+        self.d[self.root + slot * 32:self.root + slot * 32 + 32] = e

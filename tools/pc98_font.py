@@ -1,7 +1,7 @@
 """The PC-98 character ROM as a 2048x2048 1-bit BMP (the layout NP2kai reads as font.bmp and the San1/San2
 emulator builds in memory), every glyph drawn in one Traditional Chinese font.
 
-  python tools/pc98_font.py OUT.bmp CODES.tsv
+  python tools/pc98_font.py OUT.bmp CODES.tsv [CODES.tsv ...]
 
 Layout: ANK 8x16 in the top 16 rows, x = code * 8; kanji 16x16 at x = (JIS first byte - 0x20) * 16,
 y = JIS second byte * 16; ink is a 0 bit. A code drawn: its own Shift-JIS character, or the character
@@ -64,8 +64,8 @@ def drawer(im):
     return draw
 
 
-def build(out, codes_tsv):
-    own = own_codes(codes_tsv)
+def build(out, *codes_tsvs):
+    own = {k: v for t in codes_tsvs for k, v in own_codes(t).items()}
     im = Image.new('1', (2048, 2048), 1)
     draw = drawer(im)
 
