@@ -14,6 +14,7 @@ Usage: python3 -I tools/dialog_fit.py <san6_dump.bin>             (writes the ts
 import dataclasses, math, os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 import rsrc
+import os
 from build_rsrc import GEOMETRY, GEOMETRY_HEADER, OFFICIAL_LAYOUT, geometry_row, load_geometry, load_tsv
 from extract_rsrc import translatable
 
@@ -129,6 +130,9 @@ class Fitter:
         self.controls, self.dialog = layout.controls, layout.rect
         self.orig = [c.rect for c in self.controls]
         self.rect = list(self.orig)
+        vis = [c.rect for c in self.controls if c.style & 0x10000000 and c.rect[2] > 0]
+        self.L0 = min(r[0] for r in vis) if vis else 2
+        self.R0 = self.dialog[2] - max(r[0] + r[2] for r in vis) if vis else 2
 
     def bounds(self, i):
         """(left, right) the control may span: its smallest group box's inside, else the dialog."""
@@ -139,7 +143,7 @@ class Fitter:
             g = min(groups, key=lambda r: r[2] * r[3])
             lo, hi = g[0] + 2, g[0] + g[2] - 2
         else:
-            lo, hi = 2, self.dialog[2] - 2
+            lo, hi = self.L0, self.dialog[2] - self.R0
         return min(lo, o[0]), max(hi, o[0] + o[2])
 
     def free(self, i, r):
@@ -167,6 +171,31 @@ class Fitter:
                 return True
         for i, r in old.items():
             self.rect[i] = r
+        return False
+
+    def take(self, members, width):
+        """Widen members to width in place, each taking the room from the textless static (the game fills
+        it) just right of it on its row, which keeps its right edge. True if placed."""
+        old = list(self.rect)
+        for i in members:
+            x, y, cx, cy = self.rect[i]
+            by = width - cx
+            right = [j for j, c in enumerate(self.controls) if c.cls == 'static' and not c.text
+                     and c.style & SS_TYPE not in SS_FRAMES and self.rect[j][0] >= x + cx
+                     and self.rect[j][1] < y + cy and y < self.rect[j][1] + self.rect[j][3]]
+            if not right:
+                self.rect = old
+                return False
+            j = min(right, key=lambda j: self.rect[j][0])
+            nx, ny, ncx, ncy = self.rect[j]
+            if ncx - by < 40:
+                self.rect = old
+                return False
+            self.rect[j] = (nx + by, ny, ncx - by, ncy)
+            self.rect[i] = (x, y, width, cy)
+        if all(self.free(j, self.rect[j]) for j in range(len(self.rect)) if self.rect[j] != old[j]):
+            return True
+        self.rect = old
         return False
 
     def spread(self, members, width):
@@ -219,18 +248,19 @@ def fit(layout, texts, fonts, spread=True):
             continue
         group = stack(layout.controls, i)
         width = max(wants.get(j, f.rect[j][2]) for j in group)
-        if len(group) > 1 and f.grow(group, width):
-            for j in group:
-                moved[j] = (f'{wants[j]} wide needed' if j in wants else 'no need') + \
-                           f'; one of {len(group)} aligned buttons growing to {width}'
-            done.update(group)
-            continue
-        if f.grow([i], wants[i]):
-            moved[i] = f'{wants[i]} wide needed'
-        elif spread and (by := f.spread(group, width)):
-            for j in group:
-                moved[j] = f'{wants.get(j, width)} wide needed; no free space, the dialog widens by {by}'
-            done.update(group)
+        tries = [(group, width)] + ([([i], wants[i])] if len(group) > 1 else [])
+        for members, w in tries:
+            how = ('grow' if f.grow(members, w) else
+                   'take' if f.take(members, w) else
+                   'spread' if spread and (by := f.spread(members, w)) else None)
+            if how:
+                for j in members:
+                    moved[j] = (f'{wants[j]} wide needed' if j in wants else 'no need') + \
+                               (f'; one of {len(members)} aligned buttons growing to {w}' if len(members) > 1 else '') + \
+                               {'grow': '', 'take': '; takes the room from the name box right of it',
+                                'spread': f'; no free space, the dialog widens by {by}' if how == 'spread' else ''}[how]
+                done.update(members)
+                break
         else:
             unfixable.append((i, f'needs {wants[i]} wide, has {f.orig[i][2]}; no free space'))
         done.add(i)
@@ -266,6 +296,9 @@ def official(name, layout, base):
     return dataclasses.replace(layout, controls=controls, rect=rects.get(None, (None, layout.rect))[1])
 
 
+MANUAL = os.path.join(os.path.dirname(GEOMETRY), 'dialog_manual.tsv')
+
+
 def main(image):
     rows, unfixable, measured, cramped, grown = [GEOMETRY_HEADER], [], 0, 0, []
     base = load_geometry(OFFICIAL_LAYOUT)
@@ -287,6 +320,10 @@ def main(image):
             if r != c.rect:
                 rows.append(geometry_row(name, c.index, c.id, r, why))
         unfixable += [(name, i, texts[i], why) for i, why in bad]
+    # rects set by hand (dialog_manual.tsv, same columns) replace the computed ones of the same control
+    manual = open(MANUAL, encoding='utf-8').read().splitlines()[1:]
+    keys = {tuple(r.split('\t')[:2]) for r in manual}
+    rows = [r for r in rows if tuple(r.split('\t')[:2]) not in keys] + manual
     with open(GEOMETRY, 'w', encoding='utf-8') as f:
         f.write('\n'.join(rows) + '\n')
     print(f'{measured} controls measured, {cramped} too narrow on their base layout, '
