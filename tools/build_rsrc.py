@@ -111,7 +111,11 @@ def main(image, outdir, tsv=TSV, rc_name='san6cht.rc'):
                 print(f'warning {t.key}: not Big5: {"".join(not_big5(tc))}', file=sys.stderr)
             replace[t.key] = tc
             used.add(t.key)
-        replace.update(rsrc.fonts(tokens))
+        fonts = rsrc.fonts(tokens)
+        if tsv == TSV:  # San6: 細明體, whose figures keep a gap at each side; 新細明體's 0 fills its width and the
+            # last of right-aligned figures lost its right edge at a 150% screen. Their Chinese is the same.
+            fonts = {k: 'MingLiU' if v == 'PMingLiU' else v for k, v in fonts.items()}
+        replace.update(fonts)
         built = rsrc.build(tokens, replace)
         if rtype == rsrc.RT_DIALOG and name in geometry:
             built, wrong = placed(built, geometry.pop(name))

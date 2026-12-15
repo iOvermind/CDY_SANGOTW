@@ -151,7 +151,7 @@ dialog	index	id	x	y	cx	cy	reason
 277	39	20144	163	133	17	8	official
 277	40	10011	28	144	16	8	official
 277	41	20117	49	144	13	8	official
-277	42	20121	70	144	13	8	official
+277	42	20121	71	144	13	8	official, but at 71 like the rows above: at 70 the / box before it covered its first figure
 277	43	10016	92	144	16	8	official
 277	44	20142	115	143	17	8	official
 277	45	10024	140	144	16	8	official
