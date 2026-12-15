@@ -476,7 +476,13 @@ static HFONT make_font(const LOGFONTA *a) {
     int cjk = cs == SHIFTJIS_CHARSET || cs == CHINESEBIG5_CHARSET || cs == GB2312_CHARSET || cs == HANGEUL_CHARSET;
     int ui = g_ui_face[0] && !lstrcmpiW(orig, g_ui_face); /* on Japanese Windows MS UI Gothic, so substituted */
     int sub = cs != SYMBOL_CHARSET && (cjk || japanese_face(orig) || ui);
+    /* Windows' UI font becomes the fixed face: its Chinese is the same, and its figures keep a gap at each side,
+       where the proportional face's 0 fills its width and runs into the next at 150% (San6's info panel). */
+#ifdef SAN6
+    int prop = !ui && proportional(a, orig);
+#else
     int prop = ui || proportional(a, orig);
+#endif
     w.lfCharSet = sub ? CHINESEBIG5_CHARSET : cs;
     lstrcpynW(w.lfFaceName, sub ? (prop ? g_face_prop : g_face) : orig, LF_FACESIZE);
     char face[LF_FACESIZE * 3], to[LF_FACESIZE * 3];
