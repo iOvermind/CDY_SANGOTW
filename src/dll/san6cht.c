@@ -38,6 +38,7 @@
 #include <commctrl.h>
 #include <shlobj.h>
 #include <mmsystem.h>
+#include <digitalv.h>
 #include <stdio.h>
 #include <stdarg.h>
 #include <stddef.h>
@@ -1249,6 +1250,9 @@ static int fitting(int want, int w, int h, int fw, int fh) {
     return want;
 }
 
+#if defined(VIEW) && defined(PROXY_DDRAW)
+static void present_all(void);
+#endif
 static LRESULT CALLBACK main_proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
     if (m == WM_COMMAND && view_command(h, wp)) return 0;
     if (m == WM_INITMENUPOPUP) view_popup((HMENU)wp);
@@ -1263,6 +1267,13 @@ static LRESULT CALLBACK main_proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
             if (pts[i]->x > fw && pts[i]->y > fh && pts[i]->x < 4096) pts[i]->x = up(pts[i]->x - fw) + fw, pts[i]->y = up(pts[i]->y - fh) + fh;
         return r;
     }
+#if defined(VIEW) && defined(PROXY_DDRAW)
+    if (m == WM_PAINT) {
+        LRESULT r = CallWindowProcA(g_main_proc, h, m, wp, lp);
+        present_all(); /* the whole picture again: after the 畫面 menu, or the window uncovered */
+        return r;
+    }
+#endif
     if (scaled(h) && ((m >= WM_MOUSEFIRST && m <= WM_MOUSELAST && m != WM_MOUSEWHEEL && m != 0x020E /* WM_MOUSEHWHEEL */) || m == WM_SIZE))
         lp = MAKELPARAM(down((short)LOWORD(lp)), down((short)HIWORD(lp)));
     return CallWindowProcA(g_main_proc, h, m, wp, lp);
@@ -1338,6 +1349,30 @@ static BOOL WINAPI hk_SetWindowPos(HWND h, HWND after, int x, int y, int cx, int
 }
 
 /* The game centres its window in the work area by its own size: centred again by the real one. */
+#if defined(VIEW) && defined(PROXY_DDRAW)
+/* San4's opening movie: Windows' player draws the film at its own size in the window San4 gives it. The window
+ * is enlarged with the picture (hk_MoveWindow) and the film stretched to it here. */
+static MCIDEVICEID g_movie;
+static MCIERROR mci(MCIDEVICEID id, UINT m, DWORD_PTR fl, DWORD_PTR p) {
+    static MCIERROR(WINAPI * f)(MCIDEVICEID, UINT, DWORD_PTR, DWORD_PTR);
+    if (!f) f = (void *)GetProcAddress(GetModuleHandleA("winmm.dll"), "mciSendCommandA");
+    return f(id, m, fl, p);
+}
+static MCIERROR WINAPI hk_mciSendCommandA(MCIDEVICEID id, UINT m, DWORD_PTR fl, DWORD_PTR p) {
+    MCIERROR r = mci(id, m, fl, p);
+    if (!r && m == MCI_OPEN && (fl & MCI_DGV_OPEN_PARENT)) g_movie = ((MCI_OPEN_PARMSA *)p)->wDeviceID;
+    else if (m == MCI_CLOSE && id == g_movie) g_movie = 0;
+    return r;
+}
+static void movie_fill(HWND h) {
+    RECT c;
+    if (!g_movie || !GetClientRect(h, &c)) return;
+    MCI_DGV_PUT_PARMS put = {0, {0, 0, c.right, c.bottom}}; /* MCI's rects: left, top, width, height */
+    MCIERROR e = mci(g_movie, MCI_PUT, MCI_DGV_PUT_DESTINATION | MCI_DGV_RECT, (DWORD_PTR)&put);
+    slog("movie: film stretched to %ldx%ld (%lu)", c.right, c.bottom, e);
+}
+#endif
+
 static BOOL WINAPI hk_MoveWindow(HWND h, int x, int y, int cx, int cy, BOOL paint) {
 #ifdef VIEW_PANE
     if (h == g_frame) slog("MoveWindow frame %dx%d from %s", cx, cy, caller(__builtin_return_address(0)));
@@ -1348,6 +1383,14 @@ static BOOL WINAPI hk_MoveWindow(HWND h, int x, int y, int cx, int cy, BOOL pain
         frame(h, &fw, &fh);
         g_scale = fitting(g_want, cx - fw, cy - fh, fw, fh);
     }
+#if defined(VIEW) && defined(PROXY_DDRAW)
+    /* The opening movie's window, placed by San4 in its client: enlarged with the picture, the film with it */
+    if (h && g_main && GetParent(h) == g_main && (GetWindowLongA(h, GWL_STYLE) & WS_CHILD)) {
+        BOOL r = MoveWindow(h, up(x), up(y), up_len(x, cx), up_len(y, cy), paint);
+        movie_fill(h);
+        return r;
+    }
+#endif
     if (scaled(h)) {
         int fw, fh;
         frame(h, &fw, &fh);
@@ -2633,6 +2676,9 @@ static Hook g_hooks[] = {
     /* As ddraw.dll the proxy is not the exe's winmm: reach timeGetTime through the import table. */
     {"winmm.dll", "timeGetTime", px_timeGetTime},
 #endif
+#if defined(VIEW) && defined(PROXY_DDRAW)
+    {"winmm.dll", "mciSendCommandA", hk_mciSendCommandA},
+#endif
 #if defined(SAN6) || defined(SAN3)
     {"kernel32.dll", "GetACP", hk_GetACP},
 #endif
@@ -2834,295 +2880,7 @@ static FARPROC real_proxy(const char *name) {
 
 /* The game asks for DirectDraw once SteamStub has unpacked it: a second chance for the import patch. */
 #if defined(VIEW) && defined(PROXY_DDRAW)
-/* ---- San4's picture through DirectDraw ------------------------------------------------------------
- * San4 draws into an off-screen surface and Blts it to the primary surface at its client's place on the
- * screen, at its own size. Everything that reaches the screen has to go through the primary surface: the
- * 256-colour compatibility layer keeps the primary's own copy and lays it over the window, so pixels drawn
- * there another way are wiped. Each Blt to the primary is given the enlarged rectangle, and DirectDraw
- * stretches. With filters, the picture is read (8 bits with the primary's palette), filtered, matched back
- * to the palette's nearest colours into a surface of our own, and that is Blt at full size. Slots of the
- * COM tables (vtables), which every object of a kind shares: IDirectDraw CreatePalette 5, CreateSurface 6;
- * IDirectDrawSurface Release 2, Blt 5, GetPalette 20, Lock 25, SetPalette 31, Unlock 32; IDirectDrawPalette
- * GetEntries 4, SetEntries 6.
- * The colours of a filtered picture are chosen from the palette of the moment, while San4 fades a picture in
- * and out by changing only the palette, after it has drawn it (all black at the start of a fade in). So each
- * change of the palette draws the whole last picture again with the new colours. */
-#include <ddraw.h>
-typedef HRESULT(WINAPI *CreateSurfaceFn)(void *, DDSURFACEDESC *, void **, void *);
-typedef HRESULT(WINAPI *BltFn)(void *, RECT *, void *, RECT *, DWORD, void *);
-typedef HRESULT(WINAPI *LockFn)(void *, RECT *, DDSURFACEDESC *, DWORD, HANDLE);
-typedef HRESULT(WINAPI *UnlockFn)(void *, void *);
-typedef HRESULT(WINAPI *GetPaletteFn)(void *, void **);
-typedef HRESULT(WINAPI *GetEntriesFn)(void *, DWORD, DWORD, DWORD, PALETTEENTRY *);
-typedef ULONG(WINAPI *ReleaseFn)(void *);
-typedef HRESULT(WINAPI *CreatePaletteFn)(void *, DWORD, PALETTEENTRY *, void **, void *);
-typedef HRESULT(WINAPI *SetEntriesFn)(void *, DWORD, DWORD, DWORD, PALETTEENTRY *);
-typedef HRESULT(WINAPI *SetPaletteFn)(void *, void *);
-static void *g_dd, *g_primary, *g_ours, *g_src;
-static int g_ours_w, g_ours_h, g_src_w, g_src_h, g_prim_w, g_prim_h;
-
-static void **vtable(void *obj) { return *(void ***)obj; }
-
-/* Each COM table slot we point at one of our functions, with the function that was there. The 256-colour
- * compatibility layer gives objects tables of their own (each palette, each primary surface), so the
- * function to call next is looked up by the table the object has. A table seen first with our function
- * already in it is a copy of one we changed: it gets that one's function.
- * The layer may also put its own function over ours later: that is its own 256-colour work, and the table
- * is left to it (taking it back made San4 write past its picture buffer). A table found with its first
- * function back in it, as when the layer makes a primary surface again, is taken again. When a call into
- * ours comes back into ours, the table's first function is called, so nothing calls round without end. */
-typedef struct { void **e; int slot; void *ours, *orig, *first; } Hooked;
-static Hooked g_hooked[64];
-static int g_nhooked;
-
-static void hook_slot(void *obj, int slot, void *f, const char *name) {
-    void **e = vtable(obj) + slot, *orig = *e;
-    if (orig == f) {
-        for (int i = 0; i < g_nhooked; i++)
-            if (g_hooked[i].e == e) return;
-        orig = NULL;
-        for (int i = 0; i < g_nhooked && !orig; i++)
-            if (g_hooked[i].ours == f) orig = g_hooked[i].first;
-        if (!orig) return;
-    }
-    Hooked *h = NULL;
-    for (int i = 0; i < g_nhooked && !h; i++)
-        if (g_hooked[i].e == e) h = &g_hooked[i];
-    if (!h) {
-        if (g_nhooked == sizeof g_hooked / sizeof *g_hooked) {
-            slog("DirectDraw %s: too many tables, not hooked", name);
-            return;
-        }
-        h = &g_hooked[g_nhooked++];
-        *h = (Hooked){e, slot, f, orig, orig};
-    } else if (orig != h->first) {
-        static int told;
-        if (told++ < 8) slog("DirectDraw %s: table %d is the layer's now, left to it", name, (int)(h - g_hooked) + 1);
-        return;
-    }
-    DWORD prot;
-    if (*e != f) {
-        if (!VirtualProtect(e, sizeof *e, PAGE_READWRITE, &prot)) return;
-        *e = f;
-        VirtualProtect(e, sizeof *e, prot, &prot);
-    }
-    slog("DirectDraw %s hooked (table %d)", name, (int)(h - g_hooked) + 1);
-}
-
-/* The function to call after ours (f) for obj: the one found in its table, or its table's first one when
- * ours is already running (depth > 0: the layer's function came back into ours); for a table not known,
- * the first one kept for f. */
-static void *next(void *obj, void *f, int depth) {
-    Hooked *any = NULL;
-    for (int i = 0; i < g_nhooked; i++) {
-        if (g_hooked[i].ours != f) continue;
-        if (g_hooked[i].e == vtable(obj) + g_hooked[i].slot) return depth ? g_hooked[i].first : g_hooked[i].orig;
-        if (!any) any = &g_hooked[i];
-    }
-    return any ? any->first : NULL;
-}
-static HRESULT WINAPI hk_CreateSurface(void *, DDSURFACEDESC *, void **, void *);
-static HRESULT WINAPI hk_Blt(void *, RECT *, void *, RECT *, DWORD, void *);
-/* How deep each of ours is in calling the next function: above 0, a call into ours came back from it. */
-static int g_in_blt, g_in_entries, g_in_palette, g_in_cpal, g_in_csurf;
-
-/* The next function for obj after ours (f), called with the depth counter in raised for the call. */
-#define CALL_NEXT(T, f, in, obj, ...)                                                                      \
-    (in++, g_r = ((T)next(obj, (void *)f, in - 1))(obj, __VA_ARGS__), in--, g_r)
-static HRESULT g_r;
-
-static HRESULT lock(void *surf, DDSURFACEDESC *d, DWORD fl) {
-    memset(d, 0, sizeof *d);
-    d->dwSize = sizeof *d;
-    return ((LockFn)vtable(surf)[25])(surf, NULL, d, fl | DDLOCK_WAIT, NULL);
-}
-static void unlock(void *surf) { ((UnlockFn)vtable(surf)[32])(surf, NULL); }
-
-/* The primary's palette as RGBQUADs; FALSE when it has none. */
-static BOOL primary_palette(RGBQUAD *pal) {
-    void *p = NULL;
-    PALETTEENTRY e[256];
-    BOOL ok = FALSE;
-    if (((GetPaletteFn)vtable(g_primary)[20])(g_primary, &p) == DD_OK && p) {
-        if (((GetEntriesFn)vtable(p)[4])(p, 0, 0, 256, e) == DD_OK) {
-            for (int i = 0; i < 256; i++) pal[i] = (RGBQUAD){e[i].peBlue, e[i].peGreen, e[i].peRed, 0};
-            ok = TRUE;
-        }
-        ((ReleaseFn)vtable(p)[2])(p);
-    }
-    return ok;
-}
-
-/* The palette index nearest an 0xRRGGBB colour, remembered per 15-bit colour until the palette changes;
- * match_palette is told the palette once per picture. */
-static unsigned char g_idx[32768];
-static unsigned short g_gen[32768], g_now = 1;
-
-static void match_palette(const RGBQUAD *pal) {
-    static RGBQUAD seen[256];
-    static int seen_ok;
-    if (seen_ok && !memcmp(seen, pal, sizeof seen)) return;
-    memcpy(seen, pal, sizeof seen);
-    seen_ok = 1;
-    if (++g_now == 0) memset(g_gen, 0, sizeof g_gen), g_now = 1;
-}
-
-static unsigned char nearest(uint32_t c, const RGBQUAD *pal) {
-    unsigned k = (c >> 9 & 0x7C00) | (c >> 6 & 0x3E0) | (c >> 3 & 0x1F);
-    if (g_gen[k] == g_now) return g_idx[k];
-    int r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255, best = 0;
-    long bd = 1L << 30;
-    for (int i = 0; i < 256; i++) {
-        long dr = r - pal[i].rgbRed, dg = g - pal[i].rgbGreen, db = b - pal[i].rgbBlue;
-        long dd = 3 * dr * dr + 4 * dg * dg + 2 * db * db;
-        if (dd < bd) bd = dd, best = i;
-    }
-    g_gen[k] = g_now;
-    return g_idx[k] = (unsigned char)best;
-}
-
-/* Our own 8-bit surface of at least w x h. */
-static BOOL own_surface(int w, int h) {
-    if (g_ours && w <= g_ours_w && h <= g_ours_h) return TRUE;
-    if (g_ours) ((ReleaseFn)vtable(g_ours)[2])(g_ours), g_ours = NULL;
-    DDSURFACEDESC d;
-    memset(&d, 0, sizeof d);
-    d.dwSize = sizeof d;
-    d.dwFlags = DDSD_CAPS | DDSD_WIDTH | DDSD_HEIGHT;
-    d.ddsCaps.dwCaps = DDSCAPS_OFFSCREENPLAIN | DDSCAPS_SYSTEMMEMORY;
-    d.dwWidth = w, d.dwHeight = h;
-    if (!g_dd || CALL_NEXT(CreateSurfaceFn, hk_CreateSurface, g_in_csurf, g_dd, &d, &g_ours, NULL) != DD_OK) return g_ours = NULL, FALSE;
-    g_ours_w = w, g_ours_h = h;
-    return TRUE;
-}
-
-/* The filtered picture of src (sr of it) Blt to r of the primary; FALSE to leave it to DirectDraw. */
-static BOOL present_filtered(void *src, RECT *r, const RECT *sr) {
-    DDSURFACEDESC d, o;
-    if (lock(src, &d, DDLOCK_READONLY) != DD_OK) return FALSE;
-    int bpp = d.ddpfPixelFormat.dwRGBBitCount, W = d.dwWidth, H = d.dwHeight;
-    RGBQUAD pal[256];
-    RECT s = sr ? *sr : (RECT){0, 0, W, H};
-    int cx = s.right - s.left, cy = s.bottom - s.top, k = g_scale, ow = cx * k, oh = cy * k;
-    const uint32_t *px = bpp == 8 && primary_palette(pal)
-        ? scale_pixels(cx, cy, d.lpSurface, d.lPitch, 0, W, H, bpp, pal, s.left, s.top, k) : NULL;
-    unlock(src);
-    static LONG told;
-    if (!InterlockedExchange(&told, 1)) slog("DirectDraw picture: %dx%d, %d bits%s", W, H, bpp, px ? "" : ", not filtered");
-    if (!px || !own_surface(ow, oh)) return FALSE;
-    g_src = src, g_src_w = W, g_src_h = H;
-    match_palette(pal);
-    if (lock(g_ours, &o, DDLOCK_WRITEONLY) != DD_OK) {
-        ((ReleaseFn)vtable(g_ours)[2])(g_ours), g_ours = NULL; /* lost: made again next time */
-        return FALSE;
-    }
-    for (int j = 0; j < oh; j++) {
-        unsigned char *row = (unsigned char *)o.lpSurface + (long)j * o.lPitch;
-        const uint32_t *in = px + (long)j * ow;
-        for (int i = 0; i < ow; i++) row[i] = nearest(in[i], pal);
-    }
-    unlock(g_ours);
-    RECT from = {0, 0, ow, oh};
-    return CALL_NEXT(BltFn, hk_Blt, g_in_blt, g_primary, r, g_ours, &from, DDBLT_WAIT, NULL) == DD_OK;
-}
-
-static int ceil_div(int a, int k) { return a >= 0 ? (a + k - 1) / k : -(-a / k); }
-static int floor_div(int a, int k) { return a >= 0 ? a / k : -((-a + k - 1) / k); }
-
-/* d, a rectangle of the primary in the game's own points (the client's origin plus its own size), and s, the
- * same pixels of the picture, cut to what fits in the primary once enlarged; r, the enlarged rectangle. The
- * client's origin on the screen stays, the client's own points are enlarged. The 256-colour layer's primary
- * is the screen, and it writes outside its memory for a rectangle past its edge, as when San4 changes to
- * 800 x 600 before its window is enlarged again. FALSE when nothing is left. */
-static BOOL enlarged(RECT *d, RECT *s, RECT *r) {
-    POINT o = {0, 0};
-    ClientToScreen(g_main, &o);
-    int k = g_scale;
-    if (g_prim_w > 0 && g_prim_h > 0) {
-        int x0 = o.x + ceil_div(-o.x, k), y0 = o.y + ceil_div(-o.y, k);
-        int x1 = o.x + floor_div(g_prim_w - o.x, k), y1 = o.y + floor_div(g_prim_h - o.y, k);
-        if (d->left < x0) s->left += x0 - d->left, d->left = x0;
-        if (d->top < y0) s->top += y0 - d->top, d->top = y0;
-        if (d->right > x1) s->right -= d->right - x1, d->right = x1;
-        if (d->bottom > y1) s->bottom -= d->bottom - y1, d->bottom = y1;
-    }
-    if (d->right <= d->left || d->bottom <= d->top) return FALSE;
-    *r = (RECT){o.x + up(d->left - o.x), o.y + up(d->top - o.y), o.x + up(d->right - o.x), o.y + up(d->bottom - o.y)};
-    return TRUE;
-}
-
-static HRESULT WINAPI hk_Blt(void *self, RECT *dst, void *src, RECT *sr, DWORD fl, void *fx) {
-    if (g_in_blt || self != g_primary || !g_main || !dst || (g_scale <= 1 && !g_filters))
-        return CALL_NEXT(BltFn, hk_Blt, g_in_blt, self, dst, src, sr, fl, fx);
-    RECT d = *dst, s = sr ? *sr : d, r;
-    if (src && !sr) return CALL_NEXT(BltFn, hk_Blt, g_in_blt, self, dst, src, sr, fl, fx); /* not San4's way */
-    if (!enlarged(&d, &s, &r)) return DD_OK;
-    if (src && g_filters && !(fl & DDBLT_COLORFILL) && present_filtered(src, &r, &s)) return DD_OK;
-    return CALL_NEXT(BltFn, hk_Blt, g_in_blt, self, &r, src, src ? &s : sr, fl, fx);
-}
-
-/* San4's own pointers to its DirectDraw, primary surface and picture surface (RVAs of its data), each set
- * to 0 when San4 lets the object go: the palette can change while it is taking them down, before it makes
- * them again for the screen size picked. */
-static void *san4_object(unsigned rva) { return g_exe ? *(void **)((char *)g_exe + rva) : NULL; }
-
-/* The whole last picture drawn again, after the palette changed, while San4 still has all of it. */
-static void repaint_filtered(void) {
-    static LONG busy;
-    if (!g_filters || !g_src || !g_primary || !g_main) return;
-    if (san4_object(0x179A58) != g_dd || san4_object(0x179A5C) != g_primary || san4_object(0x179A60) != g_src) return;
-    if (InterlockedExchange(&busy, 1)) return;
-    POINT o = {0, 0};
-    ClientToScreen(g_main, &o);
-    RECT d = {o.x, o.y, o.x + g_src_w, o.y + g_src_h}, s = {0, 0, g_src_w, g_src_h}, r;
-    if (enlarged(&d, &s, &r)) present_filtered(g_src, &r, &s);
-    busy = 0;
-}
-
-static HRESULT WINAPI hk_SetEntries(void *self, DWORD fl, DWORD start, DWORD n, PALETTEENTRY *e) {
-    int outer = !g_in_entries;
-    HRESULT r = CALL_NEXT(SetEntriesFn, hk_SetEntries, g_in_entries, self, fl, start, n, e);
-    if (r == DD_OK && outer) repaint_filtered();
-    return r;
-}
-
-static HRESULT WINAPI hk_SetPalette(void *self, void *pal) {
-    int outer = !g_in_palette;
-    HRESULT r = CALL_NEXT(SetPaletteFn, hk_SetPalette, g_in_palette, self, pal);
-    if (r == DD_OK && outer && pal && self == g_primary) repaint_filtered();
-    return r;
-}
-
-static HRESULT WINAPI hk_CreatePalette(void *dd, DWORD fl, PALETTEENTRY *e, void **out, void *outer) {
-    HRESULT r = CALL_NEXT(CreatePaletteFn, hk_CreatePalette, g_in_cpal, dd, fl, e, out, outer);
-    if (r == DD_OK && out && *out) hook_slot(*out, 6, (void *)hk_SetEntries, "palette SetEntries");
-    return r;
-}
-
-static HRESULT WINAPI hk_CreateSurface(void *dd, DDSURFACEDESC *d, void **out, void *outer) {
-    HRESULT r = CALL_NEXT(CreateSurfaceFn, hk_CreateSurface, g_in_csurf, dd, d, out, outer);
-    if (r == DD_OK && out && *out && d && (d->dwFlags & DDSD_CAPS) && (d->ddsCaps.dwCaps & DDSCAPS_PRIMARYSURFACE)) {
-        g_primary = *out;
-        g_ours = g_src = NULL; /* San4 makes its DirectDraw again when the screen size is picked: the old one took these with it */
-        DDSURFACEDESC sd;
-        memset(&sd, 0, sizeof sd);
-        sd.dwSize = sizeof sd;
-        g_prim_w = g_prim_h = 0;
-        if (((HRESULT(WINAPI *)(void *, DDSURFACEDESC *))vtable(g_primary)[22])(g_primary, &sd) == DD_OK)
-            g_prim_w = sd.dwWidth, g_prim_h = sd.dwHeight;
-        slog("DirectDraw primary surface: %dx%d", g_prim_w, g_prim_h);
-        hook_slot(g_primary, 5, (void *)hk_Blt, "surface Blt");
-        hook_slot(g_primary, 31, (void *)hk_SetPalette, "surface SetPalette");
-        slog("DirectDraw primary surface made");
-    }
-    return r;
-}
-
-static void hook_ddraw(void *dd) {
-    g_dd = dd;
-    hook_slot(dd, 6, (void *)hk_CreateSurface, "CreateSurface");
-    hook_slot(dd, 5, (void *)hk_CreatePalette, "CreatePalette");
-}
+#include "dd8.h"
 #endif
 
 HRESULT WINAPI px_DirectDrawCreate(GUID *guid, void **dd, void *outer) {
@@ -3132,13 +2890,19 @@ HRESULT WINAPI px_DirectDrawCreate(GUID *guid, void **dd, void *outer) {
         patch_strings("late");
         patch_relocs("late");
     }
+#ifdef VIEW
+    /* San4's own (through Windows' compatibility layer, so the exe is somewhere up the calls): others, as Steam's
+       overlay looking for DirectDraw's functions from its own thread, get the system's. */
+    if (g_active && dd) {
+        void *calls[16];
+        USHORT n = RtlCaptureStackBackTrace(0, 16, calls, NULL);
+        for (USHORT i = 0; i < n; i++)
+            if (in_exe(calls[i])) return dd8_create(dd);
+    }
+#endif
     static HRESULT(WINAPI * f)(GUID *, void **, void *);
     if (!f) f = (void *)real_proxy("DirectDrawCreate");
-    HRESULT r = f(guid, dd, outer);
-#ifdef VIEW
-    if (r == DD_OK && dd && *dd && g_active) hook_ddraw(*dd);
-#endif
-    return r;
+    return f(guid, dd, outer);
 }
 #else
 #define PROXY_NAME "winmm"

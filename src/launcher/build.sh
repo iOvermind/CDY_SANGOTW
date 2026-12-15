@@ -16,6 +16,7 @@ case "$1" in
     NAME=$(basename $EXE .exe)
     OUT=build/$1; BG=keep; DEFS="-DLAUNCHER=\\\"$NAME\\\" -DLOGNAME=\\\"san${N}launcher\\\""
     TSV=$OUT/launcher_tc.tsv
+    [ $N = 4 ] && DEFS="$DEFS -DNO_256COLOR"
     mkdir -p $OUT
     python3 -I - $ROOT/tools/data/launcher_tc.tsv $ROOT/tools/data/launcher_$1_tc.tsv $TSV <<'PY'
 import sys
@@ -39,6 +40,6 @@ $PY -I $ROOT/tools/launcher_bitmaps.py build $EXE $OUT/bmp $BG
 cat $OUT/rsrc/launcher.rc $OUT/bmp/bitmaps.rc > $OUT/launcher.rc
 i686-w64-mingw32-windres -c 65001 -I $OUT/rsrc -I $OUT/bmp $OUT/launcher.rc -O coff -o $OUT/rsrc.o
 eval i686-w64-mingw32-gcc -O2 -Wall -Wextra -Wno-missing-field-initializers $DEFS -shared -static-libgcc \
-  -o $OUT/winspool.drv launcher.c forwards.S winspool.def $OUT/rsrc.o -luser32 -Wl,--kill-at
+  -o $OUT/winspool.drv launcher.c forwards.S winspool.def $OUT/rsrc.o -luser32 -ladvapi32 -Wl,--kill-at
 $PY -I $ROOT/tools/check_rsrc.py $EXE $OUT/winspool.drv launcher.c $TSV
 $PY -I check.py $EXE $GAME $OUT/winspool.drv winspool.def $BG

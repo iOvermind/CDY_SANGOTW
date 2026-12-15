@@ -73,6 +73,28 @@ static int WINAPI hk_LoadStringA(HINSTANCE h, UINT id, LPSTR buf, int cap) {
     return LoadStringA(ours(h, block, (LPCSTR)RT_STRING) ? g_self : h, id, buf, cap);
 }
 
+#ifdef NO_256COLOR
+/* Steam's install script for San4 (installscript.vdf, signed) puts San4WPK.exe under Windows' 256-colour layer
+ * (AppCompatFlags\Layers) each time the game is started from Steam. The patch draws San4's 256 colours itself,
+ * and under that layer Windows' movie player draws the enlarged opening movie wrong (at its own size, and again
+ * upside down below it): the value Steam has just written is taken away when the launcher opens its window,
+ * before the game is started. */
+static void no_256colour(void) {
+    char exe[MAX_PATH], v[256];
+    DWORD n = sizeof v;
+    HKEY k;
+    GetModuleFileNameA(g_exe, exe, sizeof exe);
+    char *slash = strrchr(exe, '\\');
+    if (!slash) return;
+    lstrcpyA(slash + 1, "San4WPK.exe");
+    if (RegOpenKeyExA(HKEY_CURRENT_USER, "Software\\Microsoft\\Windows NT\\CurrentVersion\\AppCompatFlags\\Layers", 0,
+                      KEY_QUERY_VALUE | KEY_SET_VALUE, &k)) return;
+    if (!RegQueryValueExA(k, exe, NULL, NULL, (BYTE *)v, &n) && n < sizeof v && (v[n] = 0, strstr(v, "256COLOR")))
+        slog("256-colour layer taken off %s (%s): %ld", exe, v, RegDeleteValueA(k, exe));
+    RegCloseKey(k);
+}
+#endif
+
 /* ---- import table patch ----------------------------------------------------------------------- */
 
 typedef struct { const char *dll, *name; void *hook; void *orig; } Hook;
@@ -117,6 +139,9 @@ static LRESULT CALLBACK cbt(int code, WPARAM w, LPARAM l) {
     if (code == HCBT_CREATEWND && g_cbt) {
         int already, n = patch_iat(&already);
         slog("first window: %d import entries still hooked, %d patched again", already, n);
+#ifdef NO_256COLOR
+        no_256colour();
+#endif
         UnhookWindowsHookEx(g_cbt);
         g_cbt = NULL;
     }
