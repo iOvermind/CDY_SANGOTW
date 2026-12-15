@@ -23,7 +23,6 @@
 #define ZY_RVA_INPUT_CALL 0xA743D  /* call 0x41373F: the name editor waits for the picker */
 #define ZY_RVA_INPUT 0x1373F
 #define ZY_RVA_READING 0xA212F     /* asks the reading of an officer record */
-#define ZY_RVA_SET_FIELD 0xA1953   /* (record, text, 0 name or 1 reading) */
 #define ZY_RVA_CASES 0xA7128       /* the picker's buttons 0x100-0x10B */
 #define ZY_RVA_NO_CASE 0xA7122
 #define ZY_RVA_INDEX_LIMIT 0xA7060 /* cmp eax, 0x2C: index cells from 0x2C on are not picked in a name */
@@ -32,7 +31,10 @@
 #define ZY_WHAT 0x57F3C0           /* byte: the listing shown */
 #define ZY_LISTING 0x57F3DD        /* byte: a listing is shown, not the index */
 #define ZY_READING_COPY 0x4ECC09
-#define ZY_NAME_COPY 0x4ECC00
+#define ZY_READING_SHOWN 0x4F9764  /* where 0x403E09 copies a reading to */
+#define ZY_RVA_OFFICER 0x3CCF      /* (id) the officer record, its name first */
+#define ZY_RVA_GET_READING 0x3E09  /* (id) the officer's reading, for screens */
+#define ZY_RVA_BY_READING 0x73988  /* (a, b) the lists' order by reading */
 #define ZY_CELLS 60
 #define ZY_INDEX_KANA 0x2C         /* index cells that list; 0x2C on are the other pages */
 
@@ -270,22 +272,40 @@ static int __cdecl zy_name(char *buf) {
     return r;
 }
 
-/* The reading not asked: the name's strokes, two digits a character. */
-typedef void(__cdecl *ZySetField)(void *, const char *, int);
-static int __cdecl zy_reading(void *record) {
-    const char *name = (const char *)zy_byte(ZY_NAME_COPY);
-    wchar_t w[16];
-    int n = decode((const unsigned char *)name, lstrlenA(name), w, 16, NULL, NULL);
-    char key[9] = "";
-    for (int i = 0; i < n && i < 4; i++) {
-        int s = g_zy_strokes && w[i] ? g_zy_strokes[w[i]] : 0;
-        if (!s || s > 99) s = 99;
-        key[2 * i] = (char)('0' + s / 10), key[2 * i + 1] = (char)('0' + s % 10), key[2 * i + 2] = 0;
-    }
-    ((ZySetField)zy_at(ZY_RVA_SET_FIELD))(record, key, 1);
-    lstrcpyA((char *)zy_byte(ZY_READING_COPY), key);
-    slog("注音選字: reading of the new name set to %s", key);
+/* The reading not asked, never shown, never sorted by: the new officer's is a space, as the game stores an
+empty one; 0x403E09, the only way to an officer's reading for a screen, gives an empty string; the lists the
+game sorts by reading (forces, cities, officers) go by the names' strokes instead. */
+static int __cdecl zy_reading(void *window) {
+    (void)window;
+    lstrcpyA((char *)zy_byte(ZY_READING_COPY), " ");
     return 1;
+}
+
+static const char *__cdecl zy_no_reading(int id) {
+    (void)id;
+    char *shown = (char *)zy_byte(ZY_READING_SHOWN);
+    shown[0] = 0;
+    return shown;
+}
+
+typedef const unsigned char *(__cdecl *ZyOfficer)(int);
+static int zy_strokes_of(int id, unsigned char *out) {
+    const unsigned char *name = ((ZyOfficer)zy_at(ZY_RVA_OFFICER))(id);
+    wchar_t w[9];
+    int n = decode(name, lstrlenA((const char *)name) < 8 ? lstrlenA((const char *)name) : 8, w, 9, NULL, NULL);
+    for (int i = 0; i < n; i++) out[i] = g_zy_strokes[w[i]] ? g_zy_strokes[w[i]] : 99;
+    return n;
+}
+
+/* 0x473988's contract: 1 when officer a goes after officer b; 0xFFFF (none) goes last. */
+static int __cdecl zy_after(int a, int b) {
+    if (a == b || b == 0xFFFF) return 0;
+    if (a == 0xFFFF) return 1;
+    unsigned char sa[9], sb[9];
+    int na = zy_strokes_of(a, sa), nb = zy_strokes_of(b, sb);
+    for (int i = 0; i < na && i < nb; i++)
+        if (sa[i] != sb[i]) return sa[i] > sb[i];
+    return na > nb;
 }
 
 static int zy_call_to(unsigned char *site, DWORD rva) {
@@ -296,6 +316,12 @@ static void zy_point(unsigned char *site, void *to) {
     unsigned char call[5] = {0xE8};
     *(LONG *)(call + 1) = (LONG)((unsigned char *)to - (site + 5));
     write_code(site, call, 5);
+}
+
+static void zy_jump(unsigned char *from, void *to) {
+    unsigned char jmp[5] = {0xE9};
+    *(LONG *)(jmp + 1) = (LONG)((unsigned char *)to - (from + 5));
+    write_code(from, jmp, 5);
 }
 
 static void zy_patch(void) {
@@ -313,9 +339,12 @@ static void zy_patch(void) {
     zy_point(list, zy_list);
     zy_point(pick, zy_index_pick);
     zy_point(input, zy_input);
-    unsigned char jmp[5] = {0xE9};
-    *(LONG *)(jmp + 1) = (LONG)((unsigned char *)zy_reading - (reading + 5));
-    write_code(reading, jmp, 5);
+    zy_jump(reading, zy_reading);
+    static const unsigned char get_jp[5] = {0x55, 0x8B, 0xEC, 0x6A, 0x0B}, by_jp[6] = {0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x0C};
+    unsigned char *get = zy_at(ZY_RVA_GET_READING), *by = zy_at(ZY_RVA_BY_READING);
+    int hidden = !memcmp(get, get_jp, 5), ordered = !memcmp(by, by_jp, 6);
+    if (hidden) zy_jump(get, zy_no_reading);
+    if (ordered) zy_jump(by, zy_after);
     DWORD none = (DWORD)(zy_at(ZY_RVA_NO_CASE));
     write_code((unsigned char *)&cases[7], &none, 4);  /* 平假 */
     write_code((unsigned char *)&cases[8], &none, 4);  /* 片假 */
@@ -323,5 +352,5 @@ static void zy_patch(void) {
     unsigned char *limit = zy_at(ZY_RVA_INDEX_LIMIT), all = ZY_CELLS;
     if (*limit == ZY_INDEX_KANA) write_code(limit, &all, 1); /* the keyboard's last row too */
     done = 1;
-    slog("注音選字: picker patched");
+    slog("注音選字: picker patched, readings hidden %d, lists by strokes %d", hidden, ordered);
 }
