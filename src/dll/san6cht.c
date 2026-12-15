@@ -2947,7 +2947,31 @@ DWORD WINAPI px_timeGetTime(void) {
 MCIERROR WINAPI px_mciSendCommandA(MCIDEVICEID id, UINT msg, DWORD_PTR a, DWORD_PTR b) {
     static MCIERROR(WINAPI * f)(MCIDEVICEID, UINT, DWORD_PTR, DWORD_PTR);
     if (!f) f = (void *)real("mciSendCommandA");
-    return f(id, msg, a, b);
+    MCIERROR r = f(id, msg, a, b);
+#ifdef SAN6
+    /* San6 plays its movies at their own size (320 x 240) in a window of that size, inside a view of 1008 x 720
+     * at the top left of the frame's client. The view is made that client's size, and the film as large as it allows
+     * at its own proportions, centred. */
+    static HWND movie;
+    if (!r && msg == MCI_WINDOW && (a & MCI_DGV_WINDOW_HWND)) movie = ((MCI_DGV_WINDOW_PARMSA *)b)->hWnd;
+    if (!r && msg == MCI_PLAY && movie && IsWindow(movie)) {
+        HWND view = GetParent(movie);
+        RECT v, c;
+        HWND around = GetParent(view);
+        GetClientRect(movie, &c);
+        if (around && GetClientRect(around, &v)) MoveWindow(view, 0, 0, v.right, v.bottom, TRUE);
+        GetClientRect(view, &v);
+        if (c.right > 0 && c.bottom > 0 && v.right > c.right && v.bottom > c.bottom) {
+            int w = v.right, h = (int)((long)v.right * c.bottom / c.right);
+            if (h > v.bottom) h = v.bottom, w = (int)((long)v.bottom * c.right / c.bottom);
+            MoveWindow(movie, (v.right - w) / 2, (v.bottom - h) / 2, w, h, TRUE);
+            MCI_DGV_PUT_PARMS put = {0, {0, 0, w, h}}; /* MCI's rects: left, top, width, height */
+            MCIERROR e = f(id, MCI_PUT, MCI_DGV_PUT_DESTINATION | MCI_DGV_RECT, (DWORD_PTR)&put);
+            slog("movie: %ldx%ld made %dx%d in %ldx%ld (%lu)", c.right, c.bottom, w, h, v.right, v.bottom, e);
+        }
+    }
+#endif
+    return r;
 }
 
 MCIERROR WINAPI px_mciSendStringA(LPCSTR cmd, LPSTR ret, UINT n, HWND cb) {
