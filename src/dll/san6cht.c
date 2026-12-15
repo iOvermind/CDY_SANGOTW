@@ -2603,6 +2603,57 @@ static void patch_name_check(void) {
     slog("name check: 字碼表 Han characters accepted");
 }
 
+/* Three selection lists show a ﾙﾋﾞ column (the kana reading). Each keeps its column ids in a dword array on
+ * the list object, read by its column setup, its cell filler and its click sort; the setup's two calls go
+ * through a wrapper that first drops the reading id from the array, so the three agree without it. */
+static const struct { DWORD call[2], setup, at; unsigned max; LONG end, ruby; } g_ruby_lists[] = {
+    {{0x16B8B, 0x16E20}, 0x174F0, 0x1F4, 0x5F, -1, 4},      /* 武將選擇 */
+    {{0x23B49B, 0x23B730}, 0x23BAC0, 0x100, 0x22, 0x23, 2}, /* 將軍位選擇 */
+    {{0x27C60B, 0x27C8A0}, 0x27CC30, 0x1A8, 0x4C, 0x4D, 2}, /* 都市選擇 */
+};
+
+/* a without id; the ids after it move down and the end mark stays. */
+static void drop_id(LONG *a, unsigned max, LONG end, LONG id) {
+    unsigned j = 0;
+    for (unsigned i = 0; i < max; i++) {
+        LONG v = a[i];
+        if (v != id) a[j++] = v;
+        if (v == end) return;
+    }
+    if (j < max) a[j] = end;
+}
+
+static int ruby_dropped(unsigned k, void *list) {
+    drop_id((LONG *)((char *)list + g_ruby_lists[k].at), g_ruby_lists[k].max, g_ruby_lists[k].end,
+            g_ruby_lists[k].ruby);
+    return ((int(__fastcall *)(void *, void *))((unsigned char *)g_exe + g_ruby_lists[k].setup))(list, NULL);
+}
+
+static int __fastcall bsel_columns(void *list, void *edx) { (void)edx; return ruby_dropped(0, list); }
+static int __fastcall sgsel_columns(void *list, void *edx) { (void)edx; return ruby_dropped(1, list); }
+static int __fastcall tsel_columns(void *list, void *edx) { (void)edx; return ruby_dropped(2, list); }
+static int(__fastcall *const g_ruby_wrap[])(void *, void *) = {bsel_columns, sgsel_columns, tsel_columns};
+
+/* How many of the 6 setup calls go through the wrappers now. */
+static unsigned patch_ruby_columns(void) {
+    unsigned n = 0;
+    for (unsigned k = 0; k < 3; k++)
+        for (unsigned c = 0; c < 2; c++) {
+            unsigned char *p = (unsigned char *)g_exe + g_ruby_lists[k].call[c];
+            if (!readable(p, 5) || p[0] != 0xE8) continue;
+            unsigned char *to = p + 5 + *(LONG *)(p + 1), *wrap = (unsigned char *)g_ruby_wrap[k];
+            if (to == wrap) { n++; continue; }
+            if (to != (unsigned char *)g_exe + g_ruby_lists[k].setup) continue;
+            DWORD old;
+            VirtualProtect(p, 5, PAGE_EXECUTE_READWRITE, &old);
+            *(LONG *)(p + 1) = (LONG)(wrap - (p + 5));
+            VirtualProtect(p, 5, old, &old);
+            FlushInstructionCache(GetCurrentProcess(), p, 5);
+            n++;
+        }
+    return n;
+}
+
 /* Bytes of .text changed as the 繁中光碟版 has them: {rva, length, Steam bytes, ours}. Each is written only
  * while the Steam bytes are there (after SteamStub has decrypted .text). */
 static const struct { DWORD rva; unsigned n; unsigned char jp[5], tc[5]; } g_san6_code[] = {
@@ -2617,7 +2668,7 @@ static void san6_code(void) {
     static LONG done;
     if (done) return;
     patch_name_check();
-    unsigned ok = 0;
+    unsigned ruby = patch_ruby_columns(), ok = 0;
     for (unsigned i = 0; i < sizeof g_san6_code / sizeof *g_san6_code; i++) {
         unsigned char *p = (unsigned char *)g_exe + g_san6_code[i].rva;
         unsigned n = g_san6_code[i].n;
@@ -2634,7 +2685,7 @@ static void san6_code(void) {
     if (ok == sizeof g_san6_code / sizeof *g_san6_code) {
         InterlockedExchange(&done, 1);
         crt_cp932();
-        slog("san6 code: %u sites as the CD", ok);
+        slog("san6 code: %u sites as the CD; reading columns dropped at %u of 6 list setups", ok, ruby);
     }
 }
 

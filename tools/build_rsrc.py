@@ -78,8 +78,9 @@ def not_big5(tc):
 
 
 # Controls the Chinese edition hides: {dialog: {index: id}}. The ﾙﾋﾞ (a reading in half-width katakana)
-# means nothing for Chinese names; the game accepts it empty (RVA 0x195E3C skips the check).
-HIDDEN = {203: {7: 4294967295, 8: 1100}}
+# means nothing for Chinese names; the game accepts it empty (RVA 0x195E3C skips the check). 262 武將資訊,
+# 305 武將列傳 and 269 英傑回憶錄 show it (from RVA 0x595C) above the name.
+HIDDEN = {203: {7: 4294967295, 8: 1100}, 262: {56: 20209}, 305: {2: 1436}, 269: {3: 1221}}
 
 
 def placed(template, moves):
