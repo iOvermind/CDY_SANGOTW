@@ -481,6 +481,8 @@ static BOOL CALLBACK ui_child(HWND h, LPARAM l) {
     return TRUE;
 }
 
+#include "view98.h"
+
 static HWND WINAPI hk_CreateWindowExA(DWORD ex, LPCSTR cls, LPCSTR name, DWORD st, int x, int y, int w, int h, HWND parent,
                                       HMENU menu, HINSTANCE inst, LPVOID param) {
     HWND r = CreateWindowExA(ex, cls, name, st, x, y, w, h, parent, menu, inst, param);
@@ -489,6 +491,7 @@ static HWND WINAPI hk_CreateWindowExA(DWORD ex, LPCSTR cls, LPCSTR name, DWORD s
         SetWindowTextW(r, ui_in(name, t, 256));
         ui_menu(GetMenu(r));
         DrawMenuBar(r);
+        v_window(r);
     }
     return r;
 }
@@ -614,6 +617,13 @@ static Hook g_hooks[] = {
     {"user32.dll", "CreateDialogParamA", hk_CreateDialogParamA},
     {"user32.dll", "DrawTextA", hk_DrawTextA},
     {"user32.dll", "MessageBoxA", hk_MessageBoxA},
+    {"ddraw.dll", "DirectDrawCreate", hk_DirectDrawCreate},
+    {"user32.dll", "GetCursorPos", hk_GetCursorPos},
+    {"user32.dll", "SetCursorPos", hk_SetCursorPos},
+    {"user32.dll", "ClipCursor", hk_ClipCursor},
+    {"user32.dll", "GetClientRect", hk_GetClientRect},
+    {"user32.dll", "MoveWindow", hk_MoveWindow},
+    {"kernel32.dll", "GetTickCount", hk_GetTickCount},
 };
 #define NHOOKS (sizeof g_hooks / sizeof g_hooks[0])
 
@@ -736,6 +746,7 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID reserved) {
     char u[MAX_PATH * 3];
     utf8(g_dir, -1, u, sizeof u);
     slog("san98cht loaded into San%d.exe in %s; winmm forwards missing: %d", g_game, u, miss);
+    v_start();
     read_ini();
     load_fd();
     install();
