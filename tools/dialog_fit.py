@@ -22,6 +22,9 @@ from extract_rsrc import translatable
 # template rects do not last, so they are neither imported nor widened.
 PLACED_BY_CODE = {143, 165, 270, 302, 303, 377, 421, 438, 442, 446, 449, 450, 451, 453, 467, 468,
                   472, 473, 474, 475, 476}
+# The floating info panels, which the official layout pressed to the left edge (portrait at 3 DLU): every
+# control moves right and the panel widens, to this left margin (user, 2026-12-16: the left looked cramped)
+LEFT_MARGIN = {277: 8, 299: 8}
 DPIS = (96, 144)  # 144: the 150% scaling the game is tested at
 
 # Advance widths of ' '..'~' in 1/1024 em: PMingLiU's proportional Latin as in PMingLiU-ExtB (mingliub.ttc,
@@ -282,7 +285,14 @@ def official(name, layout, base):
     rects = base.get(name, {})
     controls = [dataclasses.replace(c, rect=rects[c.index][1]) if c.index in rects else c
                 for c in layout.controls]
-    return dataclasses.replace(layout, controls=controls, rect=rects.get(None, (None, layout.rect))[1])
+    rect = rects.get(None, (None, layout.rect))[1]
+    if name in LEFT_MARGIN:
+        by = LEFT_MARGIN[name] - min(c.rect[0] for c in controls if c.rect[2] < rect[2])
+        controls = [dataclasses.replace(c, rect=(c.rect[0], c.rect[1], c.rect[2] + by, c.rect[3])
+                                        if c.rect[2] >= rect[2] else (c.rect[0] + by,) + c.rect[1:])
+                    for c in controls]
+        rect = rect[:2] + (rect[2] + by, rect[3])
+    return dataclasses.replace(layout, controls=controls, rect=rect)
 
 
 MANUAL = os.path.join(os.path.dirname(GEOMETRY), 'dialog_manual.tsv')

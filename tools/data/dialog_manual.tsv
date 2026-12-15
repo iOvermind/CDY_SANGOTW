@@ -1,5 +1,5 @@
 dialog	index	id	x	y	cx	cy	reason
-277	42	20121	71	144	13	8	official, but at 71 like the rows above: at 70 the / box before it covered its first figure
+277	42	20121	76	144	13	8	official, but at 71 like the rows above: at 70 the / box before it covered its first figure
 121	-	-	0	0	245	71	widened for the copyright line, which PMingLiU sets wider than ＭＳ Ｐ明朝
 121	2	4294967295	7	50	231	15	the copyright line, cut at both ends in PMingLiU (user, 2026-12-11)
 121	3	1	203	5	35	15	keeps its place at the right edge of the widened dialog
