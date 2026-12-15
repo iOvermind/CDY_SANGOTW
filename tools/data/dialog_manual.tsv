@@ -3,3 +3,12 @@ dialog	index	id	x	y	cx	cy	reason
 121	-	-	0	0	245	71	widened for the copyright line, which PMingLiU sets wider than ＭＳ Ｐ明朝
 121	2	4294967295	7	50	231	15	the copyright line, cut at both ends in PMingLiU (user, 2026-12-11)
 121	3	1	203	5	35	15	keeps its place at the right edge of the widened dialog
+307	-	-	0	0	230	202	back to the Japanese width: PMingLiU makes a DLU 6 px where ＭＳ Ｐ明朝 made 7, and the speech bubble (5580) is drawn in fixed pixels, 15 characters of 14 px a line like the Japanese
+307	0	1445	172	8	44	16	keeps its 14-DLU right margin in the widened dialog
+307	1	1446	172	28	44	16	keeps its 14-DLU right margin in the widened dialog
+307	2	1447	172	48	44	16	keeps its 14-DLU right margin in the widened dialog
+307	3	1448	172	68	44	16	keeps its 14-DLU right margin in the widened dialog
+307	4	1450	172	88	44	16	keeps its 14-DLU right margin in the widened dialog
+307	28	5580	70	112	154	80	the bubble clear of the portrait (fitted to 96 px, ending at 99), as in the Japanese
+307	5	1449	12	8	144	16	spans to the buttons as before the widening (16 DLU short of them)
+307	27	1455	12	24	144	80	the officer box spans to the buttons as before the widening (16 DLU short of them)
