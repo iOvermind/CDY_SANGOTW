@@ -170,6 +170,9 @@ OPENNING.DAT、ENDING.DAT、GRPDATA.DAT、PACKDATA.DAT 的格式還沒解，靜�
 - **名字輸入**：新君主名用遊戲內的假名讀音加漢字候選選字（「カナで読みを入力して下さい」「漢字候補」）。
   候選字推測是依 JIS 第一水準的讀音順序取出，所以畫面上會顯示繁中字形。Windows IME 被 WINNLSEnableIME 關掉，
   不會有 Big5 輸入的問題。
+  已改成注音選字（docs/adr/0003，tools/san2_zhuyin.py、src/pc98/san2_name.asm）：MAIN.EXE 0A47 段的
+  命名程序（0704）和假名選字盤換成新程式，照標準注音鍵盤打讀音、打聲調後從 A 碟新增的 ZHUYIN.DAT 列出
+  候選字；接著問的假名讀音（0062）不再問，讀音欄清空。被換掉的程序裡的 MZ 重定位移除，新的遠呼叫補上。
 - **其他 A 函式**：MessageBoxA 4 處（0x40EC67、0x40EF40、0x40F412、0x40F840）、CreateWindowExA 1 處（標題）、
   AppendMenuA、InsertMenuA（動態選單 `ドライブ&%d`）、CreateDialogParamA 1 處（設定對話框，Unicode 資源，
   可以在記憶體裡等長改寫，也可以掛 CreateDialogParamA 換範本）。

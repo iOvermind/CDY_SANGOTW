@@ -217,7 +217,7 @@ offset	jp	tc
 0x3d406	~7b381f455a3c	\e=G7要讀取哪一筆資料
 0x3d426	~c723a16925e8	\e=G>要取消嗎
 0x3d438	~00df3b1d3b0c	\e=G=\eC2\1這筆資料無法使用\a\eC7\1
-0x3d45c	~e4aff0fd309a	請用假名輸入讀音\n(RET:結束、ESC:回到選字)
+0x3d45c	~e4aff0fd309a	  輸入注音 : \n空白鍵一聲 ←→選字 ↑↓翻頁 RET確定
 0x3d49e	~3e10246bbf95	這樣
 0x3d4b4	~c4e14838e6eb	請選擇漢字
 0x3d4d4	~0f2e2c410557	請輸入假名
