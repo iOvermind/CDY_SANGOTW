@@ -20,7 +20,7 @@ KANA = re.compile('[぀-ヿｦ-ﾟ]')
 NO_ELLIPSIS = {'dialog-221-0', 'dialog-230-0'}
 
 
-MINGLIU = {277}  # San6 dialogs in 細明體 (see the fonts below)
+MINGLIU = {277, 299}  # San6 dialogs in 細明體 (see the fonts below)
 
 def load_tsv(path=TSV):
     """{id: (jp, tc)}; cells write a newline as \\n. Lines end in \\n only: San5's menus hold 1E and 1F."""
