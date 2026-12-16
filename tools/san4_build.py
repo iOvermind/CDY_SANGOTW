@@ -16,9 +16,14 @@ import build_message as bm, codetable, codetable5, exe_tc, ls11, msg4, san4_name
 REFS = os.path.join(codetable.DATA, 'san4_exe_refs.tsv')
 TEXT = san5_exe.TEXT
 GAME = os.path.join(os.path.dirname(__file__), '..', 'original', 'San4WPK')
-# The game keeps p00 at 0 of a 0x36B0-byte buffer and the part in use at 0x16CF (0x48BB10, 0x498DF1):
-# p00 may not outgrow the Japanese, the others may hold 0x36B0 - 0x16CF bytes.
-P00, PART = 0x16CF, 0x36B0 - 0x16CF
+# The game keeps p00 at 0 of a 0x36B0-byte buffer (0x498DF1) and the part in use at 0x16CF (0x48BB10). It
+# unpacks a part with no bound into its 0x2774-byte scratch buffer (0x498E5A), then copies it there. So p00
+# may not outgrow the Japanese, and the others may hold 0x36B0 - 0x16CF bytes: p09 took all but 84.
+# The DLL doubles the message buffer (CODE: push 0x36B0 -> push 0x6D60; every read is bounded by the size it
+# stores), so a part may take the scratch buffer's 0x2774 bytes.
+BUFFER, P00, SCRATCH = 0x6D60, 0x16CF, 0x2774
+PART = min(BUFFER - P00, SCRATCH)
+CODE = [(0x98DF2, b'\xb0\x36\x00\x00', BUFFER.to_bytes(4, 'little'))]  # 0x498DF1 push 0x36B0
 # PREMSG.S4 (the endings) is loaded into the p00 place (0x48F3F9); tools/games.py profile san4pre
 PREMSG_TC = os.path.join(codetable.DATA, 'san4_premsg_tc')
 
@@ -134,6 +139,7 @@ def header(dump, out):
             errors.append(f'{rva:06X}: name field differs from the image')
         if new != raw:
             inplace.append(f'    {{0x{rva:06x}, {size}, {exe_tc.c_bytes(raw)}, {exe_tc.c_bytes(new)}}},')
+    errors += [f'code at {rva:06X} differs from the image' for rva, jp, _ in CODE if image[rva:rva + len(jp)] != jp]
     if errors:
         sys.exit('\n'.join(errors))
     with open(out, 'w') as f:
@@ -144,6 +150,10 @@ def header(dump, out):
         f.write('static ExeReloc g_exe_relocs[] = {\n' + '\n'.join(relocs or ['    {0}']) + '\n};\n')
         f.write('static const DWORD g_exe_sites[] = {' + ', '.join(sites or ['0']) + '};\n')
         f.write(f'#define NEXERELOC {len(relocs)}\n')
+        f.write('/* {rva, length, jp bytes, tc bytes}: .text rewritten after SteamStub decrypts it */\n#define CODE_PATCHES 1\n')
+        f.write('static const CodePatch g_code_patches[] = {\n' + '\n'.join(
+            f'    {{0x{rva:06x}, {len(jp)}, {exe_tc.c_bytes(jp)}, {exe_tc.c_bytes(tc)}}},' for rva, jp, tc in CODE) + '\n};\n')
+        f.write(f'#define NCODEPATCHES {len(CODE)}\n')
     print(f'{n_exe} exe strings in place, {len(relocs)} relocated through {len(sites)} references, '
           f'{len(inplace) - n_exe} name fields', file=sys.stderr)
 
