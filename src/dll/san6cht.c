@@ -215,6 +215,7 @@ static void dump_image(void) {
 typedef struct { DWORD rva; int slot; const char *jp, *tc; } ExeString;
 typedef struct { DWORD rva; int first, n; const char *jp, *tc; char *buf; } ExeReloc;
 typedef struct { DWORD rva; int n; const char *jp, *tc; } CodePatch;
+typedef struct { const char *tc; int jp; } ChoiceLabel; /* San6: a button label and its Japanese length */
 /* A copy the compiler inlined with the original's length (tools/san3_copies.py): the DLL replaces the
  * region start..end with a jump to a stub that copies tc to the destination, runs the block's kept
  * instructions and jumps to resume. reg: pushad slot of the register holding the destination (plus disp),
@@ -540,6 +541,51 @@ static void load_private_fonts(void) {
 
 /* ---- drawing -------------------------------------------------------------------------------- */
 
+#ifdef SAN6
+/* The question-and-buttons popups (dialog 202, made by 0x5B5860 from 11 places: 會議, the alliance, 張松,
+ * 徐庶, 夢 and 漢室 questions, ...) lay themselves out in the DC's default font, Windows' System font
+ * (0x63629D): each button (the longest label's bytes + 1) x tmAveCharWidth wide and tmHeight x 4/3 high,
+ * the question measured with DT_CALCRECT, the first button right at its bottom, the popup the question's
+ * width and 20 a side. The System font is a bitmap font, which Windows' GDI scaling draws about 15% wider
+ * than it measures: the question was cut on the right and ran into the first button. And the Chinese
+ * labels, shorter than the Japanese, made the buttons about half as wide. Here their text, measured and
+ * drawn, and their buttons go in the names' font (細明體 16 px, as the game's ＭＳ 明朝 16 becomes), which
+ * measures as the Japanese System font the layout was made for (16 high, 8 a half-width); each button is as
+ * wide as its Japanese label made it (choice_label_length); the question stands CHOICE_GAP above the first
+ * button; and the question's box is never narrower than the buttons, as the longer Japanese questions
+ * always were (漢室's three short lines are narrower). */
+#define CHOICE_GAP 4         /* px between the question and the first button (0 in the game) */
+#define CHOICE_BUTTON_W 0x80 /* the popup object's button width and height, set before the question is measured */
+static unsigned char *choice_of(HWND h);
+
+/* The popup object of the window a DC draws in, or NULL. */
+static unsigned char *choice_dc(HDC dc) { return dc ? choice_of(WindowFromDC(dc)) : NULL; }
+
+static HFONT choice_font(void) {
+    static HFONT f;
+    if (!f) {
+        LOGFONTW lf = {0};
+        lf.lfHeight = -16, lf.lfWeight = FW_NORMAL, lf.lfCharSet = CHINESEBIG5_CHARSET;
+        lstrcpynW(lf.lfFaceName, g_face, LF_FACESIZE);
+        f = CreateFontIndirectW(&lf);
+    }
+    return f;
+}
+
+static BOOL WINAPI hk_GetTextMetricsA(HDC dc, LPTEXTMETRICA tm) {
+    if (!choice_dc(dc)) return GetTextMetricsA(dc, tm);
+    HGDIOBJ was = SelectObject(dc, choice_font());
+    BOOL ok = GetTextMetricsA(dc, tm);
+    SelectObject(dc, was);
+    return ok;
+}
+#else
+static unsigned char *choice_dc(HDC dc) { (void)dc; return NULL; }
+static HFONT choice_font(void) { return NULL; }
+#define CHOICE_GAP 0
+#define CHOICE_BUTTON_W 0
+#endif
+
 #ifdef SAN5
 /* San5 copies 16 - min(tmDescent, tmExternalLeading) rows of each glyph cell it draws (0x41DE63): MS
  * Gothic says 0, MingLiU 3, which cut the feet off every Chinese glyph. The game is told the metrics of
@@ -675,6 +721,8 @@ static int WINAPI hk_DrawTextA(HDC dc, LPCSTR s, int n, LPRECT r, UINT fmt) {
     log_text(fn, s, n);
     note_view(dc, "DrawTextA");
     int k = decode((const unsigned char *)s, n, w, 2048, NULL, NULL);
+    unsigned char *choice = choice_dc(dc);
+    HGDIOBJ was = choice ? SelectObject(dc, choice_font()) : NULL;
     HFONT font = (HFONT)GetCurrentObject(dc, OBJ_FONT);
     HFONT twin = r && figures(w, k, fmt & DT_RIGHT) ? fixed_twin(font) : NULL;
     int advance = game_advance(font) * g_line_pct / 100;
@@ -686,6 +734,18 @@ static int WINAPI hk_DrawTextA(HDC dc, LPCSTR s, int n, LPRECT r, UINT fmt) {
                 ? draw_lines(dc, w, k, r, fmt, advance)
                 : DrawTextW(dc, w, k, r, fmt);
     if (twin) SelectObject(dc, font);
+    if (choice) {
+        SelectObject(dc, was);
+        if (r && (fmt & DT_CALCRECT)) { /* the question, measured once as the popup is made */
+            int *button = (int *)(choice + CHOICE_BUTTON_W);
+            if (r->right - r->left < button[0]) r->right = r->left + button[0];
+            r->bottom += CHOICE_GAP, h += CHOICE_GAP;
+            static int logs;
+            if (logs++ < 50)
+                slog("choice popup: question %ldx%ld with the gap, buttons %dx%d", r->right - r->left,
+                     r->bottom - r->top, button[0], button[1]);
+        }
+    }
     return h;
 }
 
@@ -2103,6 +2163,9 @@ static HWND WINAPI hk_CreateWindowExA(DWORD ex, LPCSTR cls, LPCSTR name, DWORD s
 #ifdef WHOLE
     wh_created(h, cls, st, parent);
 #endif
+#ifdef SAN6
+    if (h && (st & WS_CHILD) && choice_of(parent)) SendMessageW(h, WM_SETFONT, (WPARAM)choice_font(), FALSE);
+#endif
 #ifdef VIEW
     if (h && served && !g_main) {
         g_main = h;
@@ -2292,6 +2355,23 @@ static const unsigned char k_from_handle[] = {0x6a, 0x00, 0xe8, 0x60, 0xff, 0xff
                                               0x85, 0xc9, 0x74, 0x0c, 0xff, 0x74, 0x24, 0x04, 0x83, 0xc1, 0x04};
 #define CWND_HWND 0x1c
 #define BAR_SIZE_DEFAULT 0x78
+
+#ifdef SAN6
+#define RVA_CHOICE_VTABLE 0x323888 /* the question-and-buttons popup's class */
+
+/* The question-and-buttons popup's object if h is one, else NULL (from WM_INITDIALOG on: MFC attaches the
+ * window to its object as it is made). */
+static unsigned char *choice_of(HWND h) {
+    unsigned char *f = (unsigned char *)g_exe + FROM_HANDLE_PERMANENT;
+    if (!h || !class_is(h, "#32770") || !readable(f, sizeof k_from_handle) ||
+        memcmp(f, k_from_handle, sizeof k_from_handle))
+        return NULL;
+    unsigned char *o = ((void *(WINAPI *)(HWND))f)(h);
+    return o && readable(o, CHOICE_BUTTON_W + 8) && *(unsigned char **)o == (unsigned char *)g_exe + RVA_CHOICE_VTABLE
+               ? o
+               : NULL;
+}
+#endif
 
 /* The dialog's statics and edits as their text stands once it is made (fixed_face). */
 static void faces_of(HWND d, int id) {
@@ -2836,11 +2916,24 @@ static const struct { DWORD rva; unsigned n; unsigned char jp[5], tc[5]; } g_san
     {0x10F1F6, 5, {0x05, 0x08, 0x01, 0x00, 0x00}, {0x05, 0x00, 0x01, 0x00, 0x00}},
 };
 
+/* The choice popup's widest-label loop (0x635BD3) asks each label's length (CString::GetLength): a translated
+ * label answers its Japanese label's, so the button is as wide as the Japanese made it. */
+#define RVA_CHOICE_LABEL_LENGTH 0x235C04
+#define RVA_CSTRING_LENGTH 0x3970
+static int __fastcall choice_label_length(const char *const *label, void *edx) {
+    (void)edx;
+    int n = lstrlenA(*label);
+    for (unsigned i = 0; i < sizeof g_choice_labels / sizeof *g_choice_labels; i++)
+        if (!strcmp(*label, g_choice_labels[i].tc)) return g_choice_labels[i].jp > n ? g_choice_labels[i].jp : n;
+    return n;
+}
+
 static void san6_code(void) {
     static LONG done;
     if (done) return;
     patch_name_check();
     unsigned ruby = patch_ruby_columns(), sorts = patch_name_sorts(), ok = 0;
+    unsigned labels = call_through(RVA_CHOICE_LABEL_LENGTH, RVA_CSTRING_LENGTH, (void *)choice_label_length);
     for (unsigned i = 0; i < sizeof g_san6_code / sizeof *g_san6_code; i++) {
         unsigned char *p = (unsigned char *)g_exe + g_san6_code[i].rva;
         unsigned n = g_san6_code[i].n;
@@ -2858,7 +2951,8 @@ static void san6_code(void) {
         InterlockedExchange(&done, 1);
         crt_cp932();
         slog("san6 code: %u sites as the CD; reading columns dropped at %u of 6 list setups; names by strokes in "
-             "%u of %u lists", ok, ruby, sorts, (unsigned)NAME_SORTS);
+             "%u of %u lists; choice buttons by the Japanese labels: %u", ok, ruby, sorts, (unsigned)NAME_SORTS,
+             labels);
     }
 }
 
@@ -2994,7 +3088,7 @@ static Hook g_hooks[] = {
     {"gdi32.dll", "LPtoDP", hk_LPtoDP},
     {"gdi32.dll", "SelectClipRgn", hk_SelectClipRgn},
 #endif
-#ifdef SAN5
+#if defined(SAN5) || defined(SAN6)
     {"gdi32.dll", "GetTextMetricsA", hk_GetTextMetricsA},
 #endif
 #ifdef WHOLE
