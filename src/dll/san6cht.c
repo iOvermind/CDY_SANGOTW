@@ -611,13 +611,31 @@ static int draw_lines(HDC dc, const wchar_t *w, int n, LPRECT r, UINT fmt, int a
 }
 
 #ifdef SAN6
-/* Right-aligned text in 新細明體 loses its right edge at 150%: Windows draws San6's 9-point text at 18 px,
- * where 新細明體's 0, 2, 4, 6-9 are 8 px wide with no gap at the right, and the right edge of the text is
- * the edge it is cut at. 細明體's figures are 9 px with a pixel each side, and the Chinese of the two faces
- * is the same. So right-aligned text goes in the fixed face, the size kept: the statics and edits of a
- * dialog (their font, not the dialog's: the fixed face's wider half-width letters pushed buttons' lines out
- * of them, a048dc1) and DrawTextA (上陣's number boxes draw in their dialog's font). The twin of a font in
- * the proportional face; NULL for any other font. */
+/* Figures go in 細明體. Windows draws San6's 9-point text at 18 px on a 150% screen, where 新細明體's 0, 2,
+ * 4, 6-9 are 8 px wide with no gap at the right: right-aligned, the last figure lost its right edge. 細明體's
+ * figures are 9 px with a pixel each side, and the Chinese of the two faces is the same. Text with a figure
+ * and no Latin letter (any with a figure, right-aligned) goes in the fixed face, the size kept, so a dialog
+ * shows one kind of figures, wherever it still fits on one line: 細明體's spaces and signs are wider, and
+ * 新武將登錄's 「劇本1 (183年) : 」 would not. A dialog's statics and edits get it as their own font while
+ * their text is such (fixed_face), and DrawTextA selects it for the call (上陣's number boxes and the lists
+ * draw in their dialog's font). Everything else keeps the dialog's 新細明體, whose half-width letters keep
+ * buttons' lines in them (a048dc1). */
+static int figures(const wchar_t *w, int n, int right) {
+    int digit = 0;
+    for (int i = 0; i < n && w[i]; i++) {
+        if (!right && ((w[i] >= 'A' && w[i] <= 'Z') || (w[i] >= 'a' && w[i] <= 'z'))) return 0;
+        if (w[i] >= '0' && w[i] <= '9') digit = 1;
+    }
+    return digit;
+}
+
+/* 1 if w (n characters) fits width on one line in dc's font. */
+static int one_line(HDC dc, const wchar_t *w, int n, int width) {
+    SIZE sz;
+    return !wmemchr(w, '\n', n) && GetTextExtentPoint32W(dc, w, n, &sz) && sz.cx <= width;
+}
+
+/* The twin of a font in the proportional face; NULL for any other font. */
 static HFONT fixed_twin(HFONT f) {
     static struct { LOGFONTW lf; HFONT f; } twins[16];
     static int n;
@@ -641,10 +659,11 @@ static HFONT fixed_twin(HFONT f) {
     DeleteDC(dc);
     char a[LF_FACESIZE * 3];
     utf8(got, -1, a, sizeof a);
-    slog("right-aligned text at h=%ld weight=%ld charset=%d in %s", k.lfHeight, k.lfWeight, k.lfCharSet, a);
+    slog("figures at h=%ld weight=%ld charset=%d in %s", k.lfHeight, k.lfWeight, k.lfCharSet, a);
     return t;
 }
 #else
+static int figures(const wchar_t *w, int n, int right) { (void)w, (void)n, (void)right; return 0; }
 static HFONT fixed_twin(HFONT f) { (void)f; return NULL; }
 #endif
 
@@ -656,9 +675,13 @@ static int WINAPI hk_DrawTextA(HDC dc, LPCSTR s, int n, LPRECT r, UINT fmt) {
     log_text(fn, s, n);
     note_view(dc, "DrawTextA");
     int k = decode((const unsigned char *)s, n, w, 2048, NULL, NULL);
-    HFONT font = (HFONT)GetCurrentObject(dc, OBJ_FONT), twin = fmt & DT_RIGHT ? fixed_twin(font) : NULL;
+    HFONT font = (HFONT)GetCurrentObject(dc, OBJ_FONT);
+    HFONT twin = r && figures(w, k, fmt & DT_RIGHT) ? fixed_twin(font) : NULL;
     int advance = game_advance(font) * g_line_pct / 100;
-    if (twin) SelectObject(dc, twin);
+    if (twin) {
+        SelectObject(dc, twin);
+        if (!one_line(dc, w, k, r->right - r->left)) SelectObject(dc, font), twin = NULL;
+    }
     int h = advance > 0 && !(fmt & (DT_SINGLELINE | DT_WORDBREAK)) && wmemchr(w, '\n', k)
                 ? draw_lines(dc, w, k, r, fmt, advance)
                 : DrawTextW(dc, w, k, r, fmt);
@@ -725,6 +748,30 @@ static int own_text(HWND h) {
            !lstrcmpiA(cls, "ComboLBox") || !_strnicmp(cls, "RichEdit", 8);
 }
 
+/* A static or edit of a dialog in the fixed face while its text has figures and fits on one line in it
+ * (figures), else in the dialog's font; a font the game set itself stays. 1 if the fixed face. */
+static int fixed_face(HWND h, const wchar_t *w) {
+    int stat = class_is(h, "Static");
+    if (!stat && !class_is(h, "Edit")) return 0;
+    LONG st = GetWindowLongA(h, GWL_STYLE);
+    int right = stat ? (st & SS_TYPEMASK) == SS_RIGHT : (st & (ES_CENTER | ES_RIGHT)) == ES_RIGHT;
+    HWND p = GetParent(h);
+    HFONT base = p ? (HFONT)SendMessageW(p, WM_GETFONT, 0, 0) : NULL, twin = fixed_twin(base);
+    HFONT now = (HFONT)SendMessageW(h, WM_GETFONT, 0, 0), want = base;
+    if (!twin || (now != base && now != twin)) return 0;
+    int n = lstrlenW(w);
+    RECT c;
+    HDC dc;
+    if (figures(w, n, right) && GetClientRect(h, &c) && (dc = GetDC(h))) {
+        HGDIOBJ prev = SelectObject(dc, twin);
+        if (one_line(dc, w, n, c.right)) want = twin;
+        SelectObject(dc, prev);
+        ReleaseDC(h, dc);
+    }
+    if (now != want) SendMessageW(h, WM_SETFONT, (WPARAM)want, TRUE);
+    return want == twin;
+}
+
 /* An ANSI procedure saw the text in the system code page; store the full text where possible. */
 static void store_wide(HWND h, const wchar_t *w) {
     if (IsWindowUnicode(h) || own_text(h)) return;
@@ -741,6 +788,7 @@ static BOOL set_text(const char *fn, HWND h, LPCSTR s) {
     widen(&w, s, -1);
     BOOL ok = SetWindowTextW(h, w.p);
     store_wide(h, w.p);
+    fixed_face(h, w.p);
     log_ui(fn, WM_SETTEXT, h, IsWindowUnicode(h) ? "W" : own_text(h) ? "W>acp" : "W+store", w.p, w.n);
     wfree(&w);
     return ok;
@@ -749,6 +797,13 @@ static BOOL set_text(const char *fn, HWND h, LPCSTR s) {
 static BOOL WINAPI hk_SetWindowTextA(HWND h, LPCSTR s) { return set_text("SetWindowTextA", h, s); }
 
 static BOOL WINAPI hk_SetDlgItemTextA(HWND dlg, int id, LPCSTR s) { return set_text("SetDlgItemTextA", GetDlgItem(dlg, id), s); }
+
+static BOOL WINAPI hk_SetDlgItemInt(HWND dlg, int id, UINT v, BOOL sign) {
+    BOOL ok = SetDlgItemInt(dlg, id, v, sign);
+    HWND h = GetDlgItem(dlg, id);
+    if (ok && h) fixed_face(h, L"0"); /* figures only */
+    return ok;
+}
 
 /* The window's text as UTF-16 (caller frees): stored text when the window keeps it, else asked. */
 static wchar_t *get_wide(HWND h, int *n) {
@@ -1053,6 +1108,7 @@ static LRESULT cwp_text(WNDPROC proc, HWND h, UINT m, WPARAM wp, LPARAM lp) {
             char *a = to_acp(w.p);
             LRESULT r = g_real_cwp(proc, h, m, wp, (LPARAM)a);
             store_wide(h, w.p);
+            fixed_face(h, w.p);
             log_ui("CallWindowProcA", m, h, own_text(h) ? "acp" : "acp+store", w.p, w.n);
             HeapFree(GetProcessHeap(), 0, a);
             wfree(&w);
@@ -2237,19 +2293,17 @@ static const unsigned char k_from_handle[] = {0x6a, 0x00, 0xe8, 0x60, 0xff, 0xff
 #define CWND_HWND 0x1c
 #define BAR_SIZE_DEFAULT 0x78
 
-/* The dialog's right-aligned statics and edits in the fixed face (fixed_twin). */
-static void right_in_fixed(HWND d, int id) {
+/* The dialog's statics and edits as their text stands once it is made (fixed_face). */
+static void faces_of(HWND d, int id) {
     int n = 0;
     for (HWND k = GetWindow(d, GW_CHILD); k; k = GetWindow(k, GW_HWNDNEXT)) {
-        LONG st = GetWindowLongA(k, GWL_STYLE);
-        if (!(class_is(k, "Static") && (st & SS_TYPEMASK) == SS_RIGHT) &&
-            !(class_is(k, "Edit") && (st & (ES_CENTER | ES_RIGHT)) == ES_RIGHT))
-            continue;
-        HFONT twin = fixed_twin((HFONT)SendMessageA(k, WM_GETFONT, 0, 0));
-        if (twin) SendMessageA(k, WM_SETFONT, (WPARAM)twin, TRUE), n++;
+        if (!class_is(k, "Static") && !class_is(k, "Edit")) continue; /* the game's own controls are not asked */
+        wchar_t w[256];
+        w[GetWindowTextW(k, w, 256)] = 0;
+        n += fixed_face(k, w);
     }
     static int logs;
-    if (n && logs++ < 100) slog("dialog %d: %d right-aligned controls in the fixed face", id, n);
+    if (n && logs++ < 100) slog("dialog %d: %d statics and edits with figures in the fixed face", id, n);
 }
 
 static HWND WINAPI hk_CreateDialogIndirectParamA(HINSTANCE inst, LPCDLGTEMPLATEA t, HWND parent, DLGPROC proc, LPARAM lp) {
@@ -2259,7 +2313,7 @@ static HWND WINAPI hk_CreateDialogIndirectParamA(HINSTANCE inst, LPCDLGTEMPLATEA
     HWND h = CreateDialogIndirectParamA(inst, t, parent, proc, lp);
 #endif
     if (!h) return h;
-    right_in_fixed(h, tpl_id(t));
+    faces_of(h, tpl_id(t));
     Dlg *d = NULL;
     for (int i = 0; i < 64 && !d; i++)
         if (!g_dlgs[i].h || !IsWindow(g_dlgs[i].h)) d = &g_dlgs[i];
@@ -2987,6 +3041,7 @@ static Hook g_hooks[] = {
     {"user32.dll", "GrayStringA", hk_GrayStringA},
     {"user32.dll", "SetWindowTextA", hk_SetWindowTextA},
     {"user32.dll", "SetDlgItemTextA", hk_SetDlgItemTextA},
+    {"user32.dll", "SetDlgItemInt", hk_SetDlgItemInt},
     {"user32.dll", "GetWindowTextA", hk_GetWindowTextA},
     {"user32.dll", "GetWindowTextLengthA", hk_GetWindowTextLengthA},
     {"user32.dll", "GetDlgItemTextA", hk_GetDlgItemTextA},
