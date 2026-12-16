@@ -97,6 +97,27 @@ static int load(const char *path) {
     return n;
 }
 
+/* text (UTF-8) in the game's encoding, NUL-terminated */
+static void encoded(const char *text, char *out) {
+    u16 w[32];
+    unsigned missing;
+    int n = codec_encode(w, utf8_to_u16(text, w), (unsigned char *)out, 31, &missing);
+    out[n] = 0;
+    check(!missing, text);
+}
+
+/* each name before every one after it, and after every one before it */
+static void in_stroke_order(const char *const *names, int n) {
+    char b[16][32];
+    for (int i = 0; i < n; i++) encoded(names[i], b[i]);
+    for (int i = 0; i < n; i++)
+        for (int j = i + 1; j < n; j++) {
+            char what[96];
+            snprintf(what, sizeof what, "%s before %s", names[i], names[j]);
+            check(by_strokes(b[i], b[j]) < 0 && by_strokes(b[j], b[i]) > 0, what);
+        }
+}
+
 /* every table entry decodes to its character; it encodes back to its code unless cp932 has the character */
 static void every_entry(const char *path, int *gaiji) {
     FILE *f = fopen(path, "rb");
@@ -203,26 +224,27 @@ int main(int argc, char **argv) {
      * 曹丕 11 5, 張飛 11 9, 曹操 11 16, 黃忠 12 8, 劉備 15 12, 關羽 19 6, then －, which has no count */
     {
         static const char *const names[] = {"袁術", "孫權", "曹丕", "張飛", "曹操", "黃忠", "劉備", "關羽", "－"};
-        enum { N = sizeof names / sizeof names[0] };
-        char b[N][32];
-        for (int i = 0; i < N; i++) {
-            u16 w[16];
-            unsigned missing;
-            int bn = codec_encode(w, utf8_to_u16(names[i], w), (unsigned char *)b[i], 31, &missing);
-            b[i][bn] = 0;
-            check(!missing, names[i]);
-        }
-        check((unsigned char)b[5][0] == 0x85 || (unsigned char)b[5][0] == 0x86, "黃 has a custom code");
-        for (int i = 0; i + 1 < N; i++)
-            for (int j = i + 1; j < N; j++) {
-                char what[96];
-                snprintf(what, sizeof what, "%s before %s", names[i], names[j]);
-                check(by_strokes(b[i], b[j]) < 0 && by_strokes(b[j], b[i]) > 0, what);
-            }
+        in_stroke_order(names, sizeof names / sizeof names[0]);
+        char b[8];
+        encoded("黃", b);
+        check((unsigned char)b[0] == 0x85 || (unsigned char)b[0] == 0x86, "黃 has a custom code");
         check(by_strokes("\x92\xa3", "\x92\xa3\x94\xf2") < 0, "張 before 張飛: the shorter first");
         check(by_strokes("\x92\xa3\x94\xf2", "\x92\xa3\xe4\x9a") == 0, "張飛 and 張苞 tie: 飛 and 苞 have 9");
         check(by_strokes("\x81\x7c", "\x82\xed") == 0, "－ and わ tie: neither has a count");
         check(stroke_count(0x5B53) == 3, "孓, which an IME may type (no code of the game's), has 3");
+    }
+
+    /* the other lists' cells: places (長 8, 洛 9), items (青 8, 倚 10), 軍團 (孫 10, 曹 11), the rulers of a rank
+     * joined by ・ (袁 10, 曹 11; a name alone before the same name joined) */
+    {
+        static const char *const places[] = {"長安付近", "洛陽付近"}, *const items[] = {"青釭劍", "倚天劍"},
+                                  *const units[] = {"孫權軍團", "曹操軍團"}, *const rulers[] = {"袁紹・曹操", "曹操", "曹操・劉備"};
+        in_stroke_order(places, 2);
+        in_stroke_order(items, 2);
+        in_stroke_order(units, 2);
+        in_stroke_order(rulers, 3);
+        check(by_strokes("\x90\xc2\xf0\x69\x99\x98", "\x98\xdf\x93\x56\x99\x98") < 0,
+              "青釭劍 with the game's 外字 F069 before 倚天劍");
     }
 
     /* paths from Windows come back unchanged: cp932, 字碼表, and run-time codes for the rest */

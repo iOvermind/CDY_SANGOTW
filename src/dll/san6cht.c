@@ -2661,18 +2661,33 @@ static unsigned patch_ruby_columns(void) {
 #include "strokes.h"
 
 /* A click on a column header sorts the list by its cells: numbers as numbers, text with strcmp (0x6CDA80),
- * which puts Chinese in code order. The columns of names (officers, rulers, cities, ranks) go by strokes
- * instead: each list's compare, called once from its ListView callback, goes through a wrapper that orders
- * those columns by the cells' text and leaves the others to the game. {call, compare, cell text, name ids}. */
-static const struct { DWORD call, compare, text; signed char names[6]; } g_name_sorts[] = {
-    {0x16AB2, 0x173F0, 0x0DECE, {1, 3, 29, 37, 38, -1}}, /* 武將選擇: 名前, 字, 將軍位, 所在, 所屬 */
-    {0x23B3C2, 0x23B9C0, 0x24AB7C, {1, 5, 33, -1}},      /* 將軍位選擇: 名前, 武將, 名前 with 將軍 */
-    {0x27C532, 0x27CB30, 0x2768A5, {1, 22, 25, -1}},     /* 都市選擇: 名前, 所屬, 太守 */
+ * which puts Chinese in code order. The columns of names (officers, rulers, cities, places, ranks, items,
+ * units) go by strokes instead: each list's compare, called once from its ListView callback, goes through
+ * name_order, which orders those columns by the cells' text and leaves the others to the game.
+ * {call, compare, cell text, name ids}; each id is a column id of the list, named by its header. */
+static const struct { DWORD call, compare, text; signed char names[10]; } g_name_sorts[] = {
+    {0x16AB2, 0x173F0, 0x0DECE, {1, 3, 29, 37, 38, -1}},     /* 武將: 名前, 字, 將軍位, 所在, 所屬 */
+    {0x23B3C2, 0x23B9C0, 0x24AB7C, {1, 5, 33, -1}},          /* 將軍位: 名前, 武將, 名前 with 將軍 */
+    {0x27C532, 0x27CB30, 0x2768A5, {1, 22, 25, -1}},         /* 都市: 名前, 所屬, 太守 */
+    {0x554AC, 0x55A70, 0x5664C, {1, 3, -1}},                 /* 皇帝: 名前, 所在 */
+    /* 軍團: 軍團長, 參軍, the 4 武將, 所屬, 出陣都市, 遠征先 */
+    {0x7384C, 0x73E50, 0x7D25F, {2, 3, 4, 5, 6, 7, 10, 11, 12, -1}},
+    /* 部隊: 部隊長, 軍團長, 參軍, 所在, 所屬, 所屬軍團, 將軍位, and 41, an officer's name under no header */
+    {0x8A702, 0x8ACC0, 0x98C81, {0, 1, 2, 3, 4, 16, 34, 41, -1}},
+    {0x10AE8C, 0x10B490, 0xE2E0A, {1, 7, -1}},               /* 寶物: 名前, 所有 */
+    /* 勢力: 群雄名, 官爵, 軍師, 本據, 討伐相手, 從屬先, 皇帝, 勢力名, 所在 */
+    {0x153172, 0x153770, 0x14A2EA, {1, 6, 9, 13, 14, 17, 31, 93, 94, -1}},
+    {0x2163CC, 0x2169D0, 0x1B6F5B, {1, 2, -1}},              /* 官爵: 名前, 群雄名 */
+    {0x24C1BC, 0x24C790, 0x238599, {1, -1}},                 /* 港、關、戰場: 名前 */
 };
+#define NAME_SORTS (sizeof g_name_sorts / sizeof *g_name_sorts)
 
 typedef const char *(__attribute__((thiscall)) *CellText)(void *row, int column);
 
-static int name_sorted(unsigned k, void *a, void *b, int column) {
+static int __cdecl name_order(void *a, void *b, int column) {
+    DWORD from = (DWORD)((unsigned char *)__builtin_return_address(0) - 5 - (unsigned char *)g_exe);
+    unsigned k = 0;
+    while (g_name_sorts[k].call != from) k++; /* only the table's calls come here */
     unsigned char *exe = (unsigned char *)g_exe;
     const signed char *id = g_name_sorts[k].names;
     while (*id >= 0 && *id != column) id++;
@@ -2684,16 +2699,11 @@ static int name_sorted(unsigned k, void *a, void *b, int column) {
     return by_strokes(sa, sb);
 }
 
-static int __cdecl bsel_order(void *a, void *b, int column) { return name_sorted(0, a, b, column); }
-static int __cdecl sgsel_order(void *a, void *b, int column) { return name_sorted(1, a, b, column); }
-static int __cdecl tsel_order(void *a, void *b, int column) { return name_sorted(2, a, b, column); }
-static int(__cdecl *const g_name_wrap[])(void *, void *, int) = {bsel_order, sgsel_order, tsel_order};
-
-/* How many of the 3 lists sort names by strokes now. */
+/* How many of the lists sort names by strokes now. */
 static unsigned patch_name_sorts(void) {
     unsigned n = 0;
-    for (unsigned k = 0; k < 3; k++)
-        n += call_through(g_name_sorts[k].call, g_name_sorts[k].compare, (void *)g_name_wrap[k]);
+    for (unsigned k = 0; k < NAME_SORTS; k++)
+        n += call_through(g_name_sorts[k].call, g_name_sorts[k].compare, (void *)name_order);
     return n;
 }
 
@@ -2729,7 +2739,7 @@ static void san6_code(void) {
         InterlockedExchange(&done, 1);
         crt_cp932();
         slog("san6 code: %u sites as the CD; reading columns dropped at %u of 6 list setups; names by strokes in "
-             "%u of 3 lists", ok, ruby, sorts);
+             "%u of %u lists", ok, ruby, sorts, (unsigned)NAME_SORTS);
     }
 }
 
