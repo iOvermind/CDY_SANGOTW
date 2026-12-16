@@ -12,12 +12,12 @@ ZHUYIN.DAT: u16 START[KEYS + 1], then u16 CODE[START[KEYS]], little-endian. A re
 as hi << 8 | lo, in the order of tools/zhuyin.py: the translation's characters most used first, then the
 other characters the game can show.
 
-The game shows only JIS level 1 (pc98_text.py), so a candidate is a level-1 character Big5 shares, a
-character of the translation's codes (tools/data/san2_codes.tsv), or one of the picker's own codes
-(tools/data/san2_zhuyin_codes.tsv, rewritten here): the 注音 symbols and tone marks, then the characters of
-NAMES (the series' officer names) and of 常用國字 most used in the series' translations. Those take the free
-slots from the last one back, so the translation, which takes them from the first on, keeps its codes and
-only the least used picker characters give way when it grows.
+The game shows only codes below JIS 0x4F60 (pc98_text.py), so a candidate is a level-1 character Big5
+shares, a character of the translation's codes (tools/data/san2_codes.tsv), or one of the picker's own
+codes (tools/data/san2_zhuyin_codes.tsv): the 注音 symbols and tone marks, then the characters of NAMES and
+of 常用國字 most used in the series' translations, on the slots (pc98_text.rom_slots) the translation left,
+from the last one back. A code once given stays with its character: a saved game keeps the name's codes,
+so the build only adds codes to the table and fails if the translation ever takes one of them.
 
 The new code replaces whole routines (REGIONS); the MZ relocations inside them go and the new far calls'
 come in (the source labels them ..@RELOC_n, nasm's map file lists them)."""
@@ -86,6 +86,12 @@ def used(paths):
     return n
 
 
+def pinned():
+    """{char: code} the picker has given out."""
+    with open(CODES, encoding='utf-8') as f:
+        return {r['char']: bytes.fromhex(r['sjis']) for r in csv.DictReader(f, delimiter='\t', quoting=csv.QUOTE_NONE)}
+
+
 def picker(text_codes):
     """({char: code} the picker adds, [candidates in their order]) for the translation's codes."""
     have = zhuyin.readings()
@@ -100,10 +106,14 @@ def picker(text_codes):
     names, msgs, cns = used(NAMES), used(MESSAGES), {ch: i for i, ch in enumerate(order)}
     pool = [ch for ch in set(names) | set(order) if zhuyin.han(ch) and ch in have and not free(ch)]
     pool.sort(key=lambda ch: (-names[ch], -msgs[ch], cns.get(ch, len(cns)), ch))
+    own = pinned()
     taken = set(text_codes.values())
+    clash = sorted(c for c, b in own.items() if b in taken)
+    assert not clash, f'the translation took the picker\'s codes of {"".join(clash)}: San2\'s codes are pinned'
+    taken |= set(own.values())
     slots = [s for s in reversed(T.slots('san2')) if s not in taken]
     want = [c for c in zhuyin.SYMBOLS if not T.native('san2', c) and c not in text_codes] + pool
-    own = dict(zip(want, slots))
+    own.update(zip([c for c in want if c not in own], slots))
     assert all(c in own or c in text_codes for c in zhuyin.SYMBOLS), 'no room for the 注音 symbols'
     return own, chars + [ch for ch in pool if ch in own]
 

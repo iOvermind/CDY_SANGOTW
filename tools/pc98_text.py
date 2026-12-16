@@ -12,7 +12,7 @@ table's bytes). Characters Shift-JIS lacks get codes in the rows the emulator dr
 GAME_codes.tsv), drawn by the font the emulator is given (pc98_font.py).
 TSV columns: offset (hex), jp, tc; text escapes \\n, \\e (ESC), \\1 (01), \\a (07), \\b (08), \\\\; an empty tc
 leaves the original."""
-import csv, os, re, sys
+import csv, functools, os, re, sys
 sys.path.insert(0, os.path.dirname(__file__))
 from pc98_disk import Disk
 
@@ -26,32 +26,34 @@ GAMES = {
                        (0xEF, [*range(0x40, 0x7F), *range(0x80, 0xFD)])]),
     # San2 draws only JIS level 1 from the character ROM: a code from 0x4F60 up is looked up among the 117
     # KOEI glyphs of FONT.DAT and drawn as ☆ when not there (MAIN.EXE 0x805C). So every character it shows
-    # needs a level-1 code: its own, or the slot of a level-1 kanji Traditional Chinese never uses (not
-    # in Big5: 国 説 虚 …) and then of a hiragana, redrawn in the ROM as the new character
+    # needs a code below 0x4F60: its own, or a slot (rom_slots) redrawn in the ROM as the new character
     'san2': dict(main='MAIN.EXE', region=(0x39C00, 0x433A6), geometry=(1024, 1, 1, 2, 192, 2), hankaku=True,
                  level1=True, free=None),
 }
 
 
-def level1_slots():
-    """Shift-JIS codes of level-1 kanji outside Big5, then of the hiragana, in JIS order."""
-    out = []
-    for rows in (range(0x30, 0x50), (0x24,)):
-        for hi in rows:
-            for lo in range(0x21, 0x7F):
-                b = jis_sjis(hi, lo)
-                try:
-                    c = b.decode('cp932')
-                except UnicodeDecodeError:
-                    continue
-                if hi == 0x24:
-                    out.append(b)
-                    continue
-                try:
-                    c.encode('cp950')
-                except UnicodeEncodeError:
-                    out.append(b)
-    return out
+@functools.cache
+def rom_slots():
+    """San2's slots, Shift-JIS codes of ROM cells no San2 text shows: level-1 kanji outside Big5 (国 説 虚 …),
+    then the hiragana, in JIS order."""
+    def cells(hi, end=0x7F):
+        for lo in range(0x21, end):
+            b = jis_sjis(hi, lo)
+            try:
+                yield b, b.decode('cp932')
+            except UnicodeDecodeError:
+                yield b, None
+    kanji = [b for hi in range(0x30, 0x50) for b, c in cells(hi) if c and not big5(c)]
+    kana = [b for b, c in cells(0x24) if c]
+    return tuple(kanji + kana)
+
+
+def big5(c):
+    try:
+        c.encode('cp950')
+    except UnicodeEncodeError:
+        return False
+    return True
 
 
 def jis_sjis(hi, lo):
@@ -65,7 +67,7 @@ def jis_sjis(hi, lo):
 def slots(game):
     g = GAMES[game]
     if g.get('level1'):
-        return level1_slots()
+        return list(rom_slots())
     return [bytes([h, l]) for h, ls in g['free'] for l in ls]
 # ESC and how many argument characters follow it
 ESC_ARGS = {'=': 2, 'C': 1, 'B': 1, 'M': 1, 'W': 1, 'R': 1, ')': 1, 'T': 0, '*': 0}
@@ -143,13 +145,8 @@ def native(game, c):
         return None
     if b.decode('cp932') != c:
         return None
-    if GAMES[game].get('level1') and len(b) == 2:
-        if b >= b'\x98\x9f':
-            return None
-        try:
-            c.encode('cp950')
-        except UnicodeEncodeError:
-            return None  # its code is a slot, redrawn as another character
+    if GAMES[game].get('level1') and len(b) == 2 and (b >= b'\x98\x9f' or b in rom_slots() or not big5(c)):
+        return None  # level 2, a slot redrawn as another character, or outside Big5
     return b
 
 
