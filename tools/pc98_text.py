@@ -34,8 +34,9 @@ GAMES = {
 
 @functools.cache
 def rom_slots():
-    """San2's slots, Shift-JIS codes of ROM cells no San2 text shows: level-1 kanji outside Big5 (国 説 虚 …),
-    then the hiragana, in JIS order."""
+    """San2's slots, Shift-JIS codes of ROM cells no San2 text shows (docs/notes/san2-survey.md): level-1
+    kanji outside Big5 (国 説 虚 …), the hiragana, then the cells of rows 0x26-0x28 (Greek, Cyrillic, box
+    drawing) and those JIS leaves empty in rows 0x22-0x25 and in 0x4F below 0x4F60, each part in JIS order."""
     def cells(hi, end=0x7F):
         for lo in range(0x21, end):
             b = jis_sjis(hi, lo)
@@ -45,7 +46,9 @@ def rom_slots():
                 yield b, None
     kanji = [b for hi in range(0x30, 0x50) for b, c in cells(hi) if c and not big5(c)]
     kana = [b for b, c in cells(0x24) if c]
-    return tuple(kanji + kana)
+    unused = [b for hi in range(0x22, 0x29) for b, c in cells(hi) if c is None or hi >= 0x26]
+    unused += [b for b, c in cells(0x4F, 0x60) if c is None]
+    return tuple(kanji + kana + unused)
 
 
 def big5(c):
