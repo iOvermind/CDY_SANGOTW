@@ -6,9 +6,10 @@ dialogs in 細明體, and statics with figures, which the DLL draws in 細明體
 96 and 144 DPI and keeps the larger need; the report lists the statics with figures that stay 新細明體.
 A control that is too narrow grows into free space: to the right, else to the left, else both. It never overlaps another control (except one it already overlapped in that
 base layout), stays inside its group box and the dialog. Buttons stacked in a column (same x and width) or a row (same y and size) grow together when
-they all can. A control with no free space widens the dialog instead: every control right of it moves
-right, group boxes and frames across it grow, and so does the dialog; dialogs whose controls the game
-moves itself (PLACED_BY_CODE) never grow, and what still does not fit is listed.
+they all can. A control with no free space widens the dialog instead: the controls right of it in its group box
+move right, and so does what is in no group box; group boxes and frames across it grow, other group boxes
+keeping their contents where they are; dialogs whose controls the game moves itself (PLACED_BY_CODE) never
+grow, and what still does not fit is listed. A static with figures that grows gets a dialog unit to spare.
 Even margins are not decided here: the DLL measures them at run time (docs/notes/dialog-margins.md).
 Usage: python3 -I tools/dialog_fit.py <san6_dump.bin>             (writes the tsv, prints the report)
        python3 tools/dialog_fit.py <san6_dump.bin> --render <dir> <dialog>...   (before/after PNGs; Pillow)"""
@@ -193,16 +194,30 @@ class Fitter:
         return False
 
     def spread(self, members, width):
-        """Widen members to width in place and the dialog with them, by as little as frees the room: every
-        control right of them moves right, and the group boxes and frames across that line grow. A row of
-        push buttons the line crosses (確定 取消 說明 below) spreads over the new width, its first staying
-        and its last moving the whole amount, so its spacing stays even; a picture it crosses moves half,
-        staying centred. The amount, or None (all rects as before)."""
+        """Widen members to width in place and the dialog with them, by as little as frees the room: the
+        controls right of them move right, and the group boxes and frames across that line grow. Inside a
+        group box, members move only what shares it: another group box across the line grows with the
+        dialog and keeps its contents where they are, and what is in no group box (確定 取消 說明) moves.
+        A row of push buttons the line crosses spreads over the new width, its first staying and its last
+        moving the whole amount, so its spacing stays even; a picture it crosses moves half, staying
+        centred. The amount, or None (all rects as before)."""
         cut = max(self.rect[i][0] + self.rect[i][2] for i in members)
         old, dialog = list(self.rect), self.dialog
+        groups = [g.index for g in self.controls if is_group(g)]
+        area = lambda g: self.orig[g][2] * self.orig[g][3]
+        homes = [g for g in groups if g not in members and all(inside(self.orig[i], self.orig[g]) for i in members)]
+        home = min(homes, key=area) if homes else None
+
+        def moves(j):
+            """j moves with the line: inside the members' group box, or in no group box the line crosses."""
+            if home is None or j != home and inside(self.orig[j], self.orig[home]):
+                return True
+            tops = [g for g in groups if g == j or inside(self.orig[j], self.orig[g])]
+            return not tops or old[max(tops, key=area)][0] >= cut
+
         rows = {}
         for j, c in enumerate(self.controls):
-            if j not in members and kind(c) == 'push':
+            if j not in members and kind(c) == 'push' and moves(j):
                 rows.setdefault((old[j][1], old[j][2], old[j][3]), []).append(j)
         rank = {}
         for row in rows.values():
@@ -217,11 +232,11 @@ class Fitter:
                 elif j in rank:
                     k, n = rank[j]
                     self.rect[j] = (x + round(by * k / n), y, cx, cy)
-                elif x >= cut:
+                elif x >= cut and moves(j):
                     self.rect[j] = (x + by, y, cx, cy)
-                elif x + cx > cut and (is_group(c) or c.cls == 'static' and c.style & SS_TYPE in SS_FRAMES):
+                elif x < cut < x + cx and (is_group(c) or c.cls == 'static' and c.style & SS_TYPE in SS_FRAMES and moves(j)):
                     self.rect[j] = (x, y, cx + by, cy)
-                elif x + cx > cut and c.cls == 'VOCtrl':
+                elif x < cut < x + cx and c.cls == 'VOCtrl' and moves(j):
                     self.rect[j] = (x + by // 2, y, cx, cy)
             self.dialog = dialog[:2] + (dialog[2] + by, dialog[3])
             if all(self.free(j, self.rect[j]) for j in range(len(self.rect)) if self.rect[j] != old[j]):
@@ -249,10 +264,10 @@ def fit(layout, texts, fonts, spread=True):
     for c in layout.controls:
         if kind(c) and translatable(c.text):
             measured += 1
-            text = shown(texts[c.index], c.style, c.cls)
-            w = need(c, texts[c.index], [f.fixed() for f in fonts] if figures(c, text) else fonts)
-            if w:
-                wants[c.index] = w
+            fixed = figures(c, shown(texts[c.index], c.style, c.cls))
+            w = need(c, texts[c.index], [f.fixed() for f in fonts] if fixed else fonts)
+            if w:  # figures get a unit to spare: the DLL keeps 細明體 only where its own measure fits
+                wants[c.index] = w + fixed
     moved, unfixable, done = {}, [], set()
     for i in sorted(wants):
         if i in done:

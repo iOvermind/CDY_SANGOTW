@@ -231,54 +231,41 @@ dialog	index	id	x	y	cx	cy	reason
 201	3	1766	98	92	40	16	moved right
 201	4	5570	9	32	128	52	moved right
 201	5	32169	66	8	72	16	moved right
-203	-	-	0	0	347	307	widened by 20 for its text
-203	0	4294967295	8	4	276	100	grows with the dialog
-203	1	4294967295	176	16	20	8	moved right
-203	2	1093	176	26	28	14	moved right
-203	3	4294967295	208	16	20	8	moved right
-203	4	1105	208	26	28	14	moved right
-203	5	4294967295	240	16	20	8	moved right
-203	6	1157	240	26	28	14	moved right
+203	-	-	0	0	349	307	widened by 22 for its text
+203	0	4294967295	8	4	278	100	grows with the dialog
 203	7	4294967295	85	46	27	14	27 wide needed; was 24, grows left
-203	9	4294967295	172	84	20	12	moved right
-203	10	1116	192	84	40	12	official 40 wide, then: moved right
-203	11	1112	232	84	38	12	official 38 wide, then: moved right
+203	10	1116	180	84	40	12	official
+203	11	1112	220	84	38	12	official
 203	12	1109	88	80	56	16	56 wide needed; was 48, grows right
-203	14	4294967295	8	228	276	72	grows with the dialog
-203	16	20173	108	252	64	8	64 wide needed; no free space, the dialog widens by 12; was 52, grows right
-203	17	20174	108	260	64	8	64 wide needed; was 52, grows right
-203	18	20175	108	268	64	8	64 wide needed; was 52, grows right
-203	19	20176	108	276	64	8	64 wide needed; was 52, grows right
-203	20	20177	108	284	64	8	64 wide needed; was 52, grows right
-203	21	20178	196	252	64	8	64 wide needed; no free space, the dialog widens by 8; was 56, grows both sides
-203	22	20179	196	260	64	8	64 wide needed; was 56, grows both sides
-203	23	4294967295	8	108	276	116	grows with the dialog
+203	14	4294967295	8	228	278	72	grows with the dialog
+203	16	20173	108	252	65	8	65 wide needed; no free space, the dialog widens by 13; was 52, grows right
+203	17	20174	108	260	65	8	65 wide needed; was 52, grows right
+203	18	20175	108	268	65	8	65 wide needed; was 52, grows right
+203	19	20176	108	276	65	8	65 wide needed; was 52, grows right
+203	20	20177	108	284	65	8	65 wide needed; was 52, grows right
+203	21	20178	197	252	65	8	65 wide needed; no free space, the dialog widens by 9; was 56, grows both sides
+203	22	20179	197	260	65	8	65 wide needed; was 56, grows both sides
+203	23	4294967295	8	108	278	116	grows with the dialog
 203	26	1120	68	148	58	16	official 53 wide, then: 58 wide needed; was 53, grows right
 203	28	4294967295	65	192	56	16	official
-203	34	1	292	8	48	16	moved right
-203	35	2	292	28	48	16	moved right
-203	36	100	292	48	48	16	moved right
-203	38	1351	172	160	96	16	moved right
-203	39	1352	172	180	96	16	moved right
-203	40	1353	172	140	96	16	moved right
-203	41	1354	172	200	96	16	moved right
-203	42	1355	172	120	96	16	moved right
-203	43	1356	172	252	18	8	moved right
-203	44	1357	172	260	18	8	moved right
-203	45	1358	172	268	18	8	moved right
-203	46	1359	172	276	18	8	moved right
-203	47	1360	172	284	18	8	moved right
-203	48	1361	260	252	18	8	moved right
-203	49	1362	260	260	18	8	moved right
-203	51	4294967295	180	48	88	32	moved right
+203	34	1	294	8	48	16	moved right
+203	35	2	294	28	48	16	moved right
+203	36	100	294	48	48	16	moved right
+203	43	1356	173	252	18	8	moved right
+203	44	1357	173	260	18	8	moved right
+203	45	1358	173	268	18	8	moved right
+203	46	1359	173	276	18	8	moved right
+203	47	1360	173	284	18	8	moved right
+203	48	1361	262	252	18	8	moved right
+203	49	1362	262	260	18	8	moved right
 203	55	4294967295	16	120	29	10	official
-203	57	1627	268	236	12	11	moved right
-203	58	20180	196	268	64	8	64 wide needed; was 56, grows both sides
-203	59	20181	196	276	64	8	64 wide needed; was 56, grows both sides
-203	60	20182	192	284	68	8	68 wide needed; was 56, grows both sides
-203	61	1364	260	268	18	8	moved right
-203	62	1366	260	276	18	8	moved right
-203	63	1367	260	284	18	8	moved right
+203	57	1627	270	236	12	11	moved right
+203	58	20180	197	268	65	8	65 wide needed; was 56, grows both sides
+203	59	20181	197	276	65	8	65 wide needed; was 56, grows both sides
+203	60	20182	193	284	69	8	69 wide needed; was 56, grows both sides
+203	61	1364	262	268	18	8	moved right
+203	62	1366	262	276	18	8	moved right
+203	63	1367	262	284	18	8	moved right
 210	-	-	0	0	196	182	widened by 2 for its text
 210	0	1681	8	8	56	16	56 wide needed; one of 2 aligned buttons growing to 56; no free space, the dialog widens by 2; was 52, grows right
 210	1	1660	8	28	56	16	54 wide needed; one of 2 aligned buttons growing to 56; no free space, the dialog widens by 2; was 52, grows right
@@ -660,20 +647,6 @@ dialog	index	id	x	y	cx	cy	reason
 382	5	65535	8	124	16	8	16 wide needed; was 15, grows right
 409	-	-	0	0	163	146	widened by 2 for its text
 409	1	1465	64	8	90	72	grows with the dialog
-409	4	1468	92	31	13	8	moved right
-409	6	1470	92	42	13	8	moved right
-409	8	1472	89	53	16	8	moved right
-409	10	1474	92	64	13	8	moved right
-409	11	1475	116	20	16	8	moved right
-409	12	1476	135	20	13	8	moved right
-409	13	1477	116	31	16	8	moved right
-409	14	1478	135	31	13	8	moved right
-409	15	1479	116	42	16	8	moved right
-409	16	1480	135	42	13	8	moved right
-409	17	1481	116	53	16	8	moved right
-409	18	1482	135	53	13	8	moved right
-409	19	1483	116	64	16	8	moved right
-409	20	1484	135	64	13	8	moved right
 409	21	1485	7	83	149	56	grows with the dialog
 409	22	1486	118	96	32	8	moved right
 409	23	1487	118	107	32	8	moved right
