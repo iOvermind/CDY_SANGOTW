@@ -35,6 +35,14 @@ PRINTF = re.compile(r'%[dsu]')
 TAG = re.compile(r'N\[[0-9A-Z-]*\]')
 SPLIT = re.compile(r'(\{[^{}]*\}|%[dsu])')
 UNTRANSLATED = {'grammar', 'reserve'}
+# San6 reads MESSAGE.S6 into one 0x8C00-byte buffer (0x465C6A, 0x57DDA0): p00 at 0, always loaded, and the
+# part it needs at 0x359D (0x57CB95), the size of the Japanese p00. Unpacking a part is not bounded, so a
+# larger one overwrites the heap past the buffer.
+# The DLL doubles that buffer (CODE, into exe_tc.h by tools/exe_tc.py; every read is bounded by the size it
+# stores), so a part may take what Chinese needs.
+BUFFER, P00 = 0x11800, 0x359D
+PART = BUFFER - P00
+CODE = [(0x65C6B, b'\x00\x8c\x00\x00', BUFFER.to_bytes(4, 'little'))]  # 0x465C6A push 0x8C00
 
 
 def load_tc(tc_dir=TC_DIR):
@@ -245,6 +253,8 @@ def build(src, out_dir):
                     segs[m] = msg.split(seg)[0] + msg.encode(row['tc'], enc)
             recs[r] = msg.END.join(segs)
         parts[p] = msg.join(recs)
+    over = [f'p{k:02d} {len(part)} bytes' for k, part in enumerate(parts) if len(part) > (PART if k else P00)]
+    assert not over, f'parts too large (p00 holds {P00}, the others {PART}): ' + ', '.join(over)
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, 'message.s6')
     open(path, 'wb').write(ls11.pack(parts, data[0x10:0x110]))

@@ -7,13 +7,14 @@ VA. Those references are listed in tools/data/exe_refs.tsv (rva, site, at, kind)
 from extract_exe_strings.py's output, and only when every reference of the string is an operand the
 sweep verified (push imm32, mov imm32, lea disp32, an aligned pointer-table dword). The build checks
 that each site holds the string's VA and that the instruction at `at` has the expected opcode. The
-choice popups' translated button labels go out with their Japanese lengths (g_choice_labels).
+choice popups' translated button labels go out with their Japanese lengths (g_choice_labels), and the
+message buffer's size (build_message.CODE) as g_code_patches.
 
 Usage: python3 -I tools/exe_tc.py <san6_dump.bin> <out.h>
        python3 -I tools/exe_tc.py --refs <exe_strings.jsonl>   (rewrites exe_refs.tsv, prints refusals)"""
 import json, os, re, struct, sys
 sys.path.insert(0, os.path.dirname(__file__))
-import codetable, tc_rules
+import build_message, codetable, tc_rules
 
 TSV = os.path.join(codetable.DATA, 'exe_tc.tsv')
 REFS = os.path.join(codetable.DATA, 'exe_refs.tsv')
@@ -140,6 +141,12 @@ def main(dump, out):
         f.write('/* {label bytes, Japanese length}: the choice popups\' translated button labels */\n')
         f.write('static const ChoiceLabel g_choice_labels[] = {\n' +
                 '\n'.join(f'    {{{c_bytes(tc)}, {n}}},' for tc, n in sorted(labels.items())) + '\n};\n')
+        f.write('/* {rva, length, jp bytes, tc bytes}: .text rewritten after SteamStub decrypts it */\n#define CODE_PATCHES 1\n')
+        f.write('static const CodePatch g_code_patches[] = {\n' + '\n'.join(
+            f'    {{0x{rva:06x}, {len(jp)}, {c_bytes(jp)}, {c_bytes(tc)}}},' for rva, jp, tc in build_message.CODE) + '\n};\n')
+        f.write(f'#define NCODEPATCHES {len(build_message.CODE)}\n')
+    for rva, jp, _ in build_message.CODE:
+        assert image[rva:rva + len(jp)] == jp, f'code at {rva:06X} differs'
     print(f'{len(inplace)} exe strings in place, {len(relocs)} relocated through {len(sites)} references', file=sys.stderr)
 
 

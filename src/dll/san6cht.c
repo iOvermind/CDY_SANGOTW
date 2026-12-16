@@ -351,8 +351,8 @@ static void patch_copies(const char *when) { (void)when; }
 #endif
 
 #ifdef CODE_PATCHES
-/* Bytes of .text rewritten once SteamStub has decrypted it: each only where the code still reads jp (San5:
- * the message buffer's size). exe_tc.h holds {rva, length, jp bytes, tc bytes}. */
+/* Bytes of .text rewritten once SteamStub has decrypted it: each only where the code still reads jp (San5
+ * and San6: the message buffer's size). exe_tc.h holds {rva, length, jp bytes, tc bytes}. */
 static LONG g_code_done;
 static void patch_code(const char *when) {
     if (g_code_done) return;
