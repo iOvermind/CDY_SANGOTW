@@ -1,9 +1,9 @@
 """Lay out each dialog for its 繁中 text and write the rects to tools/data/dialog_geometry.tsv, which
 build_rsrc.py applies. Starts from the official Taiwan layout where rsrc_official.py imported one
 (tools/data/dialog_official_layout.tsv), else the exe's. Measures each translated push button, checkbox,
-radio button and static label with the font the DLL's dialogs use (新細明體/細明體, rsrc.FONTS) at 96 and
-144 DPI and keeps the larger need. A control that is too narrow grows into free space: to the right, else
-to the left, else both. It never overlaps another control (except one it already overlapped in that
+radio button and static label with the font the DLL draws it in (新細明體/細明體, rsrc.FONTS; 細明體 for
+right-aligned statics and the MINGLIU dialogs) at 96 and 144 DPI and keeps the larger need. A control
+that is too narrow grows into free space: to the right, else to the left, else both. It never overlaps another control (except one it already overlapped in that
 base layout), stays inside its group box and the dialog. Buttons stacked in a column (same x and width) or a row (same y and size) grow together when
 they all can. A control with no free space widens the dialog instead: every control right of it moves
 right, group boxes and frames across it grow, and so does the dialog; dialogs whose controls the game
@@ -15,7 +15,7 @@ import dataclasses, math, os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 import rsrc
 import os
-from build_rsrc import GEOMETRY, GEOMETRY_HEADER, OFFICIAL_LAYOUT, geometry_row, load_geometry, load_tsv
+from build_rsrc import GEOMETRY, GEOMETRY_HEADER, MINGLIU, OFFICIAL_LAYOUT, geometry_row, load_geometry, load_tsv
 from extract_rsrc import translatable
 
 # Dialogs whose controls San6WPK.exe moves itself (MoveWindow on GetDlgItem, fixed pixel rects): their
@@ -54,6 +54,13 @@ class Font:
         self.bx = (self.px(letters) // 26 + 1) // 2  # GdiGetCharDimensions
         self.by = self.ppem  # tmHeight: ascent 820 + descent 204 = one em
 
+    def fixed(self):
+        """This font's text in 細明體, in this font's dialog units: the DLL draws right-aligned statics in
+        the fixed face (san6cht.c fixed_twin)."""
+        f = Font.__new__(Font)
+        f.__dict__.update(self.__dict__, face='MingLiU')
+        return f
+
     def advance(self, ch):
         units = ASCII[self.face][ord(ch) - 32] if ' ' <= ch <= '~' else 1024
         return round(units * self.ppem / 1024)
@@ -66,6 +73,10 @@ class Font:
 
     def to_dlu(self, px):
         return math.ceil(px * 4 / self.bx)
+
+
+def right_aligned(c):
+    return c.cls == 'static' and c.style & SS_TYPE == 2
 
 
 def kind(c):
@@ -233,7 +244,7 @@ def fit(layout, texts, fonts, spread=True):
     for c in layout.controls:
         if kind(c) and translatable(c.text):
             measured += 1
-            w = need(c, texts[c.index], fonts)
+            w = need(c, texts[c.index], [f.fixed() for f in fonts] if right_aligned(c) else fonts)
             if w:
                 wants[c.index] = w
     moved, unfixable, done = {}, [], set()
@@ -302,7 +313,7 @@ def main(image):
     rows, unfixable, measured, cramped, grown = [GEOMETRY_HEADER], [], 0, 0, []
     base = load_geometry(OFFICIAL_LAYOUT)
     for name, layout, texts in dialogs(image):
-        fonts = [Font(layout.face, layout.points, dpi) for dpi in DPIS]
+        fonts = [Font('ＭＳ 明朝' if name in MINGLIU else layout.face, layout.points, dpi) for dpi in DPIS]
         start = official(name, layout, base)
         moved, dialog, bad, n, narrow = fit(start, texts, fonts, name not in PLACED_BY_CODE)
         measured += n

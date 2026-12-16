@@ -610,6 +610,44 @@ static int draw_lines(HDC dc, const wchar_t *w, int n, LPRECT r, UINT fmt, int a
     return lines * advance;
 }
 
+#ifdef SAN6
+/* Right-aligned text in 新細明體 loses its right edge at 150%: Windows draws San6's 9-point text at 18 px,
+ * where 新細明體's 0, 2, 4, 6-9 are 8 px wide with no gap at the right, and the right edge of the text is
+ * the edge it is cut at. 細明體's figures are 9 px with a pixel each side, and the Chinese of the two faces
+ * is the same. So right-aligned text goes in the fixed face, the size kept: the statics and edits of a
+ * dialog (their font, not the dialog's: the fixed face's wider half-width letters pushed buttons' lines out
+ * of them, a048dc1) and DrawTextA (上陣's number boxes draw in their dialog's font). The twin of a font in
+ * the proportional face; NULL for any other font. */
+static HFONT fixed_twin(HFONT f) {
+    static struct { LOGFONTW lf; HFONT f; } twins[16];
+    static int n;
+    LOGFONTW lf, k = {0};
+    if (!f || GetObjectW(f, sizeof lf, &lf) != sizeof lf ||
+        (lstrcmpiW(lf.lfFaceName, g_face_prop) && lstrcmpiW(lf.lfFaceName, L"PMingLiU")))
+        return NULL;
+    memcpy(&k, &lf, offsetof(LOGFONTW, lfFaceName));
+    lstrcpynW(k.lfFaceName, g_face, LF_FACESIZE);
+    for (int i = 0; i < n; i++)
+        if (!memcmp(&twins[i].lf, &k, sizeof k)) return twins[i].f;
+    if (n == 16) return NULL;
+    HFONT t = CreateFontIndirectW(&k);
+    if (!t) return NULL;
+    twins[n].lf = k, twins[n++].f = t;
+    HDC dc = CreateCompatibleDC(NULL);
+    HGDIOBJ prev = SelectObject(dc, t);
+    wchar_t got[LF_FACESIZE] = L"";
+    GetTextFaceW(dc, LF_FACESIZE, got);
+    SelectObject(dc, prev);
+    DeleteDC(dc);
+    char a[LF_FACESIZE * 3];
+    utf8(got, -1, a, sizeof a);
+    slog("right-aligned text at h=%ld weight=%ld charset=%d in %s", k.lfHeight, k.lfWeight, k.lfCharSet, a);
+    return t;
+}
+#else
+static HFONT fixed_twin(HFONT f) { (void)f; return NULL; }
+#endif
+
 static int WINAPI hk_DrawTextA(HDC dc, LPCSTR s, int n, LPRECT r, UINT fmt) {
     wchar_t w[2048];
     if (n < 0) n = (int)strlen(s);
@@ -618,10 +656,14 @@ static int WINAPI hk_DrawTextA(HDC dc, LPCSTR s, int n, LPRECT r, UINT fmt) {
     log_text(fn, s, n);
     note_view(dc, "DrawTextA");
     int k = decode((const unsigned char *)s, n, w, 2048, NULL, NULL);
-    int advance = game_advance(GetCurrentObject(dc, OBJ_FONT)) * g_line_pct / 100;
-    if (advance > 0 && !(fmt & (DT_SINGLELINE | DT_WORDBREAK)) && wmemchr(w, '\n', k))
-        return draw_lines(dc, w, k, r, fmt, advance);
-    return DrawTextW(dc, w, k, r, fmt);
+    HFONT font = (HFONT)GetCurrentObject(dc, OBJ_FONT), twin = fmt & DT_RIGHT ? fixed_twin(font) : NULL;
+    int advance = game_advance(font) * g_line_pct / 100;
+    if (twin) SelectObject(dc, twin);
+    int h = advance > 0 && !(fmt & (DT_SINGLELINE | DT_WORDBREAK)) && wmemchr(w, '\n', k)
+                ? draw_lines(dc, w, k, r, fmt, advance)
+                : DrawTextW(dc, w, k, r, fmt);
+    if (twin) SelectObject(dc, font);
+    return h;
 }
 
 static BOOL WINAPI hk_GetTextExtentPoint32A(HDC dc, LPCSTR s, int n, LPSIZE sz) {
@@ -2195,6 +2237,21 @@ static const unsigned char k_from_handle[] = {0x6a, 0x00, 0xe8, 0x60, 0xff, 0xff
 #define CWND_HWND 0x1c
 #define BAR_SIZE_DEFAULT 0x78
 
+/* The dialog's right-aligned statics and edits in the fixed face (fixed_twin). */
+static void right_in_fixed(HWND d, int id) {
+    int n = 0;
+    for (HWND k = GetWindow(d, GW_CHILD); k; k = GetWindow(k, GW_HWNDNEXT)) {
+        LONG st = GetWindowLongA(k, GWL_STYLE);
+        if (!(class_is(k, "Static") && (st & SS_TYPEMASK) == SS_RIGHT) &&
+            !(class_is(k, "Edit") && (st & (ES_CENTER | ES_RIGHT)) == ES_RIGHT))
+            continue;
+        HFONT twin = fixed_twin((HFONT)SendMessageA(k, WM_GETFONT, 0, 0));
+        if (twin) SendMessageA(k, WM_SETFONT, (WPARAM)twin, TRUE), n++;
+    }
+    static int logs;
+    if (n && logs++ < 100) slog("dialog %d: %d right-aligned controls in the fixed face", id, n);
+}
+
 static HWND WINAPI hk_CreateDialogIndirectParamA(HINSTANCE inst, LPCDLGTEMPLATEA t, HWND parent, DLGPROC proc, LPARAM lp) {
 #ifdef WHOLE
     HWND h = wh_create_dialog(inst, t, parent, proc, lp);
@@ -2202,6 +2259,7 @@ static HWND WINAPI hk_CreateDialogIndirectParamA(HINSTANCE inst, LPCDLGTEMPLATEA
     HWND h = CreateDialogIndirectParamA(inst, t, parent, proc, lp);
 #endif
     if (!h) return h;
+    right_in_fixed(h, tpl_id(t));
     Dlg *d = NULL;
     for (int i = 0; i < 64 && !d; i++)
         if (!g_dlgs[i].h || !IsWindow(g_dlgs[i].h)) d = &g_dlgs[i];
