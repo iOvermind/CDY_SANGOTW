@@ -9,8 +9,9 @@ disk A. The kana reading the game asks next (0A47:0062) is not asked; the field 
 ZHUYIN.DAT: u16 START[KEYS + 1], then u16 CODE[START[KEYS]], little-endian. A reading's key is
 ((initial * 4 + medial) * 14 + final) * 5 + tone - 1, each part 0 when absent (initial 1-21 ㄅ-ㄙ, medial
 1-3 ㄧㄨㄩ, final 1-13 ㄚ-ㄦ, tone 1-5); its candidates are CODE[START[key]:START[key + 1]], Shift-JIS
-as hi << 8 | lo, in the order of tools/zhuyin.py: the translation's characters most used first, then the
-other characters the game can show.
+as hi << 8 | lo. Within a reading the characters of officer names come first, most used in them first
+(San2's names and the series' NAMES), then the others in the order of tools/zhuyin.py: the translation's
+characters most used first, then the other characters the game can show.
 
 The game shows only codes below JIS 0x4F60 (pc98_text.py), so a candidate is a level-1 character Big5
 shares, a character of the translation's codes (tools/data/san2_codes.tsv), or one of the picker's own
@@ -86,6 +87,17 @@ def used(paths):
     return n
 
 
+def officers():
+    """{char: count} over officer names: San2's (tools/data/san2_names.tsv) and the series' (NAMES)."""
+    n = used(['san2_names.tsv'])
+    for p in NAMES:
+        with open(os.path.join(T.DATA, p), encoding='utf-8') as f:
+            for r in csv.DictReader(f, delimiter='\t', quoting=csv.QUOTE_NONE):
+                if set((r.get('kind') or r.get('kinds')).split(',')) & {'officer', 'surname', 'given', 'courtesy'}:
+                    n.update(r['tc'])
+    return n
+
+
 def pinned():
     """{char: code} the picker has given out."""
     with open(CODES, encoding='utf-8') as f:
@@ -115,7 +127,10 @@ def picker(text_codes):
     want = [c for c in zhuyin.SYMBOLS if not T.native('san2', c) and c not in text_codes] + pool
     own.update(zip([c for c in want if c not in own], slots))
     assert all(c in own or c in text_codes for c in zhuyin.SYMBOLS), 'no room for the 注音 symbols'
-    return own, chars + [ch for ch in pool if ch in own]
+    chars += [ch for ch in pool if ch in own]
+    named = officers()
+    first = sorted((ch for ch in chars if ch in named), key=lambda ch: -named[ch])
+    return own, first + [ch for ch in chars if ch not in named]
 
 
 def code(ch, codes):
