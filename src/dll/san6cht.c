@@ -711,6 +711,7 @@ static HFONT fixed_twin(HFONT f) {
 #else
 static int figures(const wchar_t *w, int n, int right) { (void)w, (void)n, (void)right; return 0; }
 static HFONT fixed_twin(HFONT f) { (void)f; return NULL; }
+static int one_line(HDC dc, const wchar_t *w, int n, int width) { (void)dc, (void)w, (void)n, (void)width; return 0; }
 #endif
 
 static int WINAPI hk_DrawTextA(HDC dc, LPCSTR s, int n, LPRECT r, UINT fmt) {
