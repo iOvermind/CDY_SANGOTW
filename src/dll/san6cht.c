@@ -2660,38 +2660,45 @@ static unsigned patch_ruby_columns(void) {
 
 #include "strokes.h"
 
-/* A click on a column header sorts the list by its cells: numbers as numbers, text with strcmp (0x6CDA80),
- * which puts Chinese in code order. The columns of names (officers, rulers, cities, places, ranks, items,
- * units) go by strokes instead: each list's compare, called once from its ListView callback, goes through
- * name_order, which orders those columns by the cells' text and leaves the others to the game.
- * {call, compare, cell text, name ids}; each id is a column id of the list, named by its header. */
-static const struct { DWORD call, compare, text; signed char names[10]; } g_name_sorts[] = {
-    {0x16AB2, 0x173F0, 0x0DECE, {1, 3, 29, 37, 38, -1}},     /* 武將: 名前, 字, 將軍位, 所在, 所屬 */
-    {0x23B3C2, 0x23B9C0, 0x24AB7C, {1, 5, 33, -1}},          /* 將軍位: 名前, 武將, 名前 with 將軍 */
+/* A click on a column header sorts the list by its cells: numbers as numbers (ids too), other text with strcmp
+ * (0x6CDA80). Columns of names (officers, rulers, cities, places, items, units) went in code or id order; they
+ * go by strokes instead. Columns of ranks the game compares as text go by rank instead: a rank's 番号 is its
+ * id, 0 the highest (大將軍, 皇帝), so they go as 番号 reversed, the order the game gives the ranks it compares
+ * as numbers (武將's 將軍位 0x38 - id, 勢力's 官爵 0x15 - id). Each list's compare, called once from its
+ * ListView callback, goes through name_order, which leaves the other columns to the game.
+ * {call, compare, cell text, name ids, rank ids (0 for none: no list ranks its column 0)}; each id is a
+ * column id of the list, named by its header. */
+static const struct { DWORD call, compare, text; signed char names[10], ranks[2]; } g_name_sorts[] = {
+    {0x16AB2, 0x173F0, 0x0DECE, {1, 3, 37, 38, -1}},         /* 武將: 名前, 字, 所在, 所屬 */
+    {0x23B3C2, 0x23B9C0, 0x24AB7C, {5, -1}, {1, 33}},        /* 將軍位: 武將; ranks 名前, 名前 with 將軍 */
     {0x27C532, 0x27CB30, 0x2768A5, {1, 22, 25, -1}},         /* 都市: 名前, 所屬, 太守 */
     {0x554AC, 0x55A70, 0x5664C, {1, 3, -1}},                 /* 皇帝: 名前, 所在 */
     /* 軍團: 軍團長, 參軍, the 4 武將, 所屬, 出陣都市, 遠征先 */
     {0x7384C, 0x73E50, 0x7D25F, {2, 3, 4, 5, 6, 7, 10, 11, 12, -1}},
-    /* 部隊: 部隊長, 軍團長, 參軍, 所在, 所屬, 所屬軍團, 將軍位, and 41, an officer's name under no header */
-    {0x8A702, 0x8ACC0, 0x98C81, {0, 1, 2, 3, 4, 16, 34, 41, -1}},
+    /* 部隊: 部隊長, 軍團長, 參軍, 所在, 所屬, 所屬軍團, and 41, an officer's name under no header */
+    {0x8A702, 0x8ACC0, 0x98C81, {0, 1, 2, 3, 4, 16, 41, -1}},
     {0x10AE8C, 0x10B490, 0xE2E0A, {1, 7, -1}},               /* 寶物: 名前, 所有 */
-    /* 勢力: 群雄名, 官爵, 軍師, 本據, 討伐相手, 從屬先, 皇帝, 勢力名, 所在 */
-    {0x153172, 0x153770, 0x14A2EA, {1, 6, 9, 13, 14, 17, 31, 93, 94, -1}},
-    {0x2163CC, 0x2169D0, 0x1B6F5B, {1, 2, -1}},              /* 官爵: 名前, 群雄名 */
+    /* 勢力: 群雄名, 軍師, 本據, 討伐相手, 從屬先, 皇帝, 勢力名, 所在 */
+    {0x153172, 0x153770, 0x14A2EA, {1, 9, 13, 14, 17, 31, 93, 94, -1}},
+    {0x2163CC, 0x2169D0, 0x1B6F5B, {2, -1}, {1}},            /* 官爵: 群雄名; rank 名前 */
     {0x24C1BC, 0x24C790, 0x238599, {1, -1}},                 /* 港、關、戰場: 名前 */
 };
 #define NAME_SORTS (sizeof g_name_sorts / sizeof *g_name_sorts)
 
 typedef const char *(__attribute__((thiscall)) *CellText)(void *row, int column);
+typedef int(__cdecl *Compare)(void *a, void *b, int column);
 
 static int __cdecl name_order(void *a, void *b, int column) {
     DWORD from = (DWORD)((unsigned char *)__builtin_return_address(0) - 5 - (unsigned char *)g_exe);
     unsigned k = 0;
     while (g_name_sorts[k].call != from) k++; /* only the table's calls come here */
     unsigned char *exe = (unsigned char *)g_exe;
+    Compare compare = (Compare)(exe + g_name_sorts[k].compare);
+    const signed char *rank = g_name_sorts[k].ranks;
+    if (column && (rank[0] == column || rank[1] == column)) return -compare(a, b, 0);
     const signed char *id = g_name_sorts[k].names;
     while (*id >= 0 && *id != column) id++;
-    if (*id < 0) return ((int(__cdecl *)(void *, void *, int))(exe + g_name_sorts[k].compare))(a, b, column);
+    if (*id < 0) return compare(a, b, column);
     CellText text = (CellText)(exe + g_name_sorts[k].text);
     char sa[32], sb[32];
     lstrcpynA(sa, text(a, column), sizeof sa); /* copied first: some cells are written in one shared buffer */
