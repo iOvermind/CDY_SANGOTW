@@ -2634,23 +2634,66 @@ static int __fastcall sgsel_columns(void *list, void *edx) { (void)edx; return r
 static int __fastcall tsel_columns(void *list, void *edx) { (void)edx; return ruby_dropped(2, list); }
 static int(__fastcall *const g_ruby_wrap[])(void *, void *) = {bsel_columns, sgsel_columns, tsel_columns};
 
+/* Sends the call at rva to wrap if it goes to the game's function at rva to; 1 if it goes to wrap now. */
+static unsigned call_through(DWORD rva, DWORD to, void *wrap) {
+    unsigned char *p = (unsigned char *)g_exe + rva;
+    if (!readable(p, 5) || p[0] != 0xE8) return 0;
+    unsigned char *was = p + 5 + *(LONG *)(p + 1);
+    if (was == (unsigned char *)wrap) return 1;
+    if (was != (unsigned char *)g_exe + to) return 0;
+    DWORD old;
+    VirtualProtect(p, 5, PAGE_EXECUTE_READWRITE, &old);
+    *(LONG *)(p + 1) = (LONG)((unsigned char *)wrap - (p + 5));
+    VirtualProtect(p, 5, old, &old);
+    FlushInstructionCache(GetCurrentProcess(), p, 5);
+    return 1;
+}
+
 /* How many of the 6 setup calls go through the wrappers now. */
 static unsigned patch_ruby_columns(void) {
     unsigned n = 0;
     for (unsigned k = 0; k < 3; k++)
-        for (unsigned c = 0; c < 2; c++) {
-            unsigned char *p = (unsigned char *)g_exe + g_ruby_lists[k].call[c];
-            if (!readable(p, 5) || p[0] != 0xE8) continue;
-            unsigned char *to = p + 5 + *(LONG *)(p + 1), *wrap = (unsigned char *)g_ruby_wrap[k];
-            if (to == wrap) { n++; continue; }
-            if (to != (unsigned char *)g_exe + g_ruby_lists[k].setup) continue;
-            DWORD old;
-            VirtualProtect(p, 5, PAGE_EXECUTE_READWRITE, &old);
-            *(LONG *)(p + 1) = (LONG)(wrap - (p + 5));
-            VirtualProtect(p, 5, old, &old);
-            FlushInstructionCache(GetCurrentProcess(), p, 5);
-            n++;
-        }
+        for (unsigned c = 0; c < 2; c++)
+            n += call_through(g_ruby_lists[k].call[c], g_ruby_lists[k].setup, (void *)g_ruby_wrap[k]);
+    return n;
+}
+
+#include "strokes.h"
+
+/* A click on a column header sorts the list by its cells: numbers as numbers, text with strcmp (0x6CDA80),
+ * which puts Chinese in code order. The columns of names (officers, rulers, cities, ranks) go by strokes
+ * instead: each list's compare, called once from its ListView callback, goes through a wrapper that orders
+ * those columns by the cells' text and leaves the others to the game. {call, compare, cell text, name ids}. */
+static const struct { DWORD call, compare, text; signed char names[6]; } g_name_sorts[] = {
+    {0x16AB2, 0x173F0, 0x0DECE, {1, 3, 29, 37, 38, -1}}, /* 武將選擇: 名前, 字, 將軍位, 所在, 所屬 */
+    {0x23B3C2, 0x23B9C0, 0x24AB7C, {1, 5, 33, -1}},      /* 將軍位選擇: 名前, 武將, 名前 with 將軍 */
+    {0x27C532, 0x27CB30, 0x2768A5, {1, 22, 25, -1}},     /* 都市選擇: 名前, 所屬, 太守 */
+};
+
+typedef const char *(__attribute__((thiscall)) *CellText)(void *row, int column);
+
+static int name_sorted(unsigned k, void *a, void *b, int column) {
+    unsigned char *exe = (unsigned char *)g_exe;
+    const signed char *id = g_name_sorts[k].names;
+    while (*id >= 0 && *id != column) id++;
+    if (*id < 0) return ((int(__cdecl *)(void *, void *, int))(exe + g_name_sorts[k].compare))(a, b, column);
+    CellText text = (CellText)(exe + g_name_sorts[k].text);
+    char sa[32], sb[32];
+    lstrcpynA(sa, text(a, column), sizeof sa); /* copied first: some cells are written in one shared buffer */
+    lstrcpynA(sb, text(b, column), sizeof sb);
+    return by_strokes(sa, sb);
+}
+
+static int __cdecl bsel_order(void *a, void *b, int column) { return name_sorted(0, a, b, column); }
+static int __cdecl sgsel_order(void *a, void *b, int column) { return name_sorted(1, a, b, column); }
+static int __cdecl tsel_order(void *a, void *b, int column) { return name_sorted(2, a, b, column); }
+static int(__cdecl *const g_name_wrap[])(void *, void *, int) = {bsel_order, sgsel_order, tsel_order};
+
+/* How many of the 3 lists sort names by strokes now. */
+static unsigned patch_name_sorts(void) {
+    unsigned n = 0;
+    for (unsigned k = 0; k < 3; k++)
+        n += call_through(g_name_sorts[k].call, g_name_sorts[k].compare, (void *)g_name_wrap[k]);
     return n;
 }
 
@@ -2668,7 +2711,7 @@ static void san6_code(void) {
     static LONG done;
     if (done) return;
     patch_name_check();
-    unsigned ruby = patch_ruby_columns(), ok = 0;
+    unsigned ruby = patch_ruby_columns(), sorts = patch_name_sorts(), ok = 0;
     for (unsigned i = 0; i < sizeof g_san6_code / sizeof *g_san6_code; i++) {
         unsigned char *p = (unsigned char *)g_exe + g_san6_code[i].rva;
         unsigned n = g_san6_code[i].n;
@@ -2685,7 +2728,8 @@ static void san6_code(void) {
     if (ok == sizeof g_san6_code / sizeof *g_san6_code) {
         InterlockedExchange(&done, 1);
         crt_cp932();
-        slog("san6 code: %u sites as the CD; reading columns dropped at %u of 6 list setups", ok, ruby);
+        slog("san6 code: %u sites as the CD; reading columns dropped at %u of 6 list setups; names by strokes in "
+             "%u of 3 lists", ok, ruby, sorts);
     }
 }
 

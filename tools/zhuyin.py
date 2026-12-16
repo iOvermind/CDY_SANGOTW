@@ -9,7 +9,8 @@ first, most used first, then the other 常用國字 in CNS order, the cp932 ones
 
 The DLL reads <tag>zy.txt, UTF-8, one line per character and reading: reading TAB char TAB strokes.
 
-  python3 -I tools/zhuyin.py <game>     prints the counts for san4 or san5"""
+  python3 -I tools/zhuyin.py <game>     prints the counts for san4 or san5
+  python3 -I tools/zhuyin.py strokes <out.h>     writes 三國志Ⅵ's table of strokes"""
 import collections, os, sys
 
 DATA = os.path.join(os.path.dirname(__file__), 'data')
@@ -106,7 +107,26 @@ def table(texts, pins):
     chars = candidates(texts, codetable5.in_cp932, len(codetable5.CUSTOM) - len(base))
     return codetable5.build(texts + [SYMBOLS] + chars, pins), chars
 
+
+def strokes_header(path):
+    """三國志Ⅵ has no picker, only lists sorted by strokes: its DLL gets every Han character's count as a C
+    array (src/dll/strokes.h), from the first character to the last, 0 for one without."""
+    have = readings()
+    first, last = min(map(ord, have)), max(map(ord, have))
+    counts = [have[chr(c)][1] if chr(c) in have else 0 for c in range(first, last + 1)]
+    with open(path, 'w', encoding='utf-8') as o:
+        o.write(f'/* tools/zhuyin.py strokes: the strokes of U+{first:04X} to U+{last:04X} (tools/data/zhuyin.tsv, '
+                '全字庫), 0 for none */\n')
+        o.write(f'#define STROKES_FIRST 0x{first:04X}\nstatic const unsigned char g_strokes[] = {{\n')
+        for i in range(0, len(counts), 40):
+            o.write(','.join(map(str, counts[i:i + 40])) + ',\n')
+        o.write('};\n')
+
+
 if __name__ == '__main__':
+    if sys.argv[1] == 'strokes':
+        strokes_header(sys.argv[2])
+        sys.exit()
     import importlib
     os.environ['SANGOTW_GAME'] = sys.argv[1]
     sys.path.insert(0, os.path.dirname(__file__))

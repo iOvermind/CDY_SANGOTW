@@ -1,10 +1,11 @@
-/* Host test of codec.c against the real 字碼表, with cp932 from iconv.
- * Build and run: sh test_codec.sh (needs build/san6cht.tbl from build.sh). */
+/* Host test of codec.c against the real 字碼表, and of strokes.h, with cp932 from iconv.
+ * Build and run: sh test_codec.sh (needs build/san6cht.tbl and build/stroke_table.h from build.sh). */
 #include <iconv.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "codec.h"
+#include "strokes.h"
 
 int cp932_decode(const unsigned char *s, int n, u16 *out, int cap) {
     static iconv_t cd;
@@ -196,6 +197,32 @@ int main(int argc, char **argv) {
         int wn = utf8_to_u16("\\KOEI\\35th\\三國志Ⅵ with パワーアップキット\\NBDATA.S6", want);
         int gn = codec_decode((const unsigned char *)folder, (int)strlen(folder), got, 64, NULL, NULL);
         check(gn == wn && !memcmp(got, want, 2 * wn), "save folder decodes to the Unicode name");
+    }
+
+    /* names in the game's encoding (cp932, and the 字碼表's code for 黃) sort by strokes: 袁術 10 11, 孫權 10 22,
+     * 曹丕 11 5, 張飛 11 9, 曹操 11 16, 黃忠 12 8, 劉備 15 12, 關羽 19 6, then －, which has no count */
+    {
+        static const char *const names[] = {"袁術", "孫權", "曹丕", "張飛", "曹操", "黃忠", "劉備", "關羽", "－"};
+        enum { N = sizeof names / sizeof names[0] };
+        char b[N][32];
+        for (int i = 0; i < N; i++) {
+            u16 w[16];
+            unsigned missing;
+            int bn = codec_encode(w, utf8_to_u16(names[i], w), (unsigned char *)b[i], 31, &missing);
+            b[i][bn] = 0;
+            check(!missing, names[i]);
+        }
+        check((unsigned char)b[5][0] == 0x85 || (unsigned char)b[5][0] == 0x86, "黃 has a custom code");
+        for (int i = 0; i + 1 < N; i++)
+            for (int j = i + 1; j < N; j++) {
+                char what[96];
+                snprintf(what, sizeof what, "%s before %s", names[i], names[j]);
+                check(by_strokes(b[i], b[j]) < 0 && by_strokes(b[j], b[i]) > 0, what);
+            }
+        check(by_strokes("\x92\xa3", "\x92\xa3\x94\xf2") < 0, "張 before 張飛: the shorter first");
+        check(by_strokes("\x92\xa3\x94\xf2", "\x92\xa3\xe4\x9a") == 0, "張飛 and 張苞 tie: 飛 and 苞 have 9");
+        check(by_strokes("\x81\x7c", "\x82\xed") == 0, "－ and わ tie: neither has a count");
+        check(stroke_count(0x5B53) == 3, "孓, which an IME may type (no code of the game's), has 3");
     }
 
     /* paths from Windows come back unchanged: cp932, 字碼表, and run-time codes for the rest */
