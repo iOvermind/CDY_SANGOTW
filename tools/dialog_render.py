@@ -1,6 +1,6 @@
 """Draw dialogs before and after tools/data/dialog_geometry.tsv (the exe's layout, then the official one
-with our fixes), side by side, at 144 DPI: control frames,
-and text laid out with dialog_fit's 新細明體 metrics and clipped the way Windows clips it. Glyph shapes come
+with our fixes), side by side, at 144 DPI: control frames, and text laid out with dialog_fit's 新細明體
+metrics (細明體 for figures, as the DLL draws them) and clipped the way Windows clips it. Glyph shapes come
 from Songti TC (macOS has no 新細明體), so only the widths are faithful. Moved controls are outlined in red.
 Usage: python3 tools/dialog_fit.py <san6_dump.bin> --render <out dir> <dialog>...   (needs Pillow)"""
 import dataclasses, os
@@ -60,12 +60,14 @@ def draw(layout, texts, rects, changed):
         elif k == 'static':
             align = {1: 'center', 2: 'right'}.get(c.style & fit.SS_TYPE, 'left')
             lines = s.split('\n')
+            # figures in 細明體 where the text fits on one line in it, as the DLL draws them
+            f = font.fixed() if fit.figures(c, s) and len(lines) == 1 and font.fixed().px(s) <= r - l else font
             for n, line in enumerate(lines):
                 if c.style & fit.SS_CENTERIMAGE:
                     top = (t + b - font.by * len(lines)) // 2 + n * font.by
                 else:
                     top = t + n * font.by
-                text(img, font, glyphs, (l, max(t, top), r, min(b, top + font.by)), line, align)
+                text(img, f, glyphs, (l, max(t, top), r, min(b, top + font.by)), line, align)
         else:
             d.rectangle((l, t, r - 1, b - 1), outline=EDGE)
         if c.index in changed:

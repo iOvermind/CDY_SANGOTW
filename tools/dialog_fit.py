@@ -2,9 +2,9 @@
 build_rsrc.py applies. Starts from the official Taiwan layout where rsrc_official.py imported one
 (tools/data/dialog_official_layout.tsv), else the exe's. Measures each translated push button, checkbox,
 radio button and static label with the font the DLL's dialogs use (新細明體/細明體, rsrc.FONTS; the MINGLIU
-dialogs in 細明體) at 96 and 144 DPI and keeps the larger need. The DLL draws a static's figures in 細明體
-only where its text still fits on one line in it, and the report lists those that stay 新細明體. A control
-that is too narrow grows into free space: to the right, else to the left, else both. It never overlaps another control (except one it already overlapped in that
+dialogs in 細明體, and statics with figures, which the DLL draws in 細明體 where they fit on one line) at
+96 and 144 DPI and keeps the larger need; the report lists the statics with figures that stay 新細明體.
+A control that is too narrow grows into free space: to the right, else to the left, else both. It never overlaps another control (except one it already overlapped in that
 base layout), stays inside its group box and the dialog. Buttons stacked in a column (same x and width) or a row (same y and size) grow together when
 they all can. A control with no free space widens the dialog instead: every control right of it moves
 right, group boxes and frames across it grow, and so does the dialog; dialogs whose controls the game
@@ -77,8 +77,8 @@ class Font:
 
 
 def figures(c, text):
-    """The DLL would draw c in 細明體 if it fits on one line: a static whose text has a figure and no Latin
-    letter, or a figure and is right-aligned (san6cht.c figures)."""
+    """The DLL draws c in 細明體 where its text fits on one line: a static whose text has a figure and no
+    Latin letter, or a figure and is right-aligned (san6cht.c figures)."""
     right = c.style & SS_TYPE == 2
     return c.cls == 'static' and any(ch.isascii() and ch.isdigit() for ch in text) and \
         (right or not any(ch.isascii() and ch.isalpha() for ch in text))
@@ -249,7 +249,8 @@ def fit(layout, texts, fonts, spread=True):
     for c in layout.controls:
         if kind(c) and translatable(c.text):
             measured += 1
-            w = need(c, texts[c.index], fonts)
+            text = shown(texts[c.index], c.style, c.cls)
+            w = need(c, texts[c.index], [f.fixed() for f in fonts] if figures(c, text) else fonts)
             if w:
                 wants[c.index] = w
     moved, unfixable, done = {}, [], set()
@@ -331,7 +332,7 @@ def main(image):
         for c, s in zip(layout.controls, start.controls):
             r, why = moved.get(c.index, (s.rect, 'official'))
             text = shown(texts[c.index], c.style, c.cls)
-            if figures(c, text) and any(f.fixed().px(text) > f.to_px(r[2]) for f in fonts):
+            if figures(c, text) and ('\n' in text or any(f.fixed().px(text) > f.to_px(r[2]) for f in fonts)):
                 proportional.append((name, c.index, text))
             if c.index in moved and s.rect != c.rect:
                 why = f'official {s.rect[2]} wide, then: {why}'
