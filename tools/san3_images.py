@@ -8,8 +8,8 @@
   where the original was. Written to <out>/san3cht/HEXINF.BMP; the DLL serves it in place of the game's.
 - San3.exe RT_BITMAP 1661-1664 (君主, 軍師, 太守, 放浪君主): brush labels, a gold face with a black shadow
   one pixel down and right on an olive panel. 放浪君主 becomes 流浪君主 (待辦 11), and the four are drawn
-  in one brush font (行楷) so the group keeps one face. Written as <out>/bmp/NNNN.bmp plus
-  <out>/bmp/bitmaps.rc for the DLL's resources.
+  in one brush font (行楷) so the group keeps one face. Written as <out>/bmp/NNNN.bmp (a BITMAPFILEHEADER
+  and the resource's bytes), which the DLL reads from <game>\\san3cht\\bmp\\.
 Only text pixels change; palettes, sizes and the frames stay. Run with the repo's .venv (Pillow)."""
 import glob, os, struct, sys
 from PIL import Image, ImageDraw, ImageFont
@@ -161,17 +161,14 @@ def main(game, dump, out, preview=None):
     pe = rsrc.PE(open(dump, 'rb').read(), True)
     bitmaps = {n_: b for t, n_, _, b in pe.resources() if t == 2 and n_ in LABELS}
     f = font(BRUSH)
-    rc, sheets = [], []
+    sheets = []
     for k, text in LABELS.items():
         new, _ = label(bitmaps[k], text, f)
         hdr = struct.unpack_from('<I', new, 0)[0]
         colors = struct.unpack_from('<I', new, 32)[0] or 256
         bfh = b'BM' + struct.pack('<IHHI', 14 + len(new), 0, 0, 14 + hdr + 4 * colors)
         open(os.path.join(out, 'bmp', f'{k}.bmp'), 'wb').write(bfh + new)
-        rc.append(f'{k} BITMAP "{k}.bmp"')
         sheets.append((dib_pixels(bitmaps[k]), dib_pixels(new)))
-    with open(os.path.join(out, 'bmp', 'bitmaps.rc'), 'w') as fh:
-        fh.write('\n'.join(rc) + '\n')
     if preview:
         os.makedirs(preview, exist_ok=True)
         a, b = Image.open(src).convert('RGB'), Image.open(dst).convert('RGB')

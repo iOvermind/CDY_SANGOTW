@@ -3,7 +3,7 @@
 the plate and redrawn as the San6 battle buttons are (sprite_images: 儷宋 at their size and settings, white
 face from coverage aa, a black ring all round, the edge from coverage grey blended into what lies under it).
 The soft edge needs more than 16 colours, so the new icons are 32-bit with the original's transparency.
-Writes <out>/icon<id>.ico and appends them to <out>/bitmaps.rc.
+Writes <out>/<id>.ico (the icon resource's image behind a one-entry ICONDIR).
 Usage: .venv/bin/python -I tools/san6_icons.py <Steam dump> <out dir> [preview.png]"""
 import os, struct, sys
 sys.path.insert(0, os.path.dirname(__file__))
@@ -68,14 +68,12 @@ def ico(rgb, opaque):
 def main(dump, out, preview=None):
     res = {(t, n): b for t, n, _, b in rsrc.PE(open(dump, 'rb').read(), True).resources()
            if t in (RT_ICON, RT_GROUP_ICON)}
-    lines, shots = [], []
+    os.makedirs(out, exist_ok=True)
+    shots = []
     for n, text in TEXT.items():
-        path = os.path.join(out, f'icon{n}.ico')
+        path = os.path.join(out, f'{n}.ico')
         open(path, 'wb').write(ico(*redraw(icon(res[(RT_GROUP_ICON, n)], res), text)))
-        lines.append(f'{n} ICON "icon{n}.ico"')
         shots.append(path)
-    with open(os.path.join(out, 'bitmaps.rc'), 'a') as f:
-        f.write('\n'.join(lines) + '\n')
     if preview:
         from PIL import Image
         ims = [Image.open(p).convert('RGBA') for p in shots]
@@ -83,7 +81,7 @@ def main(dump, out, preview=None):
         for k, im in enumerate(ims):
             sheet.alpha_composite(im, (k * 36, 0))
         sheet.resize((sheet.width * 4, 128), Image.NEAREST).save(preview)
-    print(len(lines), 'button icons redrawn')
+    print(len(shots), 'button icons redrawn')
 
 
 if __name__ == '__main__':

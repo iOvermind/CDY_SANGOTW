@@ -1,4 +1,4 @@
-/* Proxy winspool.drv for San6WPK_Launcher.exe (or the launcher LAUNCHER names, San1/San2 builds): serves
+/* Proxy winspool.drv for San6WPK_Launcher.exe (or the launcher LAUNCHER names, San1-San5 builds): serves
  * Chinese button bitmaps, menus, dialogs and strings.
  *
  * The launcher imports WINSPOOL.DRV, which is not a KnownDLL, so Windows loads this file from the game
@@ -7,14 +7,17 @@
  * that resource lookups this module can answer are answered from here; the exe itself is not modified. */
 #include <windows.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #ifndef LAUNCHER
 #define LAUNCHER "San6WPK_Launcher"
 #define LOGNAME "san6launcher"
+#define CHT "san6cht"
 #endif
 
 static HMODULE g_self, g_exe, g_spool;
+static char g_dir[MAX_PATH];
 static unsigned char *g_self_end;
 static FILE *g_log;
 
@@ -57,10 +60,45 @@ static HGLOBAL WINAPI hk_LoadResource(HMODULE h, HRSRC r) { return LoadResource(
 
 static DWORD WINAPI hk_SizeofResource(HMODULE h, HRSRC r) { return SizeofResource(from_self(r) ? g_self : h, r); }
 
+/* The Chinese buttons (and San6's background) are redrawn from the launcher's own bitmaps, so they are not
+ * in this file: the installer writes them from the player's launcher to <CHT>\launcher\<name>.bmp (a
+ * BITMAPFILEHEADER and the resource's bytes). A bitmap with no such file, or a broken one, is the exe's. */
+static HBITMAP from_file(LPCSTR name) {
+    char path[MAX_PATH + 64];
+    if (IS_INTRESOURCE(name)) snprintf(path, sizeof path, "%s\\" CHT "\\launcher\\%u.bmp", g_dir, (unsigned)(ULONG_PTR)name);
+    else snprintf(path, sizeof path, "%s\\" CHT "\\launcher\\%.32s.bmp", g_dir, name);
+    FILE *f = fopen(path, "rb");
+    if (!f) return NULL;
+    HBITMAP bm = NULL;
+    unsigned char *buf = NULL;
+    long n = !fseek(f, 0, SEEK_END) ? ftell(f) : -1;
+    if (n > 14 + (long)sizeof(BITMAPINFOHEADER) && !fseek(f, 0, SEEK_SET) && (buf = malloc(n)) && fread(buf, 1, n, f) == (size_t)n
+        && buf[0] == 'B' && buf[1] == 'M') {
+        const BITMAPINFO *bi = (const BITMAPINFO *)(buf + 14);
+        const BITMAPINFOHEADER *bh = &bi->bmiHeader;
+        DWORD colours = bh->biClrUsed ? bh->biClrUsed : bh->biBitCount <= 8 ? 1u << bh->biBitCount : 0;
+        unsigned long long need = sizeof *bh + 4ull * colours +
+            ((unsigned long long)bh->biWidth * bh->biBitCount + 31) / 32 * 4 * (bh->biHeight < 0 ? -(long long)bh->biHeight : bh->biHeight);
+        if (bh->biSize == sizeof *bh && bh->biWidth > 0 && bh->biCompression == BI_RGB && colours <= 256 && need <= (unsigned long)n - 14) {
+            HDC dc = GetDC(NULL);
+            bm = CreateDIBitmap(dc, bh, CBM_INIT, buf + 14 + bh->biSize + 4 * colours, bi, DIB_RGB_COLORS);
+            ReleaseDC(NULL, dc);
+        }
+    }
+    if (!bm) slog("%s: unreadable; the launcher's own is used", path);
+    free(buf);
+    fclose(f);
+    return bm;
+}
+
 static HBITMAP WINAPI hk_LoadBitmapA(HINSTANCE h, LPCSTR name) {
-    if (!ours(h, name, (LPCSTR)RT_BITMAP)) return LoadBitmapA(h, name);
-    log_served("bitmap", name);
-    return LoadBitmapA(g_self, name);
+    HBITMAP bm = h && h != g_exe ? NULL : from_file(name);
+    if (bm) log_served("bitmap", name);
+    else if (!h || h == g_exe) {
+        if (IS_INTRESOURCE(name)) slog("bitmap #%u: no file; the launcher's own", (unsigned)(ULONG_PTR)name);
+        else slog("bitmap %s: no file; the launcher's own", name);
+    }
+    return bm ? bm : LoadBitmapA(h, name);
 }
 
 static HMENU WINAPI hk_LoadMenuA(HINSTANCE h, LPCSTR name) {
@@ -180,6 +218,7 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID reserved) {
     /* The game exe imports winspool.drv too: there this file only forwards. */
     if (!slash || lstrcmpiA(slash + 1, LAUNCHER ".exe") != 0) return TRUE;
     *slash = 0;
+    lstrcpyA(g_dir, dir);
     /* Everything the user brings back for a spike goes into <game>\\result. */
     snprintf(path, sizeof path, "%s\\result", dir);
     CreateDirectoryA(path, NULL);

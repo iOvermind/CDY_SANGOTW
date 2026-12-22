@@ -18,6 +18,9 @@ cd "$ROOT"
 
 dll() { sh src/dll/build.sh "$@" > "$TMP/dll.log" 2>&1 || { tail -20 "$TMP/dll.log"; exit 1; }; }
 launcher() { sh src/launcher/build.sh "$@" > "$TMP/launcher.log" 2>&1 || { tail -20 "$TMP/launcher.log"; exit 1; }; }
+# pictures redrawn from the player's own exe or launcher, read by the DLL and the launcher proxy from
+# <cht dir>/bmp and <cht dir>/launcher: pictures <build bmp dir> <dest dir>
+pictures() { mkdir -p "$2"; find "$1" -maxdepth 1 -type f \( -name '*.bmp' -o -name '*.ico' \) -exec cp {} "$2/" \; ; }
 
 case "$GAME" in
   san12)
@@ -29,6 +32,7 @@ case "$GAME" in
       mkdir -p "$G/san${N}cht"
       cp src/dll98/build/winmm.dll src/launcher/build/san$N/winspool.drv "$G/"
       cp "$TMP/pc98/san$N/FD.bin" "$G/san${N}cht/"
+      pictures src/launcher/build/san$N/bmp "$G/san${N}cht/launcher"
     done ;;
   san3|san4|san5)
     N=${GAME#san}
@@ -42,7 +46,10 @@ case "$GAME" in
     [ -f "$B/${GAME}zy.txt" ] && cp "$B/${GAME}zy.txt" "$G/"
     # only game data: build scripts leave other files in the same folder
     find "$B/${GAME}cht" -maxdepth 1 -type f \( -iname '*.S[0-9]' -o -iname '*.BMP' -o -iname 'NBDATA.*' \) \
-      -exec cp {} "$G/${GAME}cht/" \; ;;
+      -exec cp {} "$G/${GAME}cht/" \;
+    pictures src/launcher/build/$GAME/bmp "$G/${GAME}cht/launcher"
+    [ "$GAME" = san3 ] && pictures "$B/bmp" "$G/san3cht/bmp"
+    ;;
   san6)
     dll; launcher
     python3 -I tools/build_message.py original/San6WPK/MESSAGE.S6 "$TMP/msg" > "$TMP/msg.log" 2>&1
@@ -55,7 +62,9 @@ case "$GAME" in
     G=$DEST/San6WPK
     mkdir -p "$G"
     cp src/dll/build/winmm.dll src/dll/build/san6cht.tbl src/launcher/build/winspool.drv "$TMP/msg/message.s6" "$G/"
-    cp "$TMP/names/"*.[sS]6 "$TMP/spr/"*.[sS]6 "$TMP/title/setup.S6" "$G/" ;;
+    cp "$TMP/names/"*.[sS]6 "$TMP/spr/"*.[sS]6 "$TMP/title/setup.S6" "$G/"
+    pictures src/dll/build/bmp "$G/san6cht/bmp"
+    pictures src/launcher/build/bmp "$G/san6cht/launcher" ;;
   *)
     sed -n 2,6p "$0"; exit 1 ;;
 esac

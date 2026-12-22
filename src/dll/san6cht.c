@@ -2290,26 +2290,119 @@ static int tpl_id(const void *key) {
     return 0;
 }
 
+/* Pictures redrawn from the exe's own (San6's toolbars and 登錄 icons, San3's brush labels) are not in this
+ * DLL: the installer writes them from the player's exe to <TAG>\bmp\<id>.bmp or .ico, the bytes the
+ * resource would have (a .bmp is a BITMAPFILEHEADER and the resource, an .ico one image). Read on first use;
+ * a missing or broken file leaves the exe's own (Japanese) picture, and is logged once. A lookup answered
+ * from a file gets the entry's address as its HRSRC and the file's bytes from LoadResource (LockResource
+ * returns its argument). */
+typedef struct { LPCSTR type; WORD id; LONG state; const unsigned char *data; DWORD size; HICON icon; } Derived;
+static Derived g_derived[] = {
+#ifdef SAN6
+    {RT_BITMAP, 125}, {RT_BITMAP, 146}, {RT_BITMAP, 147}, {RT_BITMAP, 148}, {RT_BITMAP, 151}, {RT_BITMAP, 170},
+    {RT_BITMAP, 175}, {RT_BITMAP, 215}, {RT_BITMAP, 291}, {RT_BITMAP, 293}, {RT_BITMAP, 375},
+    {RT_GROUP_ICON, 299}, {RT_GROUP_ICON, 300}, {RT_GROUP_ICON, 304}, {RT_GROUP_ICON, 324},
+#endif
+#ifdef SAN3
+    {RT_BITMAP, 1661}, {RT_BITMAP, 1662}, {RT_BITMAP, 1663}, {RT_BITMAP, 1664},
+#endif
+    {NULL, 0}};
+
+static int derived_parse(Derived *d, const unsigned char *f, DWORD n) {
+    if (d->type == RT_BITMAP) {
+        if (n < 14 + sizeof(BITMAPINFOHEADER) || f[0] != 'B' || f[1] != 'M' || *(DWORD *)(f + 14) != sizeof(BITMAPINFOHEADER))
+            return 0;
+        const BITMAPINFOHEADER *h = (const BITMAPINFOHEADER *)(f + 14);
+        DWORD colours = h->biClrUsed ? h->biClrUsed : h->biBitCount <= 8 ? 1u << h->biBitCount : 0;
+        unsigned long long need = sizeof *h + 4ull * colours +
+            ((unsigned long long)h->biWidth * h->biBitCount + 31) / 32 * 4 * (h->biHeight < 0 ? -(long long)h->biHeight : h->biHeight);
+        if (h->biWidth <= 0 || h->biCompression != BI_RGB || colours > 256 || need > n - 14) return 0;
+        d->data = f + 14, d->size = n - 14;
+        return 1;
+    }
+    if (n < 22 || *(WORD *)(f + 2) != 1 || *(WORD *)(f + 4) < 1) return 0; /* ICONDIR, then the first entry */
+    DWORD size = *(DWORD *)(f + 14), off = *(DWORD *)(f + 18);
+    if (off < 22 || off > n || size > n - off) return 0;
+    d->data = f + off, d->size = size;
+    return 1;
+}
+
+static Derived *derived(HMODULE h, LPCSTR name, LPCSTR type) {
+    if ((h && h != g_exe) || !IS_INTRESOURCE(name)) return NULL;
+    Derived *d = g_derived;
+    while (d->type && !(d->type == type && d->id == (WORD)(UINT_PTR)name)) d++;
+    if (!d->type) return NULL;
+    EnterCriticalSection(&g_lock);
+    if (!d->state) {
+        char path[MAX_PATH];
+        snprintf(path, sizeof path, "%s\\" TAG "\\bmp\\%u.%s", g_dir, d->id, type == RT_BITMAP ? "bmp" : "ico");
+        FILE *f = fopen(path, "rb");
+        unsigned char *buf = NULL;
+        long n = -1;
+        if (f && !fseek(f, 0, SEEK_END) && (n = ftell(f)) > 0 && !fseek(f, 0, SEEK_SET) &&
+            (buf = HeapAlloc(GetProcessHeap(), 0, n)) && fread(buf, 1, n, f) == (size_t)n && derived_parse(d, buf, n)) {
+            d->state = 1;
+            slog("picture %s: %ld bytes", path, n);
+        } else {
+            d->state = -1;
+            if (buf) HeapFree(GetProcessHeap(), 0, buf);
+            slog("picture %s: %s; the game's own is used", path, f ? "unreadable" : "missing");
+        }
+        if (f) fclose(f);
+    }
+    LeaveCriticalSection(&g_lock);
+    return d->state > 0 ? d : NULL;
+}
+
+static Derived *derived_rsrc(HRSRC r) {
+    Derived *d = (Derived *)r;
+    return d >= g_derived && d < g_derived + sizeof g_derived / sizeof *g_derived && d->state > 0 ? d : NULL;
+}
+
 static HRSRC WINAPI hk_FindResourceA(HMODULE h, LPCSTR name, LPCSTR type) {
+    Derived *d = derived(h, name, type);
+    if (d) return (HRSRC)d;
     HRSRC r = FindResourceA(ours(h, name, type) ? g_self : h, name, type);
     if (type == (LPCSTR)RT_DIALOG && IS_INTRESOURCE(name)) tpl_note(r, (int)(UINT_PTR)name);
     return r;
 }
 
 static HGLOBAL WINAPI hk_LoadResource(HMODULE h, HRSRC r) {
+    Derived *d = derived_rsrc(r);
+    if (d) return (HGLOBAL)d->data;
     HGLOBAL g = LoadResource(in_self(r) ? g_self : h, r);
     int id = tpl_id(r);
     if (id) tpl_note(g, id);
     return g;
 }
 
-static DWORD WINAPI hk_SizeofResource(HMODULE h, HRSRC r) { return SizeofResource(in_self(r) ? g_self : h, r); }
+static DWORD WINAPI hk_SizeofResource(HMODULE h, HRSRC r) {
+    Derived *d = derived_rsrc(r);
+    return d ? d->size : SizeofResource(in_self(r) ? g_self : h, r);
+}
 
+/* LoadIcon's icons are shared and never destroyed, so one per id. */
 static HICON WINAPI hk_LoadIconA(HINSTANCE h, LPCSTR name) {
+    Derived *d = derived(h, name, (LPCSTR)RT_GROUP_ICON);
+    if (d && !d->icon)
+        d->icon = CreateIconFromResourceEx((BYTE *)d->data, d->size, TRUE, 0x00030000, 0, 0, LR_DEFAULTSIZE);
+    if (d && d->icon) return d->icon;
     return LoadIconA(ours(h, name, (LPCSTR)RT_GROUP_ICON) ? g_self : h, name);
 }
 
+/* As LoadBitmap: a bitmap compatible with the screen. */
 static HBITMAP WINAPI hk_LoadBitmapA(HINSTANCE h, LPCSTR name) {
+    Derived *d = derived(h, name, (LPCSTR)RT_BITMAP);
+    if (d) {
+        const BITMAPINFO *bi = (const BITMAPINFO *)d->data;
+        DWORD colours = bi->bmiHeader.biClrUsed ? bi->bmiHeader.biClrUsed
+                        : bi->bmiHeader.biBitCount <= 8 ? 1u << bi->bmiHeader.biBitCount : 0;
+        HDC dc = GetDC(NULL);
+        HBITMAP bm = CreateDIBitmap(dc, &bi->bmiHeader, CBM_INIT, d->data + bi->bmiHeader.biSize + 4 * colours, bi,
+                                    DIB_RGB_COLORS);
+        ReleaseDC(NULL, dc);
+        if (bm) return bm;
+    }
     return LoadBitmapA(ours(h, name, (LPCSTR)RT_BITMAP) ? g_self : h, name);
 }
 

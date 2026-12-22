@@ -11,7 +11,7 @@ and two swords, with 歴史シミュレーションゲーム above Ⅵ and "with
 Those two lines are erased and the background under them rebuilt (see title()), then 歷史模擬遊戲 and
 威力加強版 are drawn in the original's manner, without the underline; the wording and faces are in tools/data/image_tc.tsv.
 
-  python3 -I tools/launcher_bitmaps.py build <launcher.exe> <out dir> [keep]   BMPs, previews, bitmaps.rc
+  python3 -I tools/launcher_bitmaps.py build <launcher.exe> <out dir> [keep]   <name>.bmp and previews
       (keep: leave bitmap 200 to the exe, for San1 and San2, whose logos carry no Japanese)
   python3 -I tools/launcher_bitmaps.py fit <launcher.exe>               re-derive GLOW from the originals
 Run with the repo's .venv (Pillow)."""
@@ -129,7 +129,7 @@ def relabel(orig, text):
 def build(exe, out, background='title'):
     bms = bitmaps(exe)
     os.makedirs(out, exist_ok=True)
-    rc, pairs = [], []
+    done, pairs = [], []
     for name, text in LABELS.items():
         for s in STATES:
             res = name + s
@@ -142,7 +142,7 @@ def build(exe, out, background='title'):
             dib = image_dib(new, bms[res])
             with open(os.path.join(out, res + '.bmp'), 'wb') as f:
                 f.write(b'BM' + struct.pack('<IHHI', 14 + len(dib), 0, 0, 14 + 40) + dib)
-            rc.append(f'{res} BITMAP "{res}.bmp"')
+            done.append(res)
             pairs.append((res, orig, new))
     if background != 'keep':
         res = BACKGROUND
@@ -151,12 +151,10 @@ def build(exe, out, background='title'):
         dib = image_dib(new, bms[res])
         with open(os.path.join(out, f'{res}.bmp'), 'wb') as f:
             f.write(b'BM' + struct.pack('<IHHI', 14 + len(dib), 0, 0, 14 + 40) + dib)
-        rc.append(f'{res} BITMAP "{res}.bmp"')
-    with open(os.path.join(out, 'bitmaps.rc'), 'w') as f:
-        f.write('\n'.join(rc) + '\n')
+        done.append(res)
     side_by_side(pairs, os.path.join(out, 'buttons_preview.png'))
     mock(exe, bms, out)
-    print(f'{len(rc)} bitmaps -> {out}', file=sys.stderr)
+    print(f'{len(done)} bitmaps -> {out}', file=sys.stderr)
 
 
 def side_by_side(pairs, path):
