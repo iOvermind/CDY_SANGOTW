@@ -59,7 +59,7 @@
 | 軍師、将軍、武官、文官 | 軍師、將軍、武官、文官（身分） |
 | 一騎討ち | 單挑 |
 
-人名、地名照 `tools/data/proper_nouns.tsv`、`names_tc.tsv`；表裡沒有的照史書寫法，並在 `notes` 註明。
+人名、地名照 `work/glossary/proper_nouns.tsv`、`names_tc.tsv`；表裡沒有的照史書寫法，並在 `notes` 註明。
 
 ## 檢查和交回
 

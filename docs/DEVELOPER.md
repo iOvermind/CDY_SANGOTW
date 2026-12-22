@@ -1,5 +1,27 @@
 # 《三國志中文化》(CDY_SANGOTW) 開發說明
 
+## 6. 原版日文：設定開發環境
+
+儲存庫不帶光榮原版的日文（清點見 `notes/jp-text-inventory.md`）。`tools/data` 的翻譯表只留鍵和譯文，日文欄每格是
+`~` 加 12 位雜湊（`tools/jptable.py`）；建置要的日文從你自己的原版檔讀回來，放在不進版控的 `work/jp/`。
+
+1. 把 Steam 版的六個遊戲資料夾放進 `original/`：`San1`、`San2`、`San3`、`San4WPK`、`San5WPK`、`San6WPK`（原樣複製，不改）。
+2. 把 3～6 代解密後的執行檔記憶體映像放進 `work/dump/`：`san3_dump.bin`、`san4_dump.bin`、`san5_dump.bin`、`san6_dump.bin`
+   （SteamStub 解開後的映像，RVA 等於檔案位移；DLL 在遊戲資料夾有 `result\want_dump` 時會寫出這個映像）。
+3. 讀回日文：
+
+```bash
+.venv/bin/python -I tools/extract_jp.py original work/jp      # 寫 work/jp/strings.tsv
+python3 -I tools/jptable.py check                              # 確認追蹤的表沒有日文
+```
+
+抽取器照每列的鍵（rva、資源 id、PC-98 磁碟位移；名字表用名字欄本身）去讀，讀到的字要和記號的雜湊相同，
+版本不同的原檔會在這裡失敗，不會建出錯的東西。沒跑抽取器就建置，讀表的工具會停下來提示要先跑。
+
+工具讀表用 `jptable.read(path)`（或 `jptable.open_(path)`），得到日文填回去的完整內容；寫表用
+`jptable.write(path, text)`，日文進 `work/jp/strings.tsv`、表裡只寫記號。審閱紀錄（`work/review/`）和譯者用的
+專名表（`work/glossary/`）帶有繁中光碟版的官方文字，也只留在 `work/`。
+
 ## 7. 建置與產物
 
 本儲存庫發佈六個產品（`rules/RELEASE_RULES.md` §2.5），各自進版、各自發佈：
