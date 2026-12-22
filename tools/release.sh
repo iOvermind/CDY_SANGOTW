@@ -1,25 +1,21 @@
 #!/bin/sh
-# Package one product the way docs/rules/RELEASE_RULES.md §2.5 names it:
-#   tools/release.sh san12|san3|san4|san5|san6|all <dest> [--publish]
-# The version is the first block under [Unreleased] in docs/<product>/CHANGELOG.md.
-# Writes <dest>/cdy_sangotw_<product>_v<version>_setup.exe and ..._sha256sums.txt. The installer holds our
-# own files and a patch per game that makes the Chinese data from the player's Steam files
-# (tools/patch_build.py, tools/setup_pack.py), so it carries no original game content; product all holds
-# every game, the others only their own.
-# --publish also tags <product>-v<version>, pushes the tag, creates the GitHub Release and
+# Package the one installer, every game in it, the way docs/rules/RELEASE_RULES.md §2.5 names it:
+#   tools/release.sh <dest> [--publish]
+# The version is the first block under [Unreleased] in docs/all/CHANGELOG.md; each game's README.txt takes
+# its own from docs/<part>/CHANGELOG.md. Writes <dest>/cdy_sangotw_all_v<version>_setup.exe and
+# ..._sha256sums.txt. The installer holds our own files and a patch per game that makes the Chinese data
+# from the player's Steam files (tools/patch_build.py, tools/setup_pack.py), so it carries no original game
+# content. The player ticks the games to install after the scan.
+# --publish also tags all-v<version>, pushes the tag, creates the GitHub Release and
 # re-checks the checksums against what was uploaded.
 set -e
-PRODUCT=$1
-DEST=$2
-PUBLISH=$3
-[ -n "$PRODUCT" ] && [ -n "$DEST" ] || { sed -n 2,10p "$0"; exit 1; }
+PRODUCT=all
+DEST=$1
+PUBLISH=$2
+[ -n "$DEST" ] || { sed -n 2,10p "$0"; exit 1; }
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 PY=$ROOT/.venv/bin/python
-case "$PRODUCT" in
-  all) PARTS="san12 san3 san4 san5 san6" ;;
-  san12|san3|san4|san5|san6) PARTS=$PRODUCT ;;
-  *) sed -n 2,10p "$0"; exit 1 ;;
-esac
+PARTS="san12 san3 san4 san5 san6"
 
 # version <product>, block <product>: from docs/<product>/CHANGELOG.md
 version() {
