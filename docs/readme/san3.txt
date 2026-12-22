@@ -1,7 +1,8 @@
-三國志Ⅲ（Steam 版）繁體中文化 v{version}
+《三國志中文化》(CDY_SANGOTW) v{version}
+三國志Ⅲ（Steam 版）繁體中文化
 
 【安裝】
-1. 執行 cdy_sangotw_san3_v{version}_setup.exe。
+1. 執行 cdy_sangotw_v{version}.exe。
 2. 選 Steam 的 steamapps\common 資料夾（預設已帶入這台電腦 Steam 的位置），按「掃描」。
 3. 勾選三國志Ⅲ，按「安裝」。
 
