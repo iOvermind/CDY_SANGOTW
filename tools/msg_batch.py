@@ -22,7 +22,7 @@ Usage: python3 -I tools/msg_batch.py <command> [args]   (reads original/San6WPK/
        SANGOTW_GAME=san5 python3 -I tools/msg_batch.py ...  (MESSAGE.S5; paths in tools/games.py)"""
 import json, os, re, sys
 sys.path.insert(0, os.path.dirname(__file__))
-import build_message as bm, codetable, games, msg
+import build_message as bm, codetable, games, jptable, msg
 
 GAME = bm.GAME  # SANGOTW_GAME=san5 for MESSAGE.S5 (tools/games.py)
 SRC = GAME.src
@@ -108,7 +108,7 @@ def batch_ids(batch, jp):
 
 
 def tsv(path, key=0, value=1):
-    rows = [l.split('\t') for l in open(path, encoding='utf-8').read().splitlines()[1:] if l]
+    rows = [l.split('\t') for l in jptable.read(path).splitlines()[1:] if l]
     return {r[key]: r[value] for r in rows}
 
 

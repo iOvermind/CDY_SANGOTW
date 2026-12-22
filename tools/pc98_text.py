@@ -14,6 +14,7 @@ TSV columns: offset (hex), jp, tc; text escapes \\n, \\e (ESC), \\1 (01), \\a (0
 leaves the original."""
 import csv, functools, os, re, sys
 sys.path.insert(0, os.path.dirname(__file__))
+import jptable
 from pc98_disk import Disk
 
 DATA = os.path.join(os.path.dirname(__file__), 'data')
@@ -177,12 +178,10 @@ def extract(game, path, tsv):
     rows = strings(game, disk(game, path).read(GAMES[game]['main']))
     done = {}
     if os.path.exists(tsv):
-        with open(tsv, encoding='utf-8') as f:
+        with jptable.open_(tsv) as f:
             done = {(r['offset'], r['jp']): r['tc'] for r in csv.DictReader(f, delimiter='\t', quoting=csv.QUOTE_NONE)}
-    with open(tsv, 'w', encoding='utf-8', newline='') as f:
-        f.write('offset\tjp\ttc\n')
-        for at, t in rows:
-            f.write(f'{at:#06x}\t{escape(t)}\t{done.get((f"{at:#06x}", escape(t)), "")}\n')
+    jptable.write(tsv, 'offset\tjp\ttc\n' + ''.join(f'{at:#06x}\t{escape(t)}\t{done.get((f"{at:#06x}", escape(t)), "")}\n'
+                                                   for at, t in rows))
     print(f'{len(rows)} strings ({sum(1 for v in done.values() if v)} translated kept) -> {tsv}')
 
 
@@ -193,7 +192,7 @@ def apply(game, path, tsv, out):
     have = dict(strings(game, bytes(body)))
     codes = load_codes(game)
     n = 0
-    with open(tsv, encoding='utf-8') as f:
+    with jptable.open_(tsv) as f:
         for r in csv.DictReader(f, delimiter='\t', quoting=csv.QUOTE_NONE):
             if not r['tc']:
                 continue

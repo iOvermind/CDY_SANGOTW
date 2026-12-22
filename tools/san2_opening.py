@@ -14,6 +14,7 @@ Shift-JIS lacks take the game's codes (tools/data/san2_codes.tsv, pc98_text.py).
 import csv, os, sys
 from PIL import Image, ImageOps
 sys.path.insert(0, os.path.dirname(__file__))
+import jptable
 import pc98_text as T
 from pc98_font import drawer
 from pc98_strdat import NO_START
@@ -53,7 +54,7 @@ def prologue():
 
 def strings(exe, codes):
     exe = bytearray(exe)
-    with open(os.path.join(DATA, 'san2_open_tc.tsv'), encoding='utf-8') as f:
+    with jptable.open_(os.path.join(DATA, 'san2_open_tc.tsv')) as f:
         for r in csv.DictReader(f, delimiter='\t', quoting=csv.QUOTE_NONE):
             at, jp, tc = int(r['offset'], 16), T.unescape(r['jp']), T.unescape(r['tc'])
             old = jp.encode('cp932')

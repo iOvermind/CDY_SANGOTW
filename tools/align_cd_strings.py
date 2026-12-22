@@ -13,6 +13,8 @@ Anything else is left unpaired.
 
 Usage: python3 -I tools/align_cd_strings.py <steam.jsonl> <cd.jsonl> <out.jsonl>"""
 import json, os, re, sys
+sys.path.insert(0, os.path.dirname(__file__))
+import jptable
 
 DATA = os.path.join(os.path.dirname(__file__), 'data')
 FMT = re.compile(r'%[-+ #0-9.]*[a-zA-Z]')
@@ -29,11 +31,11 @@ def char_map():
             for a, b in zip(jp, tc):
                 if a != b and HAN.match(a) and HAN.match(b):
                     m.setdefault(a, b)
-    rows = [l.split('\t') for l in open(os.path.join(DATA, 'names_officers.tsv'), encoding='utf-8').read().splitlines()[1:]]
+    rows = [l.split('\t') for l in jptable.read(os.path.join(DATA, 'names_officers.tsv')).splitlines()[1:]]
     for r in rows:
         for i in range(3):
             add(r[i], r[i + 3])
-    for l in open(os.path.join(DATA, 'proper_nouns.tsv'), encoding='utf-8').read().splitlines()[1:]:
+    for l in open(jptable.PROPER_NOUNS, encoding='utf-8').read().splitlines()[1:]:
         jp, tc = l.split('\t')[:2]
         add(jp, tc)
     return m

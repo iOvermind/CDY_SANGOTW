@@ -1,5 +1,5 @@
 """The resource-string review page: id | jp | official | ours before | decision | tc | note, from
-tools/data/rsrc_review.tsv. Rows where tc is not the official text are tinted.
+work/review/rsrc_review.tsv. Rows where tc is not the official text are tinted.
 Usage: python3 -I tools/rsrc_review_html.py <out.html>"""
 import collections, html, os, sys
 sys.path.insert(0, os.path.dirname(__file__))

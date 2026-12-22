@@ -9,12 +9,12 @@ pattern, the 外字 table and the decoding are tools/san5_names.py's:
 tools/data/san4_names.tsv (jp, tc, kind, note) holds every name; san4_names_manual.tsv the ones no other
 table has.
 
-  draft                 rewrite san4_names.tsv: San5's table first, then the other known tables, then MANUAL
+  draft                 rewrite san4_names.tsv: San5's table first, then the other known tables, then manual()
   build <out dir> [tbl] write <out>/san4cht/ SNDATA.S4, TAIKI.S4, NBDATA.NOB, NBDATA.SUI with Chinese names
   check                 every name found has a row"""
 import collections, os, re, sys
 sys.path.insert(0, os.path.dirname(__file__))
-import codetable, san5_names
+import codetable, jptable, san5_names
 
 ROOT = san5_names.ROOT
 GAME = os.path.join(ROOT, 'original', 'San4WPK')
@@ -28,8 +28,9 @@ RECORD = re.compile(rb'(?<![\x81-\xfc])((?:[\x81-\x9f\xe0-\xfc][\x40-\xfc]){1,6}
 # Names no other table has (the bonus officers among them): tools/data/san4_names_manual.tsv (jp, tc, note),
 # a source for every change beyond the shinjitai -> 正體字 of 待辦 12 (戰國 names keep their spelling;
 # 水滸 names the novel's).
-MANUAL = {r[0]: (r[1], r[2]) for r in (l.split('\t') for l in
-          open(os.path.join(DATA, 'san4_names_manual.tsv'), encoding='utf-8').read().splitlines()[1:])}
+def manual():
+    return {r[0]: (r[1], r[2]) for r in (l.split('\t') for l in
+            jptable.read(os.path.join(DATA, 'san4_names_manual.tsv')).splitlines()[1:])}
 
 
 def fields(data, g, base=0):
@@ -73,7 +74,7 @@ def known():
 
 
 def load():
-    rows = [l.split('\t') for l in open(NAMES, encoding='utf-8').read().splitlines()]
+    rows = [l.split('\t') for l in jptable.read(NAMES).splitlines()]
     assert rows[0] == ['jp', 'tc', 'kind', 'note'], rows[0]
     return {r[0]: r[1] for r in rows[1:]}
 
@@ -84,16 +85,16 @@ def draft():
     for src in FILES + ('exe',):
         for _, _, kind, jp, _ in recs[src]:
             order.setdefault(jp, (kind, src))
-    rows, missing = ['jp\ttc\tkind\tnote'], []
+    rows, missing, extra = ['jp\ttc\tkind\tnote'], [], manual()
     for jp, (kind, src) in order.items():
-        tc, note = MANUAL[jp] if jp in MANUAL else (k.get(jp), '')
+        tc, note = extra[jp] if jp in extra else (k.get(jp), '')
         if not tc:
             missing.append(f'{jp}({src})')
             continue
         rows.append(f'{jp}\t{tc}\t{kind}\t{note}')
     if missing:
         sys.exit(f'{len(missing)} without a translation: ' + ' '.join(missing))
-    open(NAMES, 'w', encoding='utf-8').write('\n'.join(rows) + '\n')
+    jptable.write(NAMES, '\n'.join(rows) + '\n')
     print(f'{len(rows) - 1} names -> {NAMES}', file=sys.stderr)
 
 

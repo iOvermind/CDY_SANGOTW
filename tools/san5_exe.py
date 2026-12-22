@@ -22,7 +22,7 @@ Rows a translator leaves with an empty tc stay Japanese: that is how bytes that 
 (pointers, tables) are kept out."""
 import bisect, json, os, re, struct, sys
 sys.path.insert(0, os.path.dirname(__file__))
-import importlib, games, tc_rules
+import importlib, games, jptable, tc_rules
 
 DATA = os.path.join(os.path.dirname(__file__), 'data')
 # The game: SANGOTW_GAME=san4 for San4WPK.exe (the same engine); San5 otherwise.
@@ -183,15 +183,14 @@ def merge(*batches):
             assert not problems(r), (r['rva'], problems(r))
             if r['tc'] and r['tc'] != r['jp']:
                 out.append(f"{r['rva']}\t{esc(r['jp'])}\t{esc(r['tc'])}")
-    with open(TSV, 'w', encoding='utf-8') as f:
-        f.write('\n'.join(out) + '\n')
+    jptable.write(TSV, '\n'.join(out) + '\n')
     print(f'{len(out) - 1} rows -> {TSV}', file=sys.stderr)
 
 
 def load():
     """[(rva, jp, tc)] of tools/data/san5_exe_tc.tsv."""
     un = lambda s: s.replace('\\n', '\n').replace('\\t', '\t').replace('\\x1b', '\x1b')
-    rows = [l.split('\t') for l in open(TSV, encoding='utf-8').read().splitlines()[1:]]
+    rows = [l.split('\t') for l in jptable.read(TSV).splitlines()[1:]]
     return [(int(a, 16), un(b), un(c)) for a, b, c in rows]
 
 

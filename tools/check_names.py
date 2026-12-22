@@ -6,7 +6,7 @@ import csv, json, sys
 jp = {x['id']: x['text'] for x in map(json.loads, open(sys.argv[1], encoding='utf-8'))}
 key = sys.argv[3] if len(sys.argv) > 3 else 'text'
 tc = {x['id']: x[key] for x in map(json.loads, open(sys.argv[2], encoding='utf-8'))}
-names = [(r['jp'], r['tc']) for r in csv.DictReader(open('tools/data/proper_nouns.tsv', encoding='utf-8'), delimiter='\t')
+names = [(r['jp'], r['tc']) for r in csv.DictReader(open('work/glossary/proper_nouns.tsv', encoding='utf-8'), delimiter='\t')
          if r['kind'] == 'officer' and len(r['jp']) >= 2]
 names.sort(key=lambda n: -len(n[0]))  # longest first so 夏侯淵 wins over 夏侯
 checked = missed = 0

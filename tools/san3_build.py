@@ -11,7 +11,7 @@ The dump is the decrypted San3.exe as mapped in memory (never committed). Names 
 Readings (half-width katakana) are cleared: on a Chinese Windows the CRT takes A1-DF for lead bytes."""
 import os, struct, sys
 sys.path.insert(0, os.path.dirname(__file__))
-import build_rsrc, codetable, exe_tc, san3_copies
+import build_rsrc, codetable, exe_tc, jptable, san3_copies
 
 DATA = codetable.DATA
 RSRC = os.path.join(DATA, 'san3_rsrc_tc.tsv')
@@ -30,7 +30,7 @@ TABLES = {'officer': (0xE0980, 600, 0x4C, 0x3B, 7, 0x42, 8),
 
 def names():
     """{jp: tc}; jp spells the game's 外字 with gaiji.tsv's characters."""
-    rows = [l.split('\t') for l in open(NAMES, encoding='utf-8').read().splitlines()]
+    rows = [l.split('\t') for l in jptable.read(NAMES).splitlines()]
     assert rows[0][:2] == ['jp', 'tc'], rows[0]
     return {r[0]: r[1] for r in rows[1:]}
 

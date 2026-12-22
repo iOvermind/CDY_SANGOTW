@@ -19,7 +19,7 @@ Readings stay (待辦 1: kept in the data; the game draws them through the DLL l
   check                        every name found has a row"""
 import collections, json, os, re, sys
 sys.path.insert(0, os.path.dirname(__file__))
-import codetable
+import codetable, jptable
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GAME = os.path.join(ROOT, 'original', 'San5WPK')
@@ -111,18 +111,18 @@ def records(image=None):
 
 def known():
     out = {}
-    for f in ('proper_nouns.tsv', 'san3_names.tsv', 'san2_names.tsv', 'san1_names.tsv', 'names_tc.tsv'):
-        for l in open(os.path.join(DATA, f), encoding='utf-8').read().splitlines()[1:]:
+    for f in (jptable.PROPER_NOUNS, 'san3_names.tsv', 'san2_names.tsv', 'san1_names.tsv', 'names_tc.tsv'):
+        for l in jptable.read(os.path.join(DATA, f)).splitlines()[1:]:
             p = l.split('\t')
             out.setdefault(p[0], p[1])
-    for l in open(os.path.join(DATA, 'names_officers.tsv'), encoding='utf-8').read().splitlines()[1:]:
+    for l in jptable.read(os.path.join(DATA, 'names_officers.tsv')).splitlines()[1:]:
         p = l.split('\t')
         out.setdefault(p[0] + p[1], p[3] + p[4])
     return out
 
 
 def load():
-    rows = [l.split('\t') for l in open(NAMES, encoding='utf-8').read().splitlines()]
+    rows = [l.split('\t') for l in jptable.read(NAMES).splitlines()]
     assert rows[0] == ['jp', 'tc', 'kind', 'note'], rows[0]
     return {r[0]: r[1] for r in rows[1:]}
 
@@ -142,7 +142,7 @@ def draft():
         rows.append(f'{jp}\t{tc}\t{kind}\t{note}')
     if missing:
         sys.exit('no translation: ' + ' '.join(missing))
-    open(NAMES, 'w', encoding='utf-8').write('\n'.join(rows) + '\n')
+    jptable.write(NAMES, '\n'.join(rows) + '\n')
     print(f'{len(rows) - 1} names -> {NAMES}', file=sys.stderr)
 
 

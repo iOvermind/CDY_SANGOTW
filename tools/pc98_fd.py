@@ -161,13 +161,20 @@ def sectors(fd, o):
     return out
 
 
-def unpack(exe, outdir):
+def disks(exe):
+    """[raw image] of the game disks in the exe, sectors in order."""
     res = resources(exe)
     fd = unpack_blob(res['FD'], key_of(res))
-    os.makedirs(outdir, exist_ok=True)
-    for k, (o, _) in enumerate(d88_disks(fd)):
+    out = []
+    for o, _ in d88_disks(fd):
         s = sectors(fd, o)
-        raw = b''.join(fd[p:p + n] for p, n in (s[c] for c in sorted(s)))
+        out.append(b''.join(fd[p:p + n] for p, n in (s[c] for c in sorted(s))))
+    return out
+
+
+def unpack(exe, outdir):
+    os.makedirs(outdir, exist_ok=True)
+    for k, raw in enumerate(disks(exe)):
         with open(os.path.join(outdir, f'disk{k}.raw'), 'wb') as f:
             f.write(raw)
         print(f'disk{k}.raw {len(raw)} bytes')

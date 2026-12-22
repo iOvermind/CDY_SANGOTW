@@ -6,7 +6,7 @@ resources as San6WPK.exe, with two differences in structure that this aligns:
   menu 275  the debug menu has one extra item ("Debug Mode 2" twice), so items after it shift by one.
 Anything still unaligned (a control id missing on one side, a different item count) is reported and gets
 no official text.
-The reviewed result is tools/data/rsrc_review.tsv (id, jp, official, ours_before, decision, tc, note;
+The reviewed result is work/review/rsrc_review.tsv (id, jp, official, ours_before, decision, tc, note;
 decision: official = as is, edited = official with a fix the note gives, ours = official missing or wrong).
 The official exe also lays many dialogs out anew for its longer text. --layout writes those rects to
 tools/data/dialog_official_layout.tsv, the base dialog_fit.py fits our text on (see layout() for what it skips).
@@ -18,11 +18,11 @@ Usage: python3 -I tools/rsrc_official.py <san6_dump.bin> <official exe> <out.tsv
            writes tools/data/dialog_official_layout.tsv and lists the dialogs it skips"""
 import os, struct, sys
 sys.path.insert(0, os.path.dirname(__file__))
-import rsrc
+import jptable, rsrc
 from build_rsrc import GEOMETRY_HEADER, OFFICIAL_LAYOUT as LAYOUT, TSV, geometry_row, load_tsv
 from dialog_fit import PLACED_BY_CODE, kind
 
-REVIEW = os.path.join(os.path.dirname(TSV), 'rsrc_review.tsv')
+REVIEW = jptable.RSRC_REVIEW
 
 # Controls that keep the exe's rect though the official one differs. 203: we keep the 讀音 field the
 # official hid, and the official moved 姓/名/字 into its place.
@@ -182,8 +182,7 @@ def main(dump, exe, path):
 
 def apply():
     rows = [l.split('\t') for l in open(REVIEW, encoding='utf-8').read().splitlines()[1:] if l]
-    with open(TSV, 'w', encoding='utf-8') as f:
-        f.write('id\tjp\ttc\n' + ''.join(f'{r[0]}\t{r[1]}\t{r[5]}\n' for r in rows))
+    jptable.write(TSV, 'id\tjp\ttc\n' + ''.join(f'{r[0]}\t{r[1]}\t{r[5]}\n' for r in rows))
     print(f'{len(rows)} rows -> {TSV}', file=sys.stderr)
 
 

@@ -7,7 +7,7 @@ Usage: python3 -I tools/build_rsrc.py <san6_dump.bin> <out dir>   (writes <out d
        python3 -I tools/build_rsrc.py <launcher.exe> <out dir> <tsv> <rc name>"""
 import os, re, sys
 sys.path.insert(0, os.path.dirname(__file__))
-import rsrc, tc_rules
+import jptable, rsrc, tc_rules
 from extract_rsrc import translatable
 
 TSV = os.path.join(os.path.dirname(__file__), 'data', 'rsrc_tc.tsv')
@@ -25,7 +25,7 @@ MINGLIU = {277, 299}  # San6 dialogs in 細明體 (see the fonts below)
 def load_tsv(path=TSV):
     """{id: (jp, tc)}; cells write a newline as \\n. Lines end in \\n only: San5's menus hold 1E and 1F."""
     out = {}
-    lines = open(path, encoding='utf-8').read().rstrip('\n').split('\n')
+    lines = jptable.read(path).rstrip('\n').split('\n')
     assert lines[0] == 'id\tjp\ttc', lines[0]
     for n, line in enumerate(lines[1:], 2):
         key, jp, tc = line.split('\t')

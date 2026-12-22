@@ -3,6 +3,8 @@ Each officer record is 650 bytes from 0x17D04: surname, given name, courtesy nam
 Steam side is Shift-JIS with F0xx gaiji; CD side is Big5. Names are proper nouns, so the CD side
 may be read freely. Usage: python3 -I tools/extract_names.py <steam_dir> <cd_dir> <out.tsv>"""
 import os, sys
+sys.path.insert(0, os.path.dirname(__file__))
+import jptable
 
 BASE, STRIDE, COUNT, FIELD = 0x17D04, 650, 550, 6
 HERE = os.path.dirname(__file__)
@@ -51,8 +53,6 @@ if __name__ == '__main__':
         for k, (a, b) in enumerate(zip(officers(os.path.join(steam, name), jp), officers(q, tc))):
             if a[0]:
                 rows.setdefault((a, b), set()).add(name.upper()[6:8])
-    with open(outp, 'w', encoding='utf-8') as o:
-        o.write('jp_surname\tjp_given\tjp_courtesy\ttc_surname\ttc_given\ttc_courtesy\tscenarios\n')
-        for (a, b), sc in sorted(rows.items(), key=lambda r: r[0]):
-            o.write('\t'.join(a + b + (','.join(sorted(sc)),)) + '\n')
+    jptable.write(outp, 'jp_surname\tjp_given\tjp_courtesy\ttc_surname\ttc_given\ttc_courtesy\tscenarios\n' +
+                  ''.join('\t'.join(a + b + (','.join(sorted(sc)),)) + '\n' for (a, b), sc in sorted(rows.items(), key=lambda r: r[0])))
     print(outp, len(rows), 'distinct pairs')

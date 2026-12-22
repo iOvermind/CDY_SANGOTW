@@ -1,6 +1,6 @@
 """The exe-string review page: jp | official Taiwan rendering | ours | how it is applied | note.
 
-Reads tools/data/exe_review.tsv and works out, for each row, whether the translation is written in
+Reads work/review/exe_review.tsv and works out, for each row, whether the translation is written in
 place, relocated (references rewritten), or kept Japanese.
 Usage: python3 -I tools/exe_review_html.py <san6_dump.bin> <out.html>"""
 import html, os, sys

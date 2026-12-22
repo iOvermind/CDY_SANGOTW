@@ -5,6 +5,7 @@ paths, 外字 and name-slot kinds from the profile chosen here, so one pipeline 
   SANGOTW_GAME=san5 python3 -I tools/msg_batch.py status"""
 import os
 from types import SimpleNamespace
+from jptable import PROPER_NOUNS
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, 'tools', 'data')
@@ -25,7 +26,7 @@ PROFILES = {
         name='san6', src=os.path.join(ROOT, 'original', 'San6WPK', 'MESSAGE.S6'),
         tc_dir='message_tc', parts='message_parts.tsv', caps='line_caps.tsv', batches='message_batches.tsv',
         out=os.path.join(ROOT, 'work', 'msg_batches'), speakers=os.path.join(ROOT, 'work', 'jp', 'event_speakers.tsv'),
-        gaiji=_gaiji_san6, names=('proper_nouns.tsv',),
+        gaiji=_gaiji_san6, names=(PROPER_NOUNS,),
         slot_kinds=[(range(0x01, 0x0B), '武將'), (range(0x0B, 0x15), '都市'), (range(0x15, 0x1F), '勢力'),
                     (range(0x1F, 0x20), '皇帝'), (range(0x29, 0x2C), '寶物'), (range(0x33, 0x34), '將軍號'),
                     (range(0x3D, 0x3E), '官爵'), (range(0x47, 0x48), '州'), (range(0x51, 0x52), '地名')],
@@ -34,7 +35,7 @@ PROFILES = {
         name='san5', src=os.path.join(ROOT, 'original', 'San5WPK', 'MESSAGE.S5'),
         tc_dir='san5_message_tc', parts='san5_message_parts.tsv', caps='san5_line_caps.tsv',
         batches='san5_message_batches.tsv', out=os.path.join(ROOT, 'work', 'san5_msg_batches'), speakers=None,
-        gaiji=_gaiji_san5, names=('san5_names.tsv', 'proper_nouns.tsv'),
+        gaiji=_gaiji_san5, names=('san5_names.tsv', PROPER_NOUNS),
         # {01:c8} .. {0a:c8} people (01 is usually the player's ruler), {14:c8} {15:c8} cities
         slot_kinds=[(range(0x01, 0x0B), '武將'), (range(0x14, 0x1E), '都市')],
         attrs={'c8': '姓名（人）或名稱（都市）'},
@@ -49,7 +50,7 @@ PROFILES = {
         name='san4', src=os.path.join(ROOT, 'original', 'San4WPK', 'MESSAGE.S4'),
         tc_dir='san4_message_tc', parts='san4_message_parts.tsv', caps='san4_line_caps.tsv',
         batches='san4_message_batches.tsv', out=os.path.join(ROOT, 'work', 'san4_msg_batches'), speakers=None,
-        gaiji=_gaiji_san5, names=('san4_names.tsv', 'san5_names.tsv', 'proper_nouns.tsv'),
+        gaiji=_gaiji_san5, names=('san4_names.tsv', 'san5_names.tsv', PROPER_NOUNS),
         slot_kinds=[(range(0x01, 0x0B), '武將'), (range(0x0B, 0x15), '都市')],
         attrs={'64': '姓名（人）或名稱（都市）', '32': '另一種名稱（只見於「…の捜索」「…の情報収集」，推測是派去的地點）'},
         # one window per part or scope: a 3-line biography sits in the same 4-line box as a 4-line one

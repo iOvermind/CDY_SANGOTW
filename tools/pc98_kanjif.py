@@ -15,6 +15,7 @@ TSV columns: offset (hex), jp, tc."""
 import csv, os, sys
 from PIL import Image
 sys.path.insert(0, os.path.dirname(__file__))
+import jptable
 import pc98_text as T
 import pc98_names as N
 from pc98_font import drawer, jis_to_sjis, own_codes, sjis_to_jis
@@ -69,7 +70,7 @@ def apply(a, tsv, names_tsv, out):
     main, k = bytearray(disk.read('SANMAIN.EXE')), bytearray(disk.read('KANJIF.DAT'))
     codes = T.load_codes('san1')
     gaiji = N.own_glyphs('san1', None)
-    with open(tsv, encoding='utf-8') as f:
+    with jptable.open_(tsv) as f:
         rows = list(csv.DictReader(f, delimiter='\t', quoting=csv.QUOTE_NONE))
     wanted = []
     for r in rows:

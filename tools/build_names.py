@@ -16,7 +16,7 @@ Usage: python3 -I tools/build_names.py <steam_dir> <out_dir>
          tools/data/name_fixes.tsv applied; rows already in the file keep their tc and note."""
 import collections, html, os, sys
 sys.path.insert(0, os.path.dirname(__file__))
-import codetable
+import codetable, jptable
 
 TSV = os.path.join(codetable.DATA, 'names_tc.tsv')
 HEAD = 'jp\ttc\tkinds\tnote'
@@ -58,7 +58,7 @@ def fields(data, tables):
 
 def load(path=TSV):
     """{jp: tc}"""
-    lines = open(path, encoding='utf-8').read().splitlines()
+    lines = jptable.read(path).splitlines()
     assert lines[0] == HEAD, lines[0]
     out = {}
     for n, line in enumerate(lines[1:], 2):
@@ -230,18 +230,18 @@ def extract(steam, cd):
                 seen[jp]
     old = {}
     if os.path.exists(TSV):
-        for line in open(TSV, encoding='utf-8').read().splitlines()[1:]:
+        for line in jptable.read(TSV).splitlines()[1:]:
             jp, tc, _, note = line.split('\t')
             old[jp] = (tc, note)
-    with open(TSV, 'w', encoding='utf-8') as f:
-        f.write(HEAD + '\n')
-        for jp in sorted(seen):
-            ranked = seen[jp].most_common()
-            tc, note = ranked[0][0] if ranked else '', ''
-            if len(ranked) > 1:
-                note = '光碟版另有 ' + '、'.join(f'{t}（{n}）' for t, n in ranked[1:])
-            tc, note = old.get(jp, (tc, note))
-            f.write(f'{jp}\t{tc}\t{",".join(sorted(kinds[jp]))}\t{note}\n')
+    lines = [HEAD]
+    for jp in sorted(seen):
+        ranked = seen[jp].most_common()
+        tc, note = ranked[0][0] if ranked else '', ''
+        if len(ranked) > 1:
+            note = '光碟版另有 ' + '、'.join(f'{t}（{n}）' for t, n in ranked[1:])
+        tc, note = old.get(jp, (tc, note))
+        lines.append(f'{jp}\t{tc}\t{",".join(sorted(kinds[jp]))}\t{note}')
+    jptable.write(TSV, '\n'.join(lines) + '\n')
     empty = [jp for jp in seen if not seen[jp] and not old.get(jp, ('',))[0]]
     print(f'{len(seen)} names; {len(empty)} without a CD form: {" ".join(empty)}', file=sys.stderr)
 

@@ -15,6 +15,7 @@ there, else character by character from them; a name neither covers is left empt
 import csv, os, re, sys
 from collections import Counter
 sys.path.insert(0, os.path.dirname(__file__))
+import jptable
 import pc98_text as T
 from pc98_font import jis_to_sjis, sjis_to_jis
 
@@ -127,7 +128,7 @@ def fields(game, disks):
 def known():
     """{jp: tc} for whole names from the San6 tables, and {jp char: tc char} learnt from them."""
     path = os.path.join(T.DATA, 'names_tc.tsv')
-    with open(path, encoding='utf-8') as f:
+    with jptable.open_(path) as f:
         whole = {r['jp']: r['tc'] for r in csv.DictReader(f, delimiter='\t', quoting=csv.QUOTE_NONE)}
     pairs = Counter((a, b) for jp, tc in whole.items() if len(jp) == len(tc) for a, b in zip(jp, tc))
     chars = {}
@@ -153,15 +154,12 @@ def extract(game, a, b, tsv):
     disks, own = load(game, a, b)
     done = {}
     if os.path.exists(tsv):
-        with open(tsv, encoding='utf-8') as f:
+        with jptable.open_(tsv) as f:
             done = {r['jp']: r['tc'] for r in csv.DictReader(f, delimiter='\t', quoting=csv.QUOTE_NONE)}
     whole, chars = known()
     seen = Counter(decode(game, raw, own) for _, _, _, raw, _ in fields(game, disks))
     rows = [(jp, done.get(jp) or guess(game, jp, whole, chars, own), n) for jp, n in sorted(seen.items())]
-    with open(tsv, 'w', encoding='utf-8', newline='') as f:
-        f.write('jp\ttc\tcount\n')
-        for jp, tc, n in rows:
-            f.write(f'{jp}\t{tc}\t{n}\n')
+    jptable.write(tsv, 'jp\ttc\tcount\n' + ''.join(f'{jp}\t{tc}\t{n}\n' for jp, tc, n in rows))
     empty = [jp for jp, tc, _ in rows if not tc]
     print(f'{len(rows)} names, {len(empty)} without tc -> {tsv}')
     print(' '.join(empty))
@@ -169,7 +167,7 @@ def extract(game, a, b, tsv):
 
 def apply(game, a, b, tsv, out_a, out_b):
     disks, own = load(game, a, b)
-    with open(tsv, encoding='utf-8') as f:
+    with jptable.open_(tsv) as f:
         tc = {r['jp']: r['tc'] for r in csv.DictReader(f, delimiter='\t', quoting=csv.QUOTE_NONE)}
     codes = T.load_codes(game)
     bodies = {}

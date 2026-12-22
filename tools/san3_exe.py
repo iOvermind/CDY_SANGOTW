@@ -19,7 +19,7 @@ tools/san3_copies.py) do not cap a translation at its own Japanese: the DLL copi
 and the cap is the longest Japanese copied to the same buffer."""
 import json, os, re, sys
 sys.path.insert(0, os.path.dirname(__file__))
-import san3_copies, tc_rules
+import jptable, san3_copies, tc_rules
 
 DATA = os.path.join(os.path.dirname(__file__), 'data')
 TSV = os.path.join(DATA, 'san3_exe_tc.tsv')
@@ -171,8 +171,7 @@ def merge(strings, *batches):
         if tc and tc != r['text']:
             out.append(f"{r['rva']}\t{esc(r['text'])}\t{esc(tc)}")
     out += [f'{rva}\t{esc(jp)}\t{esc(tc)}' for rva, (jp, tc) in ESCAPED.items()]
-    with open(TSV, 'w', encoding='utf-8') as f:
-        f.write('\n'.join(out) + '\n')
+    jptable.write(TSV, '\n'.join(out) + '\n')
     print(f'{len(out) - 1} rows -> {TSV}', file=sys.stderr)
 
 

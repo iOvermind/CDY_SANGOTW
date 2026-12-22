@@ -21,6 +21,8 @@ buffer, which makes the kind of the string (`abs 4FD280`, or `local F` for the l
 function at F); the cap, the bytes of the longest Japanese copied to that buffer; the bytes of the block's other instructions, run by the stub after the copy; the region's original bytes
 (the DLL patches only while they still read the same)."""
 import collections, json, os, sys
+sys.path.insert(0, os.path.dirname(__file__))
+import jptable
 try:  # scan needs capstone (the repo's .venv); load does not
     import capstone
     from capstone import x86
@@ -388,7 +390,7 @@ def verify(dump):
         UC_X86_REG_ESP, UC_X86_REG_EBP, UC_X86_REG_ESI, UC_X86_REG_EDI, UC_X86_REG_EFLAGS
     image = open(dump, 'rb').read()
     strings = {}
-    for line in open(TSV, encoding='utf-8').read().splitlines()[1:]:
+    for line in jptable.read(TSV).splitlines()[1:]:
         rva, jp, _ = line.split('\t')
         strings[rva] = jp.replace('\\n', '\n').replace('\\t', '\t').encode('cp932')
     R = dict(eax=UC_X86_REG_EAX, ecx=UC_X86_REG_ECX, edx=UC_X86_REG_EDX, ebx=UC_X86_REG_EBX, esp=UC_X86_REG_ESP,

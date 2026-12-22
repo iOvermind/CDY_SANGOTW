@@ -14,7 +14,7 @@ Usage: python3 -I tools/exe_tc.py <san6_dump.bin> <out.h>
        python3 -I tools/exe_tc.py --refs <exe_strings.jsonl>   (rewrites exe_refs.tsv, prints refusals)"""
 import json, os, re, struct, sys
 sys.path.insert(0, os.path.dirname(__file__))
-import build_message, codetable, tc_rules
+import build_message, codetable, jptable, tc_rules
 
 TSV = os.path.join(codetable.DATA, 'exe_tc.tsv')
 REFS = os.path.join(codetable.DATA, 'exe_refs.tsv')
@@ -32,7 +32,7 @@ CHOICE_STRINGS = (0x37326C, 0x37327C)
 
 def load(path=TSV):
     """[(rva, jp, tc)]; \\n in the tsv is a newline, \\t a tab, \\x1b the escape of a colour code."""
-    lines = open(path, encoding='utf-8').read().split('\n')
+    lines = jptable.read(path).split('\n')
     assert lines[0] == 'rva\tjp\ttc', lines[0]
     out = []
     for line in lines[1:]:
