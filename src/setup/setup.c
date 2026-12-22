@@ -3,11 +3,16 @@
    name and version, one card per page, buttons at the bottom right, tinted with the Windows accent colour
    and following light or dark mode. Pages: 選資料夾 → 選遊戲 → 安裝中 → 結果.
 
-   The files to install are appended to this exe by tools/setup_pack.py:
-     entries  { u16 path_len; char path[path_len] (UTF-8, "San6WPK/message.s6"); u32 size; u8 data[size]; }
-     trailer  { char magic[8] = "SANGOTW1"; u32 count; u32 first_entry_offset; }
-   A file the install replaces is first copied to <game>\sangotw_backup\ unless a copy is already there, so
-   the backup keeps the first version found and reinstalling never overwrites it. */
+   tools/setup_pack.py appends the payload to this exe: our own files ("San6WPK/winmm.dll") and a patch per
+   game ("San6WPK.sgp", tools/patch_build.py) that makes the Chinese data files from the player's own Steam
+   files, so the installer carries none of the original game:
+     entries  { u16 path_len; char path[path_len] (UTF-8); u32 size; u8 data[size]; }
+     trailer  { char magic[8] = "SANGOTW2"; u32 count; u32 first_entry_offset; }
+   The list shows only the games in the payload. A patch's source is read from <game>\sangotw_backup\ when a
+   copy is there (San6's outputs replace their own sources), else from the game folder; a game whose sources
+   are not the Steam files cannot be ticked. A file the install replaces is first copied to
+   <game>\sangotw_backup\ unless a copy is already there, so the backup keeps the first version found and
+   reinstalling never overwrites it. An output already equal to the patch's is left alone. */
 #ifndef UNICODE
 #define UNICODE
 #endif
@@ -20,6 +25,8 @@
 #include <dwmapi.h>
 #include <gdiplus.h>
 #include <stdio.h>
+
+#include "patch.h"
 
 #ifndef VERSION
 #define VERSION "0.0.0"
@@ -46,14 +53,18 @@ static const Game GAMES[] = {
 enum { NGAMES = sizeof GAMES / sizeof *GAMES };
 
 /* What the scan found for one game. */
-typedef enum { ABSENT, FRESH, OUTDATED, CURRENT } Found;
-static const wchar_t *const FOUND_TEXT[] = {L"找不到", L"未安裝", L"有新版，可更新", L"已是最新"};
+typedef enum { ABSENT, MISMATCH, FRESH, OUTDATED, CURRENT } Found;
+static const wchar_t *const FOUND_TEXT[] = {L"找不到", L"檔案跟 Steam 版對不上", L"未安裝", L"有新版，可更新", L"已是最新"};
 
 typedef struct { int game; wchar_t rel[MAX_PATH]; DWORD size, offset; } Entry;
 
-static Entry *g_entries;
+static Entry *g_entries;   /* our own files */
 static int g_count;
-static DWORD g_bytes[NGAMES];
+static sg_patch g_patch[NGAMES];
+static unsigned char *g_patch_data[NGAMES];
+static DWORD g_bytes[NGAMES]; /* own files and patch outputs, for the progress bar */
+static int g_rows, g_row_game[NGAMES]; /* the games in the payload, one row each */
+static wchar_t g_games_text[200];      /* their names, for the folder page */
 static wchar_t g_self[MAX_PATH];
 
 static int read_at(HANDLE f, DWORD off, void *buf, DWORD n)
@@ -65,13 +76,28 @@ static int read_at(HANDLE f, DWORD off, void *buf, DWORD n)
 
 static HANDLE open_self(void) { return CreateFileW(g_self, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL); }
 
+static int game_of(const wchar_t *name, size_t len)
+{
+    for (int g = 0; g < NGAMES; g++)
+        if (len == wcslen(GAMES[g].folder) && !_wcsnicmp(name, GAMES[g].folder, len)) return g;
+    return -1;
+}
+
+static int load_patch(HANDLE f, int g, DWORD off, DWORD size)
+{
+    if (g < 0 || g_patch_data[g] || !(g_patch_data[g] = malloc(size ? size : 1))) return 0;
+    if (!read_at(f, off, g_patch_data[g], size) || sg_parse(g_patch_data[g], size, &g_patch[g])) return 0;
+    for (uint32_t i = 0; i < g_patch[g].count; i++) g_bytes[g] += g_patch[g].entries[i].out_size;
+    return 1;
+}
+
 static int load_payload(void)
 {
     HANDLE f = open_self();
     if (f == INVALID_HANDLE_VALUE) return 0;
     DWORD end = GetFileSize(f, NULL);
     struct { char magic[8]; DWORD count, first; } t;
-    int ok = end > sizeof t && read_at(f, end - sizeof t, &t, sizeof t) && !memcmp(t.magic, "SANGOTW1", 8);
+    int ok = end > sizeof t && read_at(f, end - sizeof t, &t, sizeof t) && !memcmp(t.magic, "SANGOTW2", 8);
     if (ok) g_entries = calloc(t.count, sizeof *g_entries);
     DWORD off = ok ? t.first : 0;
     for (DWORD i = 0; ok && i < t.count; i++) {
@@ -84,18 +110,27 @@ static int load_payload(void)
         Entry *e = &g_entries[g_count];
         MultiByteToWideChar(CP_UTF8, 0, path, -1, e->rel, MAX_PATH);
         wchar_t *slash = wcschr(e->rel, L'/');
-        e->game = -1;
-        for (int g = 0; slash && g < NGAMES; g++)
-            if ((size_t)(slash - e->rel) == wcslen(GAMES[g].folder) && !_wcsnicmp(e->rel, GAMES[g].folder, slash - e->rel))
-                e->game = g;
-        for (wchar_t *p = e->rel; *p; p++) if (*p == L'/') *p = L'\\';
+        size_t n = wcslen(e->rel);
         e->size = size;
         e->offset = off + 2 + len + 4;
         off = e->offset + size;
+        if (!slash) { /* "<game>.sgp" */
+            ok = n > 4 && !_wcsicmp(e->rel + n - 4, L".sgp") && load_patch(f, game_of(e->rel, n - 4), e->offset, size);
+            continue;
+        }
+        e->game = game_of(e->rel, slash - e->rel);
+        for (wchar_t *p = e->rel; *p; p++) if (*p == L'/') *p = L'\\';
         if (e->game >= 0) g_bytes[e->game] += size, g_count++;
     }
     CloseHandle(f);
-    return ok;
+    for (int g = 0; g < NGAMES; g++)
+        if (g_bytes[g]) {
+            if (g_rows) wcsncat(g_games_text, L"、", 200 - wcslen(g_games_text) - 1);
+            wcsncat(g_games_text, GAMES[g].name, 200 - wcslen(g_games_text) - 1);
+            g_row_game[g_rows++] = g;
+        }
+    if (g_rows == NGAMES) wcscpy(g_games_text, L"三國志一到六代");
+    return ok && g_rows;
 }
 
 static int exists(const wchar_t *p) { return GetFileAttributesW(p) != INVALID_FILE_ATTRIBUTES; }
@@ -118,6 +153,43 @@ static void make_parents(wchar_t *path)
 
 static const wchar_t *sub_of(const Entry *e) { return e->rel + wcslen(GAMES[e->game].folder) + 1; }
 
+/* A patch's path ("san6cht/bmp/125.bmp") as a Windows path under the game folder. */
+static void patch_path(const char *rel, wchar_t *out)
+{
+    MultiByteToWideChar(CP_UTF8, 0, rel, -1, out, MAX_PATH);
+    for (wchar_t *p = out; *p; p++) if (*p == L'/') *p = L'\\';
+}
+
+/* The whole file, malloc'd; NULL if it cannot be read. */
+static unsigned char *slurp(const wchar_t *path, size_t *n)
+{
+    HANDLE f = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, 0, NULL);
+    LARGE_INTEGER size;
+    unsigned char *d = NULL;
+    DWORD got;
+    if (f == INVALID_HANDLE_VALUE) return NULL;
+    if (GetFileSizeEx(f, &size) && size.QuadPart < 0x40000000 && (d = malloc(size.QuadPart ? (size_t)size.QuadPart : 1))
+        && !(ReadFile(f, d, (DWORD)size.QuadPart, &got, NULL) && got == size.QuadPart)) {
+        free(d);
+        d = NULL;
+    }
+    *n = d ? (size_t)size.QuadPart : 0;
+    CloseHandle(f);
+    return d;
+}
+
+/* The source of a patch entry: the backup's copy if there is one, else the game's file. *shown is the
+   path to name in a message, relative to the game folder. */
+static unsigned char *read_source(const wchar_t *dir, const sg_entry *e, size_t *n, wchar_t *shown)
+{
+    wchar_t sub[MAX_PATH], path[MAX_PATH];
+    patch_path(e->src_path, sub);
+    _snwprintf(path, MAX_PATH, L"%s\\" BACKUP L"\\%s", dir, sub);
+    if (exists(path)) _snwprintf(shown, MAX_PATH, BACKUP L"\\%s", sub);
+    else _snwprintf(path, MAX_PATH, L"%s\\%s", dir, wcscpy(shown, sub));
+    return slurp(path, n);
+}
+
 /* Whether the installed file already holds exactly this entry's bytes. */
 static int same_file(HANDLE self, const Entry *e, const wchar_t *path)
 {
@@ -135,6 +207,20 @@ static int same_file(HANDLE self, const Entry *e, const wchar_t *path)
     return same;
 }
 
+/* Whether the file at path is this patch entry's output. */
+static int made_already(const sg_entry *e, const wchar_t *path)
+{
+    size_t n;
+    unsigned char *d = slurp(path, &n), sha[32];
+    int same = d && n == e->out_size;
+    if (same) {
+        sg_sha256(d, n, sha);
+        same = !memcmp(sha, e->out_sha, 32);
+    }
+    free(d);
+    return same;
+}
+
 /* ---- state ---- */
 
 typedef enum { PAGE_FOLDER, PAGE_CHOOSE, PAGE_WORKING, PAGE_DONE } Page;
@@ -143,13 +229,14 @@ static struct {
     Page page;
     wchar_t root[MAX_PATH];
     Found found[NGAMES];
+    wchar_t status[NGAMES][MAX_PATH + 40]; /* the status column; for MISMATCH it names the file */
     int ticked[NGAMES];
     wchar_t folder_error[256];
     /* install progress and results, written by the worker before it posts WM_STEP / WM_FINISHED */
     volatile LONG done_bytes;
     DWORD total_bytes;
     volatile LONG current;
-    wchar_t result[NGAMES][300];
+    wchar_t result[NGAMES][MAX_PATH + 100];
     int failed;
 } S;
 
@@ -157,6 +244,8 @@ static struct {
 #define WM_FINISHED (WM_APP + 2)
 
 static HWND g_wnd, g_edit;
+
+static int installable(int g) { return S.found[g] >= FRESH; }
 
 static void game_dir(const wchar_t *root, int g, wchar_t *out)
 {
@@ -177,30 +266,66 @@ static void settle(wchar_t *p)
     }
 }
 
+/* Installed and up to date: every own file equal and every patch output's SHA-256 the patch's. */
+static int up_to_date(HANDLE self, int g, const wchar_t *dir)
+{
+    wchar_t path[MAX_PATH], sub[MAX_PATH];
+    _snwprintf(path, MAX_PATH, L"%s\\winspool.drv", dir);
+    if (!exists(path)) return 0;
+    for (int i = 0; i < g_count; i++) {
+        if (g_entries[i].game != g) continue;
+        _snwprintf(path, MAX_PATH, L"%s\\%s", dir, sub_of(&g_entries[i]));
+        if (!same_file(self, &g_entries[i], path)) return 0;
+    }
+    for (uint32_t i = 0; i < g_patch[g].count; i++) {
+        patch_path(g_patch[g].entries[i].out_path, sub);
+        _snwprintf(path, MAX_PATH, L"%s\\%s", dir, sub);
+        if (!made_already(&g_patch[g].entries[i], path)) return 0;
+    }
+    return 1;
+}
+
+/* The first patch source that is not the Steam file, in *shown; 0 if every one is. */
+static int bad_source(int g, const wchar_t *dir, wchar_t *shown)
+{
+    for (uint32_t i = 0; i < g_patch[g].count; i++) {
+        const sg_entry *e = &g_patch[g].entries[i];
+        size_t n;
+        unsigned char *d = read_source(dir, e, &n, shown);
+        int bad = !d || sg_check_source(e, d, n);
+        free(d);
+        if (bad) return 1;
+    }
+    return 0;
+}
+
 static int scan(void)
 {
     HANDLE self = open_self();
     int any = 0;
     for (int g = 0; g < NGAMES; g++) {
-        wchar_t dir[MAX_PATH], path[MAX_PATH];
+        wchar_t dir[MAX_PATH], path[MAX_PATH], shown[MAX_PATH];
         game_dir(S.root, g, dir);
         _snwprintf(path, MAX_PATH, L"%s\\%s", dir, GAMES[g].exe);
         Found f = ABSENT;
         if (exists(path) && g_bytes[g]) {
             _snwprintf(path, MAX_PATH, L"%s\\winspool.drv", dir);
-            f = exists(path) ? CURRENT : FRESH;
-            for (int i = 0; f == CURRENT && i < g_count; i++) {
-                if (g_entries[i].game != g) continue;
-                _snwprintf(path, MAX_PATH, L"%s\\%s", dir, sub_of(&g_entries[i]));
-                if (!same_file(self, &g_entries[i], path)) f = OUTDATED;
-            }
+            f = up_to_date(self, g, dir) ? CURRENT : bad_source(g, dir, shown) ? MISMATCH : exists(path) ? OUTDATED : FRESH;
             any = 1;
         }
         S.found[g] = f;
+        if (f == MISMATCH) _snwprintf(S.status[g], MAX_PATH + 40, L"%s：%s", FOUND_TEXT[f], shown);
+        else wcscpy(S.status[g], FOUND_TEXT[f]);
         S.ticked[g] = f == FRESH || f == OUTDATED;
     }
     CloseHandle(self);
     return any;
+}
+
+static void progress(DWORD n)
+{
+    InterlockedExchangeAdd(&S.done_bytes, n);
+    PostMessageW(g_wnd, WM_STEP, 0, 0);
 }
 
 static int copy_out(HANDLE self, const Entry *e, const wchar_t *dst)
@@ -214,9 +339,18 @@ static int copy_out(HANDLE self, const Entry *e, const wchar_t *dst)
         DWORD n = left < sizeof buf ? left : sizeof buf;
         ok = read_at(self, off, buf, n) && WriteFile(f, buf, n, &put, NULL) && put == n;
         left -= n, off += n;
-        InterlockedExchangeAdd(&S.done_bytes, n);
-        PostMessageW(g_wnd, WM_STEP, 0, 0);
+        progress(n);
     }
+    CloseHandle(f);
+    return ok;
+}
+
+static int write_file(const wchar_t *dst, const unsigned char *d, size_t n)
+{
+    HANDLE f = CreateFileW(dst, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (f == INVALID_HANDLE_VALUE) return 0;
+    DWORD put;
+    int ok = WriteFile(f, d, (DWORD)n, &put, NULL) && put == n;
     CloseHandle(f);
     return ok;
 }
@@ -233,6 +367,42 @@ static int back_up(const wchar_t *dir, const wchar_t *sub, int move)
     return move ? MoveFileW(src, dst) : CopyFileW(src, dst, TRUE);
 }
 
+/* Make one patch output from the player's file. 1 when it is in place (made now or already), else 0 with
+   the reason in S.result[g]. */
+static int make_one(int g, const wchar_t *dir, const sg_entry *e, int *written)
+{
+    wchar_t sub[MAX_PATH], dst[MAX_PATH], shown[MAX_PATH], err[200];
+    size_t sn, on;
+    unsigned char *out = NULL, *src;
+    int rc, ok = 0;
+    patch_path(e->out_path, sub);
+    _snwprintf(dst, MAX_PATH, L"%s\\%s", dir, sub);
+    if (made_already(e, dst)) { progress(e->out_size); return 1; }
+    if (!(src = read_source(dir, e, &sn, shown))) {
+        why(err, 200);
+        _snwprintf(S.result[g], MAX_PATH + 100, L"%s：讀不到 %s（%s）。", GAMES[g].name, shown, err);
+        return 0;
+    }
+    rc = sg_make(e, src, sn, &out, &on);
+    free(src);
+    if (rc == SG_ESOURCE)
+        _snwprintf(S.result[g], MAX_PATH + 100, L"%s：%s 跟 Steam 版對不上。", GAMES[g].name, shown);
+    else if (rc)
+        _snwprintf(S.result[g], MAX_PATH + 100, L"%s：%s 做不出來（%hs）。", GAMES[g].name, sub, sg_strerror(rc));
+    else {
+        make_parents(dst);
+        if (!back_up(dir, sub, 0) || !write_file(dst, out, on)) {
+            why(err, 200);
+            _snwprintf(S.result[g], MAX_PATH + 100, L"%s：%s 寫不進去（%s）。", GAMES[g].name, sub, err);
+        } else if (!made_already(e, dst))
+            _snwprintf(S.result[g], MAX_PATH + 100, L"%s：寫進去的 %s 不對，請再裝一次。", GAMES[g].name, sub);
+        else ok = 1, ++*written;
+    }
+    free(out);
+    progress(e->out_size);
+    return ok;
+}
+
 static DWORD WINAPI install(void *arg)
 {
     (void)arg;
@@ -246,9 +416,11 @@ static DWORD WINAPI install(void *arg)
         int done = 0, failed = 0;
         if (GAMES[g].stale && !back_up(dir, GAMES[g].stale, 1)) {
             why(err, 200);
-            _snwprintf(S.result[g], 300, L"%s：舊的 %s 移不走（%s）。", GAMES[g].name, GAMES[g].stale, err);
+            _snwprintf(S.result[g], MAX_PATH + 100, L"%s：舊的 %s 移不走（%s）。", GAMES[g].name, GAMES[g].stale, err);
             failed = 1;
         }
+        for (uint32_t i = 0; i < g_patch[g].count && !failed; i++)
+            failed = !make_one(g, dir, &g_patch[g].entries[i], &done);
         for (int i = 0; i < g_count && !failed; i++) {
             const Entry *e = &g_entries[i];
             if (e->game != g) continue;
@@ -257,11 +429,11 @@ static DWORD WINAPI install(void *arg)
             make_parents(dst);
             if (!back_up(dir, sub_of(e), 0) || !copy_out(self, e, dst)) {
                 why(err, 200);
-                _snwprintf(S.result[g], 300, L"%s：%s 寫不進去（%s）。", GAMES[g].name, sub_of(e), err);
+                _snwprintf(S.result[g], MAX_PATH + 100, L"%s：%s 寫不進去（%s）。", GAMES[g].name, sub_of(e), err);
                 failed = 1;
             } else done++;
         }
-        if (!failed) _snwprintf(S.result[g], 300, L"%s：完成，寫入 %d 個檔案。", GAMES[g].name, done);
+        if (!failed) _snwprintf(S.result[g], MAX_PATH + 100, L"%s：完成，寫入 %d 個檔案。", GAMES[g].name, done);
         S.failed |= failed;
     }
     CloseHandle(self);
@@ -397,7 +569,7 @@ static Box field_box(void) { return (Box){INSET + 16, 160, W - 2 * INSET - 32 - 
 static Box row_box(int g) { return (Box){INSET + 8, ROW_TOP + g * ROW_H, W - 2 * INSET - 16, ROW_H - 2}; }
 
 /* Hover, press and keyboard focus index into items(): on the folder page 瀏覽 then the buttons, on the
-   choose page the six rows then the buttons. -1 = none; the edit box keeps its own focus. */
+   choose page the game rows then the buttons. -1 = none; the edit box keeps its own focus. */
 static int g_hover = -1, g_press = -1, g_focus = -1, g_keyboard;
 
 typedef struct { Act act; int row; Box box; int enabled; } Item;
@@ -408,7 +580,7 @@ static int items(HDC dc, Item *out)
     int nb = page_buttons(dc, b), n = 0;
     if (S.page == PAGE_FOLDER) out[n++] = (Item){ACT_BROWSE, -1, browse_box(), 1};
     if (S.page == PAGE_CHOOSE)
-        for (int g = 0; g < NGAMES; g++) out[n++] = (Item){ACT_ROW, g, row_box(g), S.found[g] != ABSENT};
+        for (int i = 0; i < g_rows; i++) out[n++] = (Item){ACT_ROW, i, row_box(i), installable(g_row_game[i])};
     for (int i = 0; i < nb; i++) out[n++] = (Item){b[i].act, -1, b[i].box, b[i].enabled};
     return n;
 }
@@ -519,10 +691,11 @@ static void paint(HWND w)
         stroke(bb, 4, P.stroke_strong);
     }
     if (S.page == PAGE_CHOOSE)
-        for (int g = 0; g < NGAMES; g++) {
-            Box r = row_box(g), c = {r.x + 8, r.y + (r.h - 20) / 2, 20, 20};
-            double a = S.found[g] == ABSENT ? 0.45 : 1;
-            if (g_hover == g) fill(r, 4, P.hover); /* the rows are the first items on this page */
+        for (int i = 0; i < g_rows; i++) {
+            int g = g_row_game[i];
+            Box r = row_box(i), c = {r.x + 8, r.y + (r.h - 20) / 2, 20, 20};
+            double a = installable(g) ? 1 : 0.45;
+            if (g_hover == i) fill(r, 4, P.hover); /* the rows are the first items on this page */
             if (S.ticked[g]) {
                 fill(c, 4, argb(P.accent, a));
                 check_mark(c, argb(P.on_accent, a));
@@ -558,7 +731,8 @@ static void paint(HWND w)
     switch (S.page) {
     case PAGE_FOLDER:
         text(dc, F_STRONG, L"選擇 Steam 的遊戲資料夾", (Box){x, y, inner, 22}, P.ink, DT_LEFT);
-        text(dc, F_BODY, L"選 steamapps\\common，按「掃描」找出底下的三國志一到六代。", (Box){x, y + 30, inner, 20}, P.ink2, DT_LEFT);
+        _snwprintf(line, 400, L"選 steamapps\\common，按「掃描」找出底下的%s。", g_games_text);
+        text(dc, F_BODY, line, (Box){x, y + 30, inner, 20}, P.ink2, DT_LEFT);
         text(dc, F_BODY, L"瀏覽…", browse_box(), P.ink, DT_CENTER);
         if (S.folder_error[0]) text(dc, F_CAPTION, S.folder_error, (Box){x, 202, inner, 20}, P.error, DT_LEFT);
         text(dc, F_CAPTION, L"注音讀音與筆劃資料取自國家發展委員會「全字庫」，", (Box){x, card.y + card.h - 16 - 40, inner, 18}, P.ink3, DT_LEFT);
@@ -570,12 +744,14 @@ static void paint(HWND w)
         _snwprintf(line, 400, L"找到 %d 款遊戲，勾選要安裝或更新的", found);
         text(dc, F_STRONG, line, (Box){x, y, inner, 22}, P.ink, DT_LEFT);
         text(dc, F_CAPTION, S.root, (Box){x, y + 28, inner, 18}, P.ink2, DT_LEFT | DT_PATH_ELLIPSIS);
-        for (int g = 0; g < NGAMES; g++) {
-            Box r = row_box(g);
+        for (int i = 0; i < g_rows; i++) {
+            int g = g_row_game[i];
+            Box r = row_box(i);
             int absent = S.found[g] == ABSENT;
             text(dc, F_BODY, GAMES[g].name, (Box){r.x + 40, r.y, 260, r.h}, absent ? mix(P.ink, 0.45, P.card) : P.ink, DT_LEFT);
-            text(dc, F_CAPTION, FOUND_TEXT[S.found[g]], (Box){r.x + 200, r.y, r.w - 200 - 12, r.h},
-                 absent ? mix(P.ink2, 0.45, P.card) : S.found[g] == CURRENT ? P.ink3 : P.ink2, DT_RIGHT);
+            text(dc, F_CAPTION, S.status[g], (Box){r.x + 200, r.y, r.w - 200 - 12, r.h},
+                 absent ? mix(P.ink2, 0.45, P.card) : S.found[g] == MISMATCH ? P.error : S.found[g] == CURRENT ? P.ink3 : P.ink2,
+                 DT_RIGHT);
         }
         break;
     }
@@ -662,13 +838,13 @@ static void act(Act a, int row)
         SetCursor(old);
         if (any) { S.folder_error[0] = 0; go(PAGE_CHOOSE); }
         else {
-            wcscpy(S.folder_error, L"這個資料夾底下找不到三國志一到六代，請改選 Steam 的 steamapps\\common。");
+            _snwprintf(S.folder_error, 256, L"這個資料夾底下找不到%s，請改選 Steam 的 steamapps\\common。", g_games_text);
             InvalidateRect(g_wnd, NULL, FALSE);
         }
         break;
     }
     case ACT_ROW:
-        if (S.found[row] != ABSENT) S.ticked[row] = !S.ticked[row];
+        if (installable(g_row_game[row])) S.ticked[g_row_game[row]] = !S.ticked[g_row_game[row]];
         InvalidateRect(g_wnd, NULL, FALSE);
         break;
     case ACT_BACK: go(PAGE_FOLDER); break;
@@ -823,10 +999,10 @@ static LRESULT CALLBACK wndproc(HWND w, UINT msg, WPARAM wp, LPARAM lp)
         else if ((wp == VK_RETURN || wp == VK_SPACE) && g_focus >= 0) press(g_focus);
         else if (wp == VK_RETURN) primary();
         else if ((wp == VK_UP || wp == VK_DOWN) && S.page == PAGE_CHOOSE) {
-            int at = g_focus >= 0 && g_focus < NGAMES ? g_focus : (wp == VK_UP ? NGAMES : -1);
+            int at = g_focus >= 0 && g_focus < g_rows ? g_focus : (wp == VK_UP ? g_rows : -1);
             do at += wp == VK_UP ? -1 : 1;
-            while (at >= 0 && at < NGAMES && S.found[at] == ABSENT);
-            if (at >= 0 && at < NGAMES) { g_focus = at; g_keyboard = 1; InvalidateRect(w, NULL, FALSE); }
+            while (at >= 0 && at < g_rows && !installable(g_row_game[at]));
+            if (at >= 0 && at < g_rows) { g_focus = at; g_keyboard = 1; InvalidateRect(w, NULL, FALSE); }
         }
         return 0;
     case WM_STEP: InvalidateRect(w, NULL, FALSE); return 0;

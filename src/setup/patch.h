@@ -6,7 +6,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-enum { SG_RAW, SG_LS11, SG_NPK, SG_PC98 };
+enum { SG_RAW, SG_LS11, SG_NPK, SG_PC98, SG_BMP, SG_ICO };
 enum { SG_OK, SG_EFORMAT, SG_ESOURCE, SG_ENOMEM, SG_EDECODE, SG_EOUTPUT };
 
 typedef struct {
@@ -35,6 +35,9 @@ void sg_free(sg_patch *p);
    *out is malloc'd. Fails with SG_ESOURCE when the source is not the Steam file, SG_EOUTPUT when the
    result's SHA-256 is not the expected one. */
 int sg_make(const sg_entry *e, const unsigned char *src, size_t src_len, unsigned char **out, size_t *out_len);
+
+/* SG_OK when a source file's bytes are the Steam file's (or hold its resource), else SG_ESOURCE. */
+int sg_check_source(const sg_entry *e, const unsigned char *src, size_t src_len);
 
 /* The bytes of resource (type, name), first language, in a PE file as on disk. A type or name of
    decimal digits is an ID ("2" is RT_BITMAP), anything else a name. *data points into pe. */

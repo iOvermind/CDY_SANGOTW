@@ -2,8 +2,11 @@
 of the original game (docs/notes/no-original-plan.md). tools/data/derived.tsv lists each output file that is
 made from an original: its source, its codec and the pictures in it that are encoded again.
 
-  python3 -I tools/patch_build.py build TARGETS OUTDIR    OUTDIR/<game>.sgp from original/ and TARGETS/<game>/...
+  python3 -I tools/patch_build.py build TARGETS OUTDIR    OUTDIR/<game>.sgp from original/ and TARGETS/<game>/...,
+                                                         for each game folder TARGETS has
   python3 -I tools/patch_build.py check TARGETS OUTDIR    apply each patch to original/, compare with TARGETS, audit
+  python3 -I tools/patch_build.py pictures TARGETS        rewrite the bmp and ico rows of derived.tsv from the
+                                                         pictures TARGETS holds (see pictures())
 
 TARGETS holds the built files as they install (San6WPK/message.s6, San4WPK/san4cht/GRAPH.S4, ...).
 Run with the repo's .venv (Pillow). src/setup/patch.c applies the same files in the installer.
@@ -16,6 +19,10 @@ Decoded data. Each codec turns a file into one byte string, and the delta works 
   pc98  the FD resource of the emulator exe, decrypted and LZSS-decoded: the D88 disks (tools/pc98_fd.py);
         encoding is pc98_fd.pack_blob() with the key from BIN/CFG and the source's salt. San1's PACKDATA
         pictures in it are encoded again with san1_pictures.encode().
+  bmp   a BITMAP resource (type 2) as a .bmp file: a BITMAPFILEHEADER made from its BITMAPINFOHEADER, then
+        the resource's bytes. The output is the file as it is.
+  ico   a GROUP_ICON resource (type 14) as a .ico file: an ICONDIR with an entry per image, then the
+        images (the ICON resources it names) in its order. The output is the file as it is.
 A picture's bytes in the file are zeros in the decoded string, and its pixels (one byte each, W x H) follow
 the file's bytes, in the order of the entry's picture list. Encoding writes each picture's bytes over its
 spans and pads them with zeros.
@@ -26,8 +33,8 @@ Patch file, little-endian:
     str   source path, relative to the game folder
     str   resource type, str resource name: both empty when the source is the file itself; a number is in
           decimal ("2", "125"), a name as it is ("BIN", "FD")
-    u8    codec: 0 raw, 1 ls11, 2 npk, 3 pc98
-    32    SHA-256 of the source (the file, or the resource's bytes)
+    u8    codec: 0 raw, 1 ls11, 2 npk, 3 pc98, 4 bmp, 5 ico
+    32    SHA-256 of the source (the file, or the resource's bytes; for bmp and ico the file the codec makes)
     32    SHA-256 of the output
     u32   output size
     u32   decoded output size
@@ -61,7 +68,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ORIGINAL = os.path.join(ROOT, 'original')
 TSV = os.path.join(ROOT, 'tools', 'data', 'derived.tsv')
 MAGIC = b'SGTWPAT1'
-CODECS = {'raw': 0, 'ls11': 1, 'npk': 2, 'pc98': 3}
+CODECS = {'raw': 0, 'ls11': 1, 'npk': 2, 'pc98': 3, 'bmp': 4, 'ico': 5}
 NPK, SAN1 = 1, 2
 AUDIT = 16          # a data run this long must not occur in the original
 GRAM, CAP = 8, 64   # the delta's source index: 8-byte grams every 8 bytes, at most 64 places each
@@ -69,10 +76,33 @@ GRAM, CAP = 8, 64   # the delta's source index: 8-byte grams every 8 bytes, at m
 
 # ---- sources and codecs ----
 
+def bmp_file(dib):
+    """A BITMAP resource behind its BITMAPFILEHEADER."""
+    hsz, _, _, _, bpp, comp = struct.unpack_from('<IiiHHI', dib)
+    assert hsz >= 40, 'a BITMAPCOREHEADER'
+    colours = struct.unpack_from('<I', dib, 32)[0] or (1 << bpp if bpp <= 8 else 0)
+    masks = 12 if hsz == 40 and comp == 3 else 0
+    return b'BM' + struct.pack('<IHHI', 14 + len(dib), 0, 0, 14 + hsz + masks + 4 * colours) + dib
+
+
+def ico_file(group, res):
+    """A GROUP_ICON resource and the ICON resources it names, as a .ico file."""
+    count = struct.unpack_from('<H', group, 4)[0]
+    heads, images = b'', []
+    at = 6 + 16 * count
+    for k in range(count):
+        e = group[6 + 14 * k:6 + 14 * k + 14]
+        img = res[('3', str(struct.unpack_from('<H', e, 12)[0]))]
+        heads += e[:8] + struct.pack('<II', len(img), at)
+        images.append(img)
+        at += len(img)
+    return group[:6] + heads + b''.join(images)
+
+
 class Source:
     """A source of one entry: the file, the resource bytes, and what the codec needs from the source."""
 
-    def __init__(self, game, spec):
+    def __init__(self, game, spec, codec):
         path, _, res = spec.partition(':')
         assert path.split('/')[0] == game, spec
         self.path = path.split('/', 1)[1]
@@ -85,6 +115,10 @@ class Source:
                 found.setdefault((str(t), str(n)), b)
             self.data = found[(self.type, self.name)]
             self.res = found
+            if codec == 'bmp':
+                self.data = bmp_file(self.data)
+            elif codec == 'ico':
+                self.data = ico_file(self.data, found)
 
 
 def key_salt(src):
@@ -334,7 +368,7 @@ def rows():
 
 
 def build_entry(game, out, spec, codec, pics, targets):
-    src = Source(game, spec)
+    src = Source(game, spec, codec)
     target = open(os.path.join(targets, out), 'rb').read()
     pictures = pictures_of(game, codec, pics, src)
     dsrc, _, _ = decoded(codec, src.data, src, pictures)
@@ -355,7 +389,8 @@ def build_entry(game, out, spec, codec, pics, targets):
 def build(targets, outdir):
     games = {}
     for out, spec, codec, pics in rows():
-        games.setdefault(out.split('/')[0], []).append((out, spec, codec, pics))
+        if os.path.isdir(os.path.join(targets, out.split('/')[0])):
+            games.setdefault(out.split('/')[0], []).append((out, spec, codec, pics))
     os.makedirs(outdir, exist_ok=True)
     for game, entries in games.items():
         blob = MAGIC + struct.pack('<I', len(entries))
@@ -441,7 +476,7 @@ def apply_entry(game, e):
     """(output bytes, data runs, decoded original with its pictures' bytes)."""
     codec = {v: k for k, v in CODECS.items()}[e['codec']]
     spec = f'{game}/{e["src"]}' + (f':{e["type"]}/{e["name"]}' if e['type'] else '')
-    src = Source(game, spec)
+    src = Source(game, spec, codec)
     assert hashlib.sha256(src.data).digest() == e['src_sha'], f'{spec}: not the Steam file'
     dsrc, ref, _ = decoded(codec, src.data, src, e['pictures'])
     dout, runs = run_ops(e['ops'], dsrc, e['dsize'])
@@ -484,9 +519,32 @@ def check(targets, outdir):
     return bad
 
 
+def pictures(targets):
+    """The bmp and ico rows: each <game>/<cht>/bmp/<name>.bmp|ico of TARGETS is the game exe's resource
+    <name> (BITMAP or GROUP_ICON), each <game>/<cht>/launcher/<name>.bmp the launcher's BITMAP <name>."""
+    keep = [r for r in rows() if r[2] not in ('bmp', 'ico')]
+    made = []
+    for game in sorted(os.listdir(targets)):
+        for cht in sorted(os.listdir(os.path.join(targets, game))) if os.path.isdir(os.path.join(targets, game)) else []:
+            for sub, exe in (('bmp', game + '.exe'), ('launcher', game + '_Launcher.exe')):
+                d = os.path.join(targets, game, cht, sub)
+                for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+                    name, ext = os.path.splitext(f)
+                    if ext in ('.bmp', '.ico'):
+                        typ = 2 if ext == '.bmp' else 14
+                        made.append([f'{game}/{cht}/{sub}/{f}', f'{game}/{exe}:{typ}/{name}', ext[1:], '-'])
+    with open(TSV, 'w', encoding='utf-8') as f:
+        for r in [['output', 'source', 'codec', 'pictures']] + keep + made:
+            f.write('\t'.join(r) + '\n')
+    print(f'derived.tsv: {len(keep)} rows kept, {len(made)} picture rows')
+
+
 if __name__ == '__main__':
-    cmd, targets, outdir = sys.argv[1:4]
-    if cmd == 'build':
+    cmd, targets = sys.argv[1:3]
+    outdir = sys.argv[3] if len(sys.argv) > 3 else None
+    if cmd == 'pictures':
+        pictures(targets)
+    elif cmd == 'build':
         build(targets, outdir)
     else:
         sys.exit(1 if check(targets, outdir) else 0)

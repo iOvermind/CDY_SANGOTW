@@ -1,7 +1,8 @@
 /* Applies the patches of tools/patch_build.py: decode the source, run the delta ops, encode again.
    Every encoder here is a port of the Python one that built the release files, so the output is the same
    to the byte: LS11 (tools/ls11.py), NPK (tools/san4_pictures.py), the PC-98 BIN resource
-   (tools/pc98_fd.py) and San1's PACKDATA pictures (tools/san1_pictures.py, tools/img_san1.py). */
+   (tools/pc98_fd.py), San1's PACKDATA pictures (tools/san1_pictures.py, tools/img_san1.py) and the .bmp and
+   .ico files made of resources (tools/patch_build.py bmp_file, ico_file). */
 #include "patch.h"
 
 #include <stdlib.h>
@@ -774,6 +775,88 @@ static int pc98_key(const u8 *exe, size_t n, buf *cfg, size_t *keylen)
     return 1;
 }
 
+/* ---- the bmp and ico codecs: a resource as the file it would be on disk ---- */
+
+static int bmp_make(const u8 *dib, size_t n, buf *out)
+{
+    u8 h[14] = {'B', 'M'};
+    uint32_t hsz, bpp, colours;
+    if (n < 40 || (hsz = le32(dib)) < 40 || hsz > n)
+        return 0;
+    bpp = le16(dib + 14);
+    colours = le32(dib + 32);
+    if (!colours && bpp <= 8)
+        colours = 1u << bpp;
+    put32le(h + 2, (uint32_t)(14 + n));
+    put32le(h + 10, 14 + hsz + (hsz == 40 && le32(dib + 16) == 3 ? 12 : 0) + 4 * colours);
+    put(out, h, 14);
+    put(out, dib, n);
+    return !out->bad;
+}
+
+/* the ICON resource (type 3) a GROUP_ICON entry names */
+static int icon_image(const u8 *pe, size_t pn, uint32_t id, const u8 **img, size_t *size)
+{
+    char s[8];
+    int i = sizeof s - 1;
+    s[i] = 0;
+    do s[--i] = (char)('0' + id % 10); while (id /= 10);
+    return !sg_resource(pe, pn, "3", s + i, img, size);
+}
+
+static int ico_make(const u8 *pe, size_t pn, const u8 *g, size_t n, buf *out)
+{
+    uint32_t count, k, at;
+    const u8 *img;
+    size_t size;
+    u8 head[16];
+    if (n < 6 || n < 6 + 14 * (size_t)(count = le16(g + 4)))
+        return 0;
+    put(out, g, 6);
+    for (at = 6 + 16 * count, k = 0; k < count; k++, at += (uint32_t)size) {
+        if (!icon_image(pe, pn, le16(g + 6 + 14 * k + 12), &img, &size))
+            return 0;
+        memcpy(head, g + 6 + 14 * k, 8);
+        put32le(head + 8, (uint32_t)size);
+        put32le(head + 12, at);
+        put(out, head, 16);
+    }
+    for (k = 0; k < count; k++) {
+        icon_image(pe, pn, le16(g + 6 + 14 * k + 12), &img, &size);
+        put(out, img, size);
+    }
+    return !out->bad;
+}
+
+/* The source's bytes (the file, its resource, or the file the bmp or ico codec makes of it) whose SHA-256
+   the patch holds. *data points into file or into made. */
+static int source_bytes(const sg_entry *e, const u8 *file, size_t file_len, buf *made, const u8 **data, size_t *n)
+{
+    u8 sha[32];
+    *data = file;
+    *n = file_len;
+    if (*e->res_type && sg_resource(file, file_len, e->res_type, e->res_name, data, n))
+        return SG_ESOURCE;
+    if (e->codec == SG_BMP || e->codec == SG_ICO) {
+        if (!(e->codec == SG_BMP ? bmp_make(*data, *n, made) : ico_make(file, file_len, *data, *n, made)))
+            return made->bad ? SG_ENOMEM : SG_ESOURCE;
+        *data = made->d;
+        *n = made->n;
+    }
+    sg_sha256(*data, *n, sha);
+    return memcmp(sha, e->src_sha, 32) ? SG_ESOURCE : SG_OK;
+}
+
+int sg_check_source(const sg_entry *e, const unsigned char *file, size_t file_len)
+{
+    buf made = {0};
+    const u8 *data;
+    size_t n;
+    int err = source_bytes(e, file, file_len, &made, &data, &n);
+    free(made.d);
+    return err;
+}
+
 /* ---- patch file ---- */
 
 typedef struct { const u8 *d; size_t n, p; int bad; } rd;
@@ -839,7 +922,7 @@ int sg_parse(const unsigned char *patch, size_t len, sg_patch *out)
         }
         e->ops_len_ = rd32(&r);
         e->ops_ = take(&r, e->ops_len_);
-        if (e->codec < SG_RAW || e->codec > SG_PC98)
+        if (e->codec < SG_RAW || e->codec > SG_ICO)
             r.bad = 1;
     }
     if (r.bad || r.p != len) {
@@ -929,17 +1012,15 @@ int sg_make(const sg_entry *e, const unsigned char *file, size_t file_len, unsig
 {
     const u8 *data = file, *pp;
     size_t n = file_len, keylen = 0, pixels = 0, room, at;
-    buf cont = {0}, cfg = {0}, res = {0}, body = {0};
+    buf cont = {0}, cfg = {0}, res = {0}, body = {0}, made = {0};
     u8 sha[32], *dec = NULL, salt = 0;
     uint32_t k;
-    int err = SG_EDECODE;
+    int err;
     *out = NULL;
     *out_len = 0;
-    if (*e->res_type && sg_resource(file, file_len, e->res_type, e->res_name, &data, &n))
-        return SG_ESOURCE;
-    sg_sha256(data, n, sha);
-    if (memcmp(sha, e->src_sha, 32))
-        return SG_ESOURCE;
+    if ((err = source_bytes(e, file, file_len, &made, &data, &n)))
+        goto done;
+    err = SG_EDECODE;
 
     /* the source decoded: the file's bytes, its pictures' spans zeroed, then their pixels */
     if (e->codec == SG_LS11) {
@@ -1025,6 +1106,7 @@ int sg_make(const sg_entry *e, const unsigned char *file, size_t file_len, unsig
     res.d = NULL;
     err = SG_OK;
 done:
+    free(made.d);
     free(cont.d);
     free(cfg.d);
     free(body.d);

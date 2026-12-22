@@ -1,5 +1,5 @@
 /* Test driver for patch.c (macOS / POSIX).
-     test_patch apply PATCHDIR ORIGINAL TARGETS   make every output of PATCHDIR/<game>.sgp from ORIGINAL/<game>/
+     test_patch apply PATCHDIR ORIGINAL TARGETS   make every output of each PATCHDIR/<game>.sgp from ORIGINAL/<game>/
                                                   and compare its SHA-256 with TARGETS/<game>/<output>
      test_patch resource EXE TYPE NAME            size and SHA-256 of a resource */
 #include "patch.h"
@@ -52,7 +52,9 @@ static int apply(const char *pdir, const char *orig, const char *targets)
         int ok = 0, rc;
         snprintf(path, sizeof path, "%s/%s.sgp", pdir, games[g]);
         unsigned char *blob = slurp(path, &plen);
-        if (!blob || (rc = sg_parse(blob, plen, &p))) {
+        if (!blob)
+            continue; /* a patch for this game is not in PATCHDIR */
+        if ((rc = sg_parse(blob, plen, &p))) {
             printf("%s: cannot read %s\n", games[g], path);
             free(blob);
             total++;
@@ -95,7 +97,7 @@ static int apply(const char *pdir, const char *orig, const char *targets)
         free(blob);
     }
     printf("%d of %d SHA-256 match\n", matched, total);
-    return matched == total ? 0 : 1;
+    return total && matched == total ? 0 : 1;
 }
 
 int main(int argc, char **argv)

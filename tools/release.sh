@@ -2,57 +2,72 @@
 # Package one product the way docs/rules/RELEASE_RULES.md §2.5 names it:
 #   tools/release.sh san12|san3|san4|san5|san6|all <dest> [--publish]
 # The version is the first block under [Unreleased] in docs/<product>/CHANGELOG.md.
-# Writes <dest>/cdy_sangotw_<product>_v<version>_portable.zip and ..._sha256sums.txt;
-# product all is the installer for every game, cdy_sangotw_all_v<version>_setup.exe.
+# Writes <dest>/cdy_sangotw_<product>_v<version>_setup.exe and ..._sha256sums.txt. The installer holds our
+# own files and a patch per game that makes the Chinese data from the player's Steam files
+# (tools/patch_build.py, tools/setup_pack.py), so it carries no original game content; product all holds
+# every game, the others only their own.
 # --publish also tags <product>-v<version>, pushes the tag, creates the GitHub Release and
 # re-checks the checksums against what was uploaded.
 set -e
 PRODUCT=$1
 DEST=$2
 PUBLISH=$3
-[ -n "$PRODUCT" ] && [ -n "$DEST" ] || { sed -n 2,8p "$0"; exit 1; }
+[ -n "$PRODUCT" ] && [ -n "$DEST" ] || { sed -n 2,10p "$0"; exit 1; }
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-LOG=$ROOT/docs/$PRODUCT/CHANGELOG.md
-[ -f "$LOG" ] || { echo "no $LOG"; exit 1; }
+PY=$ROOT/.venv/bin/python
+case "$PRODUCT" in
+  all) PARTS="san12 san3 san4 san5 san6" ;;
+  san12|san3|san4|san5|san6) PARTS=$PRODUCT ;;
+  *) sed -n 2,10p "$0"; exit 1 ;;
+esac
 
-VERSION=$(sed -n 's/^## \[\([0-9][^]]*\)\].*/\1/p' "$LOG" | head -1)
-echo "$VERSION" | grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(alpha|beta|rc)\.[0-9]+)?$' \
-  || { echo "$LOG: version '$VERSION' is not <major>.<minor>.<patch>[-rc.N]"; exit 1; }
-BLOCK=$(awk -v v="$VERSION" 'index($0, "## [" v "]") == 1 { on = 1; next } on && /^(## \[|---)/ { exit } on { print }' "$LOG" | sed -e '/./,$!d')
-[ -n "$BLOCK" ] || { echo "$LOG: empty [$VERSION] block"; exit 1; }
+# version <product>, block <product>: from docs/<product>/CHANGELOG.md
+version() {
+  v=$(sed -n 's/^## \[\([0-9][^]]*\)\].*/\1/p' "$ROOT/docs/$1/CHANGELOG.md" | head -1)
+  echo "$v" | grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(alpha|beta|rc)\.[0-9]+)?$' \
+    || { echo "docs/$1/CHANGELOG.md: version '$v' is not <major>.<minor>.<patch>[-rc.N]" >&2; exit 1; }
+  echo "$v"
+}
+block() {
+  awk -v v="$(version "$1")" 'index($0, "## [" v "]") == 1 { on = 1; next } on && /^(## \[|---)/ { exit } on { print }' \
+    "$ROOT/docs/$1/CHANGELOG.md" | sed -e '/./,$!d'
+}
+[ -f "$ROOT/docs/$PRODUCT/CHANGELOG.md" ] || { echo "no docs/$PRODUCT/CHANGELOG.md"; exit 1; }
+VERSION=$(version "$PRODUCT")
+BLOCK=$(block "$PRODUCT")
+[ -n "$BLOCK" ] || { echo "docs/$PRODUCT/CHANGELOG.md: empty [$VERSION] block"; exit 1; }
 case "$VERSION" in 0.*|*-*) KIND=Pre-release ;; *) KIND=Release ;; esac
 BASE=cdy_sangotw_${PRODUCT}_v$VERSION
 TAG=$PRODUCT-v$VERSION
+ARTIFACT=${BASE}_setup.exe
 
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$DEST"
 DEST=$(cd "$DEST" && pwd)
-if [ "$PRODUCT" = all ]; then
-  for P in san12 san3 san4 san5 san6; do sh "$ROOT/tools/spike.sh" "$P" "$TMP/stage" > /dev/null; done
-  sh "$ROOT/src/setup/build.sh" "$VERSION"
-  python3 -I "$ROOT/tools/setup_pack.py" "$ROOT/src/setup/build/setup.exe" "$TMP/stage" "$DEST/${BASE}_setup.exe"
-  ARTIFACT=${BASE}_setup.exe
-else
-  sh "$ROOT/tools/spike.sh" "$PRODUCT" "$TMP/stage" > /dev/null
-  { sed "s/{version}/$VERSION/" "$ROOT/docs/$PRODUCT/README.txt"; printf '\n【這一版】\n%s\n' "$BLOCK"; } > "$TMP/readme"
-  python3 -I - "$TMP/readme" "$TMP/stage/README.txt" <<'EOF'
+for P in $PARTS; do
+  sh "$ROOT/tools/spike.sh" "$P" "$TMP/stage" > /dev/null
+  # README.txt (docs/<part>/README.txt and the part's CHANGELOG block) goes into each game's cht folder
+  case "$P" in
+    san12) DIRS="San1/san1cht San2/san2cht" ;;
+    san3) DIRS=San3/san3cht ;;
+    *) DIRS=San${P#san}WPK/${P}cht ;;
+  esac
+  V=$(version "$P")
+  { sed "s/{version}/$V/g" "$ROOT/docs/$P/README.txt"; printf '\n【這一版】\n%s\n' "$(block "$P")"; } > "$TMP/readme"
+  for D in $DIRS; do
+    mkdir -p "$TMP/stage/$D"
+    python3 -I - "$TMP/readme" "$TMP/stage/$D/README.txt" <<'EOF'
 import sys
 text = open(sys.argv[1], encoding="utf-8").read().replace("\r\n", "\n").replace("\n", "\r\n")
 open(sys.argv[2], "w", encoding="utf-8-sig", newline="").write(text)
 EOF
-  python3 -I - "$TMP/stage" "$DEST/${BASE}_portable.zip" <<'EOF'
-import os, sys, zipfile
-stage, out = sys.argv[1:]
-with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
-    for top, dirs, files in os.walk(stage):
-        dirs.sort()
-        for f in sorted(files):
-            p = os.path.join(top, f)
-            z.write(p, os.path.relpath(p, stage))
-EOF
-  ARTIFACT=${BASE}_portable.zip
-fi
+  done
+done
+"$PY" -I "$ROOT/tools/patch_build.py" build "$TMP/stage" "$TMP/patch"
+"$PY" -I "$ROOT/tools/patch_build.py" check "$TMP/stage" "$TMP/patch"
+sh "$ROOT/src/setup/build.sh" "$VERSION"
+python3 -I "$ROOT/tools/setup_pack.py" pack "$ROOT/src/setup/build/setup.exe" "$TMP/stage" "$TMP/patch" "$DEST/$ARTIFACT"
 cd "$DEST"
 shasum -a 256 "$ARTIFACT" > "${BASE}_sha256sums.txt"
 cat "${BASE}_sha256sums.txt"
