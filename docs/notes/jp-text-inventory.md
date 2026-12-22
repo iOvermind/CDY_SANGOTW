@@ -63,9 +63,22 @@ Steam 原檔（`original/`）與解密執行檔（`work/dump/`）重新讀出，
 | `name_fixes.tsv` | 光碟版名字的錯字（孔冑 → 孔伷），9 列 | 史名 |
 | `message_tc/`、`san4_message_tc/`、`san5_message_tc/`、`san4_premsg_tc/` 的 notes | 譯者筆記引一兩個日文詞（おれ、わらわ）；共 212 列，tc 欄沒有日文 | 註解短引用；jsonl 沒有原文欄 |
 | `docs/notes/*-translator-brief.md`、`*-survey.md`、`message-parts.md` | 譯法對照（申し上げます → 啟稟主公）、說明用的一兩句 | 文件裡的短引用 |
-| 程式碼：`san6_toolbars.py`（工具列按鈕名約 45 個）、`san4_graph.py`、`san1_pictures.py`、`san3_exe.py` 的 `ESCAPED`（4 句）、`san5_names.py` 的 `MANUAL`（史名）、`src/dll98/san98cht.c`（模擬器介面 19 句，DLL 執行時要比對日文才能換） | 標籤、執行時比對用的原字 | 一處幾個標籤或執行時必需 |
+| 程式碼：`san6_toolbars.py`（工具列按鈕名約 45 個）、`san4_graph.py`、`san1_pictures.py`、`san3_exe.py` 的 `ESCAPED`（4 句）、`san5_names.py` 的 `MANUAL`（史名） | 標籤、執行時比對用的原字 | 一處幾個標籤或執行時必需 |
 
-## 不在 git 但會發出去的
+## 只留長度與雜湊的比對（DLL 不帶原字）
 
-建出來的 `exe_tc.h`（3～6 代）把每個被換掉字串的日文位元組放進 DLL，DLL 執行時先比對原字串才改。
-這不在儲存庫裡，但在發佈的 DLL 裡；要拿掉得改成比對雜湊或長度，是另一件事。
+DLL 改字前要確認那裡還是原版的字，現在只比長度與 FNV-1a 32 位元雜湊（`src/dll/digest.h`，Python 版是
+`tools/exe_tc.py` 的 `fnv1a`）：
+
+| 位置 | 原本帶的 | 現在帶的 | 檢查 |
+| :--- | :--- | :--- | :--- |
+| 建出來的 `exe_tc.h`（3～6 代，`exe_tc.py`、`san3_build.py`、`san4_build.py`、`san5_build.py`、`san5_spike.py` 產生） | 每個被換字串、名字欄、San3 讀音欄的日文位元組 | 長度、雜湊（字串後面仍要是 NUL） | `src/dll/build.sh` 建完標頭就跑 `tools/check_digests.py header`，每個雜湊對 dump 驗過 |
+| San3 的 `g_copy_sites`（編譯器內聯的複製） | 原指令位元組 `orig` | `orig` 的雜湊；`keep` 是 DLL 要執行的指令，照留 | 同上 |
+| `src/dll98/san98cht.c` 的 `g_ui`（模擬器介面 19 句） | 日文 | UTF-16 字數與雜湊 | `src/dll98/build.sh` 跑 `check_digests.py ui`，對 `San1.exe`、`San2.exe` 驗過 |
+
+沒改的：`CodePatch`、`g_san6_code` 這類比對幾個 x86 指令位元組的地方，不是文字。
+
+`tools/release.sh` 打包前跑 `tools/scan_jp.py`：拿 `work/jp/strings.tsv` 全部日文與模擬器 19 句
+（`check_digests.py labels` 從玩家的 `San1.exe`、`San2.exe` 讀出）去搜打包區裡我們自己的檔案
+（`tools/data/derived.tsv` 沒列的），Shift-JIS 與 UTF-16LE 都搜；找到帶假名的就不出版。只有漢字的命中
+（如 委任、三國志）可能就是我們的中文，列出不擋。改之前的建置有 2701 個帶假名的原字串，改後 0。
