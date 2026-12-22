@@ -3,8 +3,9 @@
 Each button is a 24-bit BITMAP named <BUTTON><STATE>: GAME is 222x46, the others 222x26. States:
 U up, F focus (mouse over), D down, X disabled. The label sits on a plate that is flat along x between
 the edge shading, so the plate is rebuilt row by row from the button's own clean columns left and right
-of the label, then the Chinese label is drawn the way the Japanese one was: Songti TC, ink colour per
-state, a soft light glow behind the strokes in the F and D states. LINKMG (my GAMECITY) stays as is.
+of the label and put back only where the old label was (erased()), then the Chinese label is drawn the way
+the Japanese one was: Songti TC, ink colour per state, a soft light glow behind the strokes in the F and D
+states. LINKMG (my GAMECITY) stays as is.
 
 Bitmap 200, the launcher's background, carries the box-art logo: 三國志Ⅵ (already 國) over a sunburst
 and two swords, with 歴史シミュレーションゲーム above Ⅵ and "with パワーアップキット" (underlined) below.
@@ -34,6 +35,7 @@ SS = 4      # supersampling
 STROKE = 1  # extra stroke in supersampled pixels: Songti Regular is a touch lighter than the original face
 SIZE = {26: (17, 2), 46: (25, 4)}  # button height -> (font px, tracking px), measured on 終了 and ゲーム開始
 FLAT = {26: (10, 211), 46: (17, 204)}  # first and last column of the flat plate, inside the edge shading
+NOISE, MARGIN = 6, 6  # erased(): the old label is where the plate rebuilt under it differs by more than NOISE
 INK = {'U': (0x26, 0x24, 0x1d), 'F': (0x39, 0x2f, 0x11), 'D': (0x35, 0x1c, 0x07), 'X': (0x38, 0x38, 0x38)}
 # state -> (glow colour, gain, blur radius); from `fit` on the Japanese originals
 GLOW = {'U': ((255, 255, 235), 0.4, 4), 'F': ((255, 255, 235), 1.2, 4), 'D': ((255, 255, 235), 0.8, 4),
@@ -118,12 +120,30 @@ def bitmaps(exe):
     return {n: b for t, n, _, b in rsrc.PE(open(exe, 'rb').read(), mapped=False).resources() if t == RT_BITMAP}
 
 
+def erased(orig, base, box):
+    """orig with only its old label erased: the rebuilt plate where orig differs from it by more than NOISE
+    (channel sum) within MARGIN px of the label's ink box (its strokes, shadow and glow), grown by 1 px; every
+    other pixel stays as it was, so the file differs from the original only around the lettering."""
+    x0, y0, x1, y1 = box
+    p, q = orig.load(), base.load()
+    w, h = orig.size
+    near = [(x, y) for y in range(max(0, y0 - MARGIN), min(h, y1 + MARGIN))
+            for x in range(max(0, x0 - MARGIN), min(w, x1 + MARGIN))]
+    mask = Image.new('L', orig.size, 0)
+    for x, y in near:
+        if sum(abs(a - b) for a, b in zip(p[x, y], q[x, y])) > NOISE:
+            mask.putpixel((x, y), 255)
+    out = orig.copy()
+    out.paste(base, (0, 0), mask.filter(ImageFilter.MaxFilter(3)))
+    return out
+
+
 def relabel(orig, text):
     """orig with its label replaced by text, the new label centred where the old one was."""
     base = plate(orig)
-    x0, y0, x1, y1 = ink_box(orig, base)
+    box = x0, y0, x1, y1 = ink_box(orig, base)
     w, h = orig.size
-    return base, label_alpha(text, SIZE[h], (w, h, (x0 + x1) / 2, (y0 + y1) / 2))
+    return erased(orig, base, box), label_alpha(text, SIZE[h], (w, h, (x0 + x1) / 2, (y0 + y1) / 2))
 
 
 def build(exe, out, background='title'):

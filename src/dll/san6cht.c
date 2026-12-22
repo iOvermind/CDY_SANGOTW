@@ -2290,12 +2290,12 @@ static int tpl_id(const void *key) {
     return 0;
 }
 
-/* Pictures redrawn from the exe's own (San6's toolbars and 登錄 icons, San3's brush labels) are not in this
- * DLL: the installer writes them from the player's exe to <TAG>\bmp\<id>.bmp or .ico, the bytes the
- * resource would have (a .bmp is a BITMAPFILEHEADER and the resource, an .ico one image). Read on first use;
- * a missing or broken file leaves the exe's own (Japanese) picture, and is logged once. A lookup answered
- * from a file gets the entry's address as its HRSRC and the file's bytes from LoadResource (LockResource
- * returns its argument). */
+/* Pictures made from the exe's own (San6's toolbars and 登錄 icons with their Japanese lettering erased, San3's
+ * brush labels) are not in this DLL: the installer writes them from the player's exe to <TAG>\bmp\<id>.bmp or
+ * .ico, the bytes the resource would have (a .bmp is a BITMAPFILEHEADER and the resource, an .ico one image).
+ * Read on first use, and lettered then if g_labels has labels for them; a missing or broken file leaves the
+ * exe's own (Japanese) picture, and is logged once. A lookup answered from a file gets the entry's address as
+ * its HRSRC and the bytes from LoadResource (LockResource returns its argument). */
 typedef struct { LPCSTR type; WORD id; LONG state; const unsigned char *data; DWORD size; HICON icon; } Derived;
 static Derived g_derived[] = {
 #ifdef SAN6
@@ -2307,6 +2307,155 @@ static Derived g_derived[] = {
     {RT_BITMAP, 1661}, {RT_BITMAP, 1662}, {RT_BITMAP, 1663}, {RT_BITMAP, 1664},
 #endif
     {NULL, 0}};
+
+/* Labels drawn on an erased 4-bit picture (tools/san6_toolbars.py, san6_icons.py): the box the lettering may
+ * take, twice the old lettering's centre, and the style: a black face with a 808080 shadow right and below, or
+ * a white face with a black ring all round. Every label of a picture is drawn at one size: the largest of
+ * 16-12 px at which each fits its box with its shadow or ring, in the game's text face (g_face, 細明體) without
+ * smoothing, so from its bitmap strikes. Each is centred on the old lettering (floored), then moved inside
+ * its box. The colours are the palette's own entries, so MFC's system-colour mapping still applies. */
+typedef struct { LPCSTR type; WORD id; short x0, y0, x1, y1, cx2, cy2; BYTE white; const wchar_t *text; } Label;
+#ifdef SAN6
+#include "toolbar_labels.h"
+#include "icon_labels.h"
+#endif
+static const Label g_labels[] = {
+#ifdef SAN6
+    TOOLBAR_LABELS ICON_LABELS
+#endif
+    {NULL, 0, 0, 0, 0, 0, 0, 0, 0, NULL}};
+
+#define MASK_W 96
+#define MASK_H 48
+typedef struct { BYTE on[MASK_H][MASK_W]; int w, h; } Mask;
+
+/* The ink of text at px, from its box's corner. */
+static int ink_mask(const wchar_t *text, int px, Mask *m) {
+    BITMAPINFO bi = {{sizeof(BITMAPINFOHEADER), MASK_W, -MASK_H, 1, 32, BI_RGB, 0, 0, 0, 0, 0}, {{0}}};
+    void *bits = NULL;
+    HDC dc = CreateCompatibleDC(NULL);
+    HBITMAP bm = dc ? CreateDIBSection(dc, &bi, DIB_RGB_COLORS, &bits, NULL, 0) : NULL;
+    HFONT f = CreateFontW(-px, 0, 0, 0, FW_NORMAL, 0, 0, 0, CHINESEBIG5_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
+                          NONANTIALIASED_QUALITY, FIXED_PITCH | FF_MODERN, g_face);
+    int ok = 0;
+    if (bm && bits && f) {
+        HGDIOBJ ob = SelectObject(dc, bm), of = SelectObject(dc, f);
+        memset(bits, 0, MASK_W * MASK_H * 4);
+        SetBkMode(dc, TRANSPARENT);
+        SetTextColor(dc, RGB(255, 255, 255));
+        TextOutW(dc, px / 2, px / 2, text, lstrlenW(text));
+        GdiFlush();
+        const DWORD *p = bits;
+        int x0 = MASK_W, y0 = MASK_H, x1 = -1, y1 = -1;
+        for (int y = 0; y < MASK_H; y++)
+            for (int x = 0; x < MASK_W; x++)
+                if (p[y * MASK_W + x] & 0xffffff) {
+                    if (x < x0) x0 = x;
+                    if (x > x1) x1 = x;
+                    if (y < y0) y0 = y;
+                    if (y > y1) y1 = y;
+                }
+        if (x1 >= 0) {
+            memset(m->on, 0, sizeof m->on);
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++) m->on[y - y0][x - x0] = (p[y * MASK_W + x] & 0xffffff) != 0;
+            m->w = x1 - x0 + 1, m->h = y1 - y0 + 1;
+            ok = 1;
+        }
+        SelectObject(dc, of);
+        SelectObject(dc, ob);
+    }
+    if (f) DeleteObject(f);
+    if (bm) DeleteObject(bm);
+    if (dc) DeleteDC(dc);
+    return ok;
+}
+
+static int floor_half(int v) { return v >= 0 ? v / 2 : -((1 - v) / 2); }
+
+static int palette_index(const RGBQUAD *pal, BYTE r, BYTE g, BYTE b) {
+    for (int i = 0; i < 16; i++)
+        if (pal[i].rgbRed == r && pal[i].rgbGreen == g && pal[i].rgbBlue == b) return i;
+    return -1;
+}
+
+static int has_labels(LPCSTR type, WORD id) {
+    for (const Label *l = g_labels; l->type; l++)
+        if (l->type == type && l->id == id) return 1;
+    return 0;
+}
+
+/* A copy of the 4-bit image dib (an icon's when icon: XOR rows then the AND mask) with its labels drawn; NULL if
+ * it has none or they cannot be drawn. */
+static unsigned char *letter(LPCSTR type, WORD id, const unsigned char *dib, DWORD size) {
+    const Label *first = NULL;
+    int n = 0;
+    for (const Label *l = g_labels; l->type; l++)
+        if (l->type == type && l->id == id) first = first ? first : l, n++;
+    if (!n) return NULL;
+    const BITMAPINFOHEADER *bh = (const BITMAPINFOHEADER *)dib;
+    int icon = type == RT_GROUP_ICON, w = bh->biWidth, h = icon ? bh->biHeight / 2 : bh->biHeight;
+    int stride = (w * 4 + 31) / 32 * 4, astride = (w + 31) / 32 * 4;
+    if (bh->biBitCount != 4 || (bh->biClrUsed && bh->biClrUsed != 16) || h <= 0 ||
+        bh->biSize + 64 + (DWORD)(stride + (icon ? astride : 0)) * h > size) {
+        slog("picture %u: not a 4-bit image, left without lettering", id);
+        return NULL;
+    }
+    const RGBQUAD *pal = (const RGBQUAD *)(dib + bh->biSize);
+    int black = palette_index(pal, 0, 0, 0), grey = palette_index(pal, 128, 128, 128),
+        white = palette_index(pal, 255, 255, 255);
+    Mask *masks = HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY, n * sizeof *masks);
+    unsigned char *out = HeapAlloc(GetProcessHeap(), 0, size);
+    int px = 16;
+    for (; masks && out && px >= 12; px--) {
+        int fits = 1;
+        for (int k = 0; k < n && fits; k++) {
+            const Label *l = first + k;
+            fits = ink_mask(l->text, px, &masks[k]) && masks[k].w + 1 + l->white <= l->x1 - l->x0 &&
+                   masks[k].h + 1 + l->white <= l->y1 - l->y0;
+        }
+        if (fits) break;
+    }
+    if (px < 12 || black < 0 || white < 0 || (grey < 0 && !first->white)) {
+        slog("picture %u: labels not drawn (%s)", id, px < 12 ? "no size fits" : "colours not in its palette");
+        if (masks) HeapFree(GetProcessHeap(), 0, masks);
+        if (out) HeapFree(GetProcessHeap(), 0, out);
+        return NULL;
+    }
+    memcpy(out, dib, size);
+    unsigned char *bits = out + bh->biSize + 64, *and = icon ? bits + stride * h : NULL;
+    static const signed char shadow[3][2] = {{1, 0}, {0, 1}, {1, 1}};
+    static const signed char ring[8][2] = {{-1, -1}, {0, -1}, {1, -1}, {-1, 0}, {1, 0}, {-1, 1}, {0, 1}, {1, 1}};
+    for (int k = 0; k < n; k++) {
+        const Label *l = first + k;
+        const Mask *m = &masks[k];
+        int ox = floor_half(l->cx2 - (m->w - 1)), oy = floor_half(l->cy2 - (m->h - 1));
+        if (ox < l->x0 + l->white) ox = l->x0 + l->white;
+        if (ox > l->x1 - 1 - m->w) ox = l->x1 - 1 - m->w;
+        if (oy < l->y0 + l->white) oy = l->y0 + l->white;
+        if (oy > l->y1 - 1 - m->h) oy = l->y1 - 1 - m->h;
+        int nd = l->white ? 8 : 3;
+        for (int pass = 0; pass < 2; pass++)
+            for (int y = 0; y < m->h; y++)
+                for (int x = 0; x < m->w; x++) {
+                    if (!m->on[y][x]) continue;
+                    for (int d = 0; d < (pass ? 1 : nd); d++) {
+                        int dx = pass ? 0 : l->white ? ring[d][0] : shadow[d][0];
+                        int dy = pass ? 0 : l->white ? ring[d][1] : shadow[d][1];
+                        int mx = x + dx, my = y + dy, X = ox + mx, Y = oy + my;
+                        if (!pass && mx >= 0 && my >= 0 && mx < m->w && my < m->h && m->on[my][mx]) continue;
+                        if (X < 0 || Y < 0 || X >= w || Y >= h) continue;
+                        int c = pass ? (l->white ? white : black) : (l->white ? black : grey);
+                        unsigned char *b = bits + (h - 1 - Y) * stride + X / 2;
+                        *b = X % 2 ? (*b & 0xf0) | c : (*b & 0x0f) | c << 4;
+                        if (and) and[(h - 1 - Y) * astride + X / 8] &= ~(0x80 >> (X % 8));
+                    }
+                }
+    }
+    HeapFree(GetProcessHeap(), 0, masks);
+    slog("picture %u: %d labels drawn at %d px", id, n, px);
+    return out;
+}
 
 static int derived_parse(Derived *d, const unsigned char *f, DWORD n) {
     if (d->type == RT_BITMAP) {
@@ -2343,6 +2492,11 @@ static Derived *derived(HMODULE h, LPCSTR name, LPCSTR type) {
             (buf = HeapAlloc(GetProcessHeap(), 0, n)) && fread(buf, 1, n, f) == (size_t)n && derived_parse(d, buf, n)) {
             d->state = 1;
             slog("picture %s: %ld bytes", path, n);
+            if (has_labels(d->type, d->id)) { /* blank buttons would be worse than the Japanese */
+                const unsigned char *lettered = letter(d->type, d->id, d->data, d->size);
+                if (lettered) d->data = lettered;
+                else d->state = -1, slog("picture %s: the game's own is used", path);
+            }
         } else {
             d->state = -1;
             if (buf) HeapFree(GetProcessHeap(), 0, buf);

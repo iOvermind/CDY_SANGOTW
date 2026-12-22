@@ -1,19 +1,18 @@
 """The 新規/変更/削除/血縁 buttons of 登録武将 and 登録アイテム are 32x32 icons (LoadIconA 299, 300, 304, 324),
 16 colours in the exe: white lettering with a black edge on a one-colour plate. The lettering is erased to
-the plate and redrawn as the San6 battle buttons are (sprite_images: 儷宋 at their size and settings, white
-face from coverage aa, a black ring all round, the edge from coverage grey blended into what lies under it).
-The soft edge needs more than 16 colours, so the new icons are 32-bit with the original's transparency.
-Writes <out>/<id>.ico (the icon resource's image behind a one-entry ICONDIR).
-Usage: .venv/bin/python -I tools/san6_icons.py <Steam dump> <out dir> [preview.png]"""
+the plate; the icon stays 4-bit with its palette and transparency, so the file differs from the original
+only where the Japanese was. The DLL draws the Chinese at run time (san6cht.c, letter()) as on the toolbars
+with white faces: the game's text face (細明體) from its bitmap strikes, white, a black ring all round, at the
+largest of 16-12 px at which all four fit, each centred on the old lettering (labels in icon_labels.h).
+Writes <out>/<id>.ico (the RT_ICON image behind a one-entry ICONDIR).
+Usage: .venv/bin/python -I tools/san6_icons.py <Steam dump> <out dir> <labels.h> [preview.png]"""
 import os, struct, sys
 sys.path.insert(0, os.path.dirname(__file__))
-import rsrc, sprite_images
+import rsrc, sprite_images, san6_toolbars
 
 RT_ICON, RT_GROUP_ICON = 3, 14
 TEXT = {299: '新增', 300: '變更', 304: '刪除', 324: '血緣'}  # the official words (照官方)
-WHITE, BLACK = (255, 255, 255), (0, 0, 0)
-STYLE = sprite_images.glyph_style(sprite_images.STYLE['battle'])
-N8 = [(i, j) for i in (-1, 0, 1) for j in (-1, 0, 1) if i or j]
+BOX = (0, 1, 32, 31)  # the rows and columns the lettering may take
 
 
 def icon(group, res):
@@ -22,66 +21,54 @@ def icon(group, res):
     return res[(RT_ICON, iid)]
 
 
-def redraw(b, text):
-    """(32x32 RGB rows, 32x32 opaque flags) of the icon with text in place of its lettering."""
+def erase(b):
+    """(the icon image b with its lettering erased, twice the old ink's centre, the palette, the 32x32
+    colour indices, opaque flags)."""
     hdr = struct.unpack_from('<I', b, 0)[0]
     pal = [tuple(b[hdr + 4 * i:hdr + 4 * i + 3][::-1]) for i in range(16)]
+    assert (0, 0, 0) in pal and (255, 255, 255) in pal  # the DLL draws in these two
     xor, and_ = hdr + 64, hdr + 64 + 512
     idx = [[(b[xor + (31 - y) * 16 + x // 2] >> (0 if x % 2 else 4)) & 15 for x in range(32)] for y in range(32)]
     opaque = [[not (b[and_ + (31 - y) * 4 + x // 8] & (0x80 >> (x % 8))) for x in range(32)] for y in range(32)]
     plate_row = idx[5]                                   # the plate's first row, under no lettering
     ink = [(x, y) for y in range(6, 27) for x in range(32) if idx[y][x] != plate_row[x]]
+    assert all(opaque[y][x] for x, y in ink)
+    out = bytearray(b)
     for x, y in ink:
         idx[y][x] = plate_row[x]
-    rgb = [[pal[i] for i in row] for row in idx]
-    face = sprite_images.text_mask(text, STYLE)
-    (cx, cy), (ox, oy) = sprite_images.bbox_centre2(face), sprite_images.bbox_centre2(set(ink))
-    dx, dy = (ox - cx) // 2, (oy - cy) // 2
-    face = {(x + dx, y + dy) for x, y in face}
-    ring = {(x + i, y + j) for x, y in face for i, j in N8} - face
-    assert all(0 <= x < 32 and 1 <= y < 31 for x, y in face | ring), text
-    for x, y in ring:
-        rgb[y][x], opaque[y][x] = BLACK, True
-    for x, y in face:
-        rgb[y][x], opaque[y][x] = WHITE, True
-    cov = {(x + dx, y + dy): v for (x, y), v in sprite_images.coverage(text, STYLE).items()}
-    for (x, y), v in sorted(cov.items(), key=lambda p: (p[0][1], p[0][0])):
-        if (x, y) not in face and v >= STYLE['grey'] and 0 <= x < 32 and 0 <= y < 32:
-            rgb[y][x] = tuple(u + (f - u) * v // STYLE['aa'] for u, f in zip(rgb[y][x], WHITE))
-    return rgb, opaque
+        p = xor + (31 - y) * 16 + x // 2
+        out[p] = out[p] & 0xf0 | plate_row[x] if x % 2 else out[p] & 0x0f | plate_row[x] << 4
+    return bytes(out), sprite_images.bbox_centre2(set(ink)), pal, idx, opaque
 
 
-def ico(rgb, opaque):
-    """A one-image .ico: 32x32, 32-bit BGRA plus the AND mask."""
-    bmp = struct.pack('<IiiHHIIiiII', 40, 32, 64, 1, 32, 0, 32 * 32 * 4 + 128, 0, 0, 0, 0)
-    for y in range(31, -1, -1):
-        bmp += b''.join(bytes((r_[2], r_[1], r_[0], 255 if o else 0)) for r_, o in zip(rgb[y], opaque[y]))
-    for y in range(31, -1, -1):
-        bits = 0
-        for x in range(32):
-            if not opaque[y][x]:
-                bits |= 1 << (31 - x)
-        bmp += struct.pack('>I', bits)
-    return struct.pack('<HHH', 0, 1, 1) + struct.pack('<BBBBHHII', 32, 32, 0, 0, 1, 32, len(bmp), 22) + bmp
-
-
-def main(dump, out, preview=None):
+def main(dump, out, h_path, preview=None):
     res = {(t, n): b for t, n, _, b in rsrc.PE(open(dump, 'rb').read(), True).resources()
            if t in (RT_ICON, RT_GROUP_ICON)}
     os.makedirs(out, exist_ok=True)
-    shots = []
+    rows, shots = [], []
     for n, text in TEXT.items():
-        path = os.path.join(out, f'{n}.ico')
-        open(path, 'wb').write(ico(*redraw(icon(res[(RT_GROUP_ICON, n)], res), text)))
-        shots.append(path)
+        b = icon(res[(RT_GROUP_ICON, n)], res)
+        new, (cx, cy), pal, idx, opaque = erase(b)
+        open(os.path.join(out, f'{n}.ico'), 'wb').write(
+            struct.pack('<HHH', 0, 1, 1) + struct.pack('<BBBBHHII', 32, 32, 16, 0, 1, 4, len(new), 22) + new)
+        rows.append(('RT_GROUP_ICON', n, BOX + (cx, cy, 1, text)))
+        shots.append((pal, idx, opaque, rows[-1][2]))
+    san6_toolbars.header(rows, 'ICON_LABELS', h_path)
     if preview:
         from PIL import Image
-        ims = [Image.open(p).convert('RGBA') for p in shots]
-        sheet = Image.new('RGBA', (len(ims) * 36 - 4, 32), (255, 255, 255, 255))
-        for k, im in enumerate(ims):
-            sheet.alpha_composite(im, (k * 36, 0))
+        face = san6_toolbars.preview_font()
+        before = [[[pal[v] for v in r] for r in idx] for pal, idx, _, _ in shots]
+        rgbs = [[list(r) for r in g] for g in before]
+        px = san6_toolbars.letter(rgbs, [label for *_, label in shots], face)
+        sheet = Image.new('RGB', (len(shots) * 36 - 4, 32), (255, 255, 255))
+        for k, ((_, _, opaque, _), old, rgb) in enumerate(zip(shots, before, rgbs)):
+            for y in range(32):
+                for x in range(32):
+                    if opaque[y][x] or rgb[y][x] != old[y][x]:
+                        sheet.putpixel((k * 36 + x, y), rgb[y][x])
         sheet.resize((sheet.width * 4, 128), Image.NEAREST).save(preview)
-    print(len(shots), 'button icons redrawn')
+        print(f'preview at {px} px', file=sys.stderr)
+    print(len(rows), 'button icons erased')
 
 
 if __name__ == '__main__':

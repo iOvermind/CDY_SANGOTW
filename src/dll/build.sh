@@ -5,8 +5,9 @@
 #   src/dll/build.sh san4   三國志Ⅳ: build/san4/ddraw.dll (Windows' compatibility layers keep a proxy winmm out), san4cht.tbl, san4cht/ (MESSAGE.S4, GRAPH.S4, ...)
 #   src/dll/build.sh san5   三國志Ⅴ: build/san5/winmm.dll, san5cht.tbl, san5cht/ (MESSAGE.S5, SNDATA.S5, TAIKI.S5, BTNGRP.S5, MAP256.S5, MAINMAP.S5)
 # The translated resources and exe strings need the decrypted exe image at work/dump/san6_dump.bin
-# (san3_dump.bin). Pictures redrawn from the exe's own (San6: toolbars and 登錄 icons, San3: brush labels)
-# are written to build/bmp/ (build/san3/bmp/) as <id>.bmp or .ico and not linked in: the DLL reads them from
+# (san3_dump.bin). Pictures made from the exe's own (San6: toolbars and 登錄 icons with their lettering
+# erased, which the DLL letters at run time from build/*_labels.h; San3: brush labels) are written to
+# build/bmp/ (build/san3/bmp/) as <id>.bmp or .ico and not linked in: the DLL reads them from
 # <game>\<TAG>\bmp\ (where tools/spike.sh, and later the installer, put them).
 set -e
 cd "$(dirname "$0")"
@@ -68,8 +69,8 @@ python3 -I ../../tools/exe_tc.py ../../work/dump/san6_dump.bin build/exe_tc.h
 python3 -I ../../tools/codetable.py build/san6cht.tbl
 python3 -I ../../tools/zhuyin.py strokes build/stroke_table.h
 rm -rf build/bmp
-../../.venv/bin/python -I ../../tools/san6_toolbars.py ../../original/San6WPK/San6WPK.exe build/bmp
-../../.venv/bin/python -I ../../tools/san6_icons.py ../../work/dump/san6_dump.bin build/bmp
+../../.venv/bin/python -I ../../tools/san6_toolbars.py ../../original/San6WPK/San6WPK.exe build/bmp build/toolbar_labels.h
+../../.venv/bin/python -I ../../tools/san6_icons.py ../../work/dump/san6_dump.bin build/bmp build/icon_labels.h
 i686-w64-mingw32-windres -c 65001 -I build/rsrc build/rsrc/san6cht.rc -O coff -o build/rsrc.o
 i686-w64-mingw32-gcc -O2 -Wall -Wextra -Wno-missing-field-initializers -Ibuild -shared -static-libgcc -o build/winmm.dll \
   san6cht.c codec.c filter.c forwards.S winmm.def build/rsrc.o \
