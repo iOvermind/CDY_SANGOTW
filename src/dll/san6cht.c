@@ -13,7 +13,8 @@
  * through CallWindowProcA or DefWindowProcA, where it is translated.
  *
  * Spike extras: san6cht.log records fonts, text calls and the window text paths, and san6_dump.bin
- * is the exe image after SteamStub has decrypted it (for static analysis). */
+ * is the exe image after SteamStub has decrypted it (for static analysis), written only when
+ * result\want_dump exists, so a player's machine never gets one. */
 #define _WIN32_WINNT 0x0501
 #define _WIN32_IE 0x0600
 /* The game this build serves (build.sh passes San3's): its exe, and the name of the patch's files
@@ -196,6 +197,9 @@ static void dump_image(void) {
     IMAGE_NT_HEADERS *nt = (IMAGE_NT_HEADERS *)(base + ((IMAGE_DOS_HEADER *)base)->e_lfanew);
     SIZE_T size = nt->OptionalHeader.SizeOfImage;
     char path[MAX_PATH];
+    /* Only on a developer's machine: a player's game folder never holds result\want_dump. */
+    snprintf(path, sizeof path, "%s\\result\\want_dump", g_dir);
+    if (GetFileAttributesA(path) == INVALID_FILE_ATTRIBUTES) return;
     snprintf(path, sizeof path, "%s\\result\\" DUMP, g_dir);
     FILE *f = fopen(path, "wb");
     if (!f) return;
