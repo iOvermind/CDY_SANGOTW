@@ -64,6 +64,14 @@ open(sys.argv[2], "w", encoding="utf-8-sig", newline="").write(text)
 EOF
   done
 done
+# no original Japanese with kana in our own files (tools/scan_jp.py; the emulator's labels come from the
+# player's San1.exe and San2.exe, since the DLL knows them only by digest)
+python3 -I "$ROOT/tools/check_digests.py" labels "$ROOT/src/dll98/san98cht.c" "$ROOT/original/San1/San1.exe" \
+  "$ROOT/original/San2/San2.exe" > "$TMP/labels.txt"
+FOUND=0
+"$PY" -I "$ROOT/tools/scan_jp.py" "$TMP/stage" "$TMP/labels.txt" > "$TMP/scan.txt" || FOUND=1
+grep -v '	kanji	' "$TMP/scan.txt"
+[ $FOUND = 0 ] || { echo "original Japanese in our own files" >&2; exit 1; }
 "$PY" -I "$ROOT/tools/patch_build.py" build "$TMP/stage" "$TMP/patch"
 "$PY" -I "$ROOT/tools/patch_build.py" check "$TMP/stage" "$TMP/patch"
 sh "$ROOT/src/setup/build.sh" "$VERSION"
