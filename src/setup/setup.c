@@ -178,16 +178,29 @@ static unsigned char *slurp(const wchar_t *path, size_t *n)
     return d;
 }
 
-/* The source of a patch entry: the backup's copy if there is one, else the game's file. *shown is the
-   path to name in a message, relative to the game folder. */
+/* The source of a patch entry: the backup's copy when it is the Steam file, else the game's file when that
+   is (a backup made over an earlier, hand-copied patch holds patched files). When neither is, the backup's
+   copy if there is one. *shown is the path to name in a message, relative to the game folder. */
 static unsigned char *read_source(const wchar_t *dir, const sg_entry *e, size_t *n, wchar_t *shown)
 {
     wchar_t sub[MAX_PATH], path[MAX_PATH];
+    unsigned char *kept = NULL, *d;
+    size_t kept_n = 0;
     patch_path(e->src_path, sub);
     _snwprintf(path, MAX_PATH, L"%s\\" BACKUP L"\\%s", dir, sub);
-    if (exists(path)) _snwprintf(shown, MAX_PATH, BACKUP L"\\%s", sub);
-    else _snwprintf(path, MAX_PATH, L"%s\\%s", dir, wcscpy(shown, sub));
-    return slurp(path, n);
+    if ((kept = slurp(path, &kept_n))) {
+        _snwprintf(shown, MAX_PATH, BACKUP L"\\%s", sub);
+        if (!sg_check_source(e, kept, kept_n)) { *n = kept_n; return kept; }
+    }
+    _snwprintf(path, MAX_PATH, L"%s\\%s", dir, sub);
+    if ((d = slurp(path, n)) && (!kept || !sg_check_source(e, d, *n))) {
+        free(kept);
+        wcscpy(shown, sub);
+        return d;
+    }
+    free(d);
+    *n = kept_n;
+    return kept;
 }
 
 /* Whether the installed file already holds exactly this entry's bytes. */
