@@ -7,3 +7,7 @@
 【移除】
 刪掉 winmm.dll、winspool.drv、san6cht.tbl、san6cht.ini 和 result 資料夾，再放回備份；
 或在 Steam 對遊戲按「內容」→「已安裝的檔案」→「驗證遊戲檔案完整性」。
+
+【資料來源】
+注音讀音與筆劃資料取自國家發展委員會「全字庫」（CNS11643 中文標準交換碼全字庫），
+依政府資料開放授權條款－第一版（https://data.gov.tw/license）使用。
