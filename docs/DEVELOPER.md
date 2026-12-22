@@ -2,7 +2,7 @@
 
 ## 7. 建置與產物
 
-本儲存庫發佈五個產品（`rules/RELEASE_RULES.md` §2.5），各自進版、各自發佈：
+本儲存庫發佈六個產品（`rules/RELEASE_RULES.md` §2.5），各自進版、各自發佈：
 
 | 產品代號 | 產品 | 遊戲資料夾 | 變更紀錄 |
 | :--- | :--- | :--- | :--- |
@@ -11,6 +11,7 @@
 | `san4` | 三國志Ⅳ | `San4WPK` | [san4/CHANGELOG.md](san4/CHANGELOG.md) |
 | `san5` | 三國志Ⅴ | `San5WPK` | [san5/CHANGELOG.md](san5/CHANGELOG.md) |
 | `san6` | 三國志Ⅵ | `San6WPK` | [san6/CHANGELOG.md](san6/CHANGELOG.md) |
+| `all` | 安裝程式（一到六代全部） | 上面全部 | [all/CHANGELOG.md](all/CHANGELOG.md) |
 
 **建置**
 
@@ -26,6 +27,7 @@ tools/release.sh <產品代號> <輸出資料夾> --publish  # 再打 tag、推 
 | 產物 | 用途 |
 | :--- | :--- |
 | `cdy_sangotw_<產品代號>_v<版本號>_portable.zip` | 免安裝版：遊戲資料夾（直接蓋進 Steam 的遊戲資料夾）+ `README.txt` |
+| `cdy_sangotw_all_v<版本號>_setup.exe` | 安裝程式：選 `steamapps\common`，找出底下六個遊戲資料夾，打勾的就裝；被覆蓋的檔先備份到各遊戲資料夾的 `sangotw_backup` |
 | `cdy_sangotw_<產品代號>_v<版本號>_sha256sums.txt` | 校驗碼清單 |
 
 `README.txt` 由 `docs/<產品代號>/README.txt`（安裝與移除）加上 CHANGELOG 的該版區塊組成，存成 UTF-8（含 BOM）、CRLF。
