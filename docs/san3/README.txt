@@ -15,3 +15,9 @@
 【移除】
 刪掉 winmm.dll、winspool.drv、san3cht.tbl、san3cht.ini 和 san3cht 資料夾，
 有 sangotw_backup 的話把裡面的檔案放回遊戲資料夾。
+
+【授權】
+本中文化（程式、翻譯與工具）採用 PolyForm Noncommercial License 1.0.0，
+只限非商業用途（https://polyformproject.org/licenses/noncommercial/1.0.0）。
+Required Notice: Copyright (c) 2026 Overmind / CDY_SANGOTW Project
+遊戲本身的著作權屬於光榮特庫摩，不在此授權內。

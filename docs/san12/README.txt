@@ -24,3 +24,9 @@
 Copyright (C) 1998-2026 Roman Czyborra, Paul Hardy, Qianqian Fang, Andrew Miller, Johnnie Weaver,
 David Corbett, Ælla Chiana Moskopp, Rebecca Bettencourt, Minseo Lee, Ho-Seok Ee, et al.，
 依 SIL Open Font License 1.1（https://openfontlicense.org）使用。
+
+【授權】
+本中文化（程式、翻譯與工具）採用 PolyForm Noncommercial License 1.0.0，
+只限非商業用途（https://polyformproject.org/licenses/noncommercial/1.0.0）。
+Required Notice: Copyright (c) 2026 Overmind / CDY_SANGOTW Project
+上面列的資料與字型照各自的授權使用；遊戲本身的著作權屬於光榮特庫摩，不在此授權內。
