@@ -123,19 +123,21 @@ static void wfree(Wide *w) {
 
 /* ---- exe strings ---------------------------------------------------------------------------- */
 
-typedef struct { DWORD rva; int slot; const char *jp, *tc; } ExeString;
+/* jn, jh: the original string's length and digest (digest.h) */
+typedef struct { DWORD rva; int slot, jn; unsigned long jh; const char *tc; } ExeString;
+#include "digest.h"
 #include "exe_tc5.h"
 #define NEXESTR (sizeof g_exe_strings / sizeof g_exe_strings[0])
 
-/* Overwrite each string whose bytes still read jp. Idempotent. */
+/* Overwrite each string whose bytes are still the original. Idempotent. */
 static void patch_strings(const char *when) {
     int done = 0, already = 0, bad = 0;
     for (unsigned i = 0; i < NEXESTR; i++) {
         const ExeString *e = &g_exe_strings[i];
         char *p = (char *)g_exe + e->rva;
-        size_t jl = strlen(e->jp), tl = strlen(e->tc);
+        size_t tl = strlen(e->tc);
         if (!memcmp(p, e->tc, tl + 1)) { already++; continue; }
-        if (memcmp(p, e->jp, jl + 1)) {
+        if (p[e->jn] || fnv1a(p, e->jn) != e->jh) {
             slog("exe string %06lx: bytes differ from the Japanese, skipped", (unsigned long)e->rva);
             bad++;
             continue;

@@ -216,8 +216,9 @@ static void dump_image(void) {
 
 /* ---- exe strings ---------------------------------------------------------------------------- */
 
-typedef struct { DWORD rva; int slot; const char *jp, *tc; } ExeString;
-typedef struct { DWORD rva; int first, n; const char *jp, *tc; char *buf; } ExeReloc;
+/* jn, jh: the original string's length and digest (digest.h); the DLL carries no original text. */
+typedef struct { DWORD rva; int slot, jn; unsigned long jh; const char *tc; } ExeString;
+typedef struct { DWORD rva; int first, n, jn; unsigned long jh; const char *tc; char *buf; } ExeReloc;
 typedef struct { DWORD rva; int n; const char *jp, *tc; } CodePatch;
 typedef struct { const char *tc; int jp; } ChoiceLabel; /* San6: a button label and its Japanese length */
 /* A copy the compiler inlined with the original's length (tools/san3_copies.py): the DLL replaces the
@@ -230,29 +231,35 @@ typedef struct {
     LONG disp;
     DWORD lo, hi;
     int nkeep;
-    const char *keep, *orig, *tc;
+    const char *keep;
+    unsigned long orig; /* digest of the original bytes start..end */
+    const char *tc;
 } CopySite;
+#include "digest.h"
 #include "exe_tc.h"
 #define NEXESTR (sizeof g_exe_strings / sizeof g_exe_strings[0])
 
 static HMODULE g_self, g_exe;
 static unsigned char *g_self_end, *g_exe_end;
 
-/* Overwrite each string of tools/data/exe_tc.tsv whose bytes still read jp. Idempotent. */
+/* The original string: jn bytes with digest jh, then a NUL. */
+static int is_original(const char *p, int jn, unsigned long jh) { return !p[jn] && fnv1a(p, jn) == jh; }
+
+/* Overwrite each string of tools/data/exe_tc.tsv whose bytes are still the original. Idempotent. */
 static void patch_strings(const char *when) {
     int done = 0, already = 0, bad = 0;
     for (unsigned i = 0; i < NEXESTR; i++) {
         const ExeString *e = &g_exe_strings[i];
-        if (!e->jp) continue; /* the {0} of a table with no strings */
+        if (!e->tc) continue; /* the {0} of a table with no strings */
         char *p = (char *)g_exe + e->rva;
         MEMORY_BASIC_INFORMATION mi;
         if (!VirtualQuery(p, &mi, sizeof mi) || mi.State != MEM_COMMIT || (mi.Protect & (PAGE_NOACCESS | PAGE_GUARD))) {
             bad++;
             continue;
         }
-        size_t jl = strlen(e->jp), tl = strlen(e->tc);
+        size_t tl = strlen(e->tc);
         if (!memcmp(p, e->tc, tl + 1)) { already++; continue; }
-        if (memcmp(p, e->jp, jl + 1)) {
+        if (!is_original(p, e->jn, e->jh)) {
             if (bad++ < 5) slog("exe string %06lx: bytes differ, skipped", (unsigned long)e->rva);
             continue;
         }
@@ -304,7 +311,7 @@ static void patch_copies(const char *when) {
         const CopySite *c = &g_copy_sites[i];
         unsigned char *p = (unsigned char *)g_exe + c->start;
         if (!readable(p, c->end - c->start)) { differ++; continue; }
-        if (memcmp(p, c->orig, c->end - c->start)) {
+        if (fnv1a(p, c->end - c->start) != c->orig) {
             if (*p == 0xE9) ours++;
             else differ++;
         }
@@ -387,7 +394,7 @@ static LONG g_relocs_done;
 
 /* Point every verified reference of a relocated string (tools/data/exe_refs.tsv) at the DLL's copy of
  * its translation. A site is rewritten only while it still holds the original VA and the original
- * string still reads jp; code sites hold other bytes until SteamStub has decrypted .text, so this runs
+ * string is still there; code sites hold other bytes until SteamStub has decrypted .text, so this runs
  * again from later hooks until every site is done. Idempotent. */
 static void patch_relocs(const char *when) {
     patch_copies(when);
@@ -398,8 +405,8 @@ static void patch_relocs(const char *when) {
     for (unsigned i = 0; i < NEXERELOC; i++) {
         ExeReloc *r = &g_exe_relocs[i];
         DWORD va = (DWORD)(ULONG_PTR)g_exe + r->rva;
-        size_t jl = strlen(r->jp), tl = strlen(r->tc);
-        if (!readable((void *)(ULONG_PTR)va, jl + 1) || memcmp((void *)(ULONG_PTR)va, r->jp, jl + 1)) {
+        size_t jl = r->jn, tl = strlen(r->tc);
+        if (!readable((void *)(ULONG_PTR)va, jl + 1) || !is_original((const char *)(ULONG_PTR)va, r->jn, r->jh)) {
             if (pending++ < 5) slog("relocated string %06lx: original bytes differ, skipped", (unsigned long)r->rva);
             continue;
         }

@@ -29,6 +29,7 @@
 #include <string.h>
 #include <wchar.h>
 #include "codec.h"
+#include "digest.h"
 
 typedef struct { unsigned short sjis, ch; } OwnCode;
 #include "codes98.h"
@@ -320,7 +321,7 @@ static wchar_t *path_in(Wide *w, const char *fn, const char *s, wchar_t *buf) {
     const wchar_t *base = wcsrchr(p, L'\\');
     base = base ? base + 1 : p;
     const wchar_t *dot = wcsrchr(base, L'.');
-    if (!wcsncmp(base, L"\x30bb\x30fc\x30d6(", 4) && dot && !_wcsicmp(dot, L".DAT") && w->n + 5 < WPATH) {
+    if (wcslen(base) >= 4 && fnv1a(base, 4 * sizeof *base) == 0x2800cbacUL /* the save prefix, 4 units */ && dot && !_wcsicmp(dot, L".DAT") && w->n + 5 < WPATH) {
         int k = (int)(dot - p);
         wmemcpy(buf, p, k);
         _snwprintf(buf + k, WPATH - k, L"_cht%ls", dot);
@@ -406,27 +407,30 @@ static BOOL WINAPI hk_WritePrivateProfileStringA(LPCSTR app, LPCSTR key, LPCSTR 
 
 /* ---- the emulator's own UI ------------------------------------------------------------------ */
 
-/* Japanese -> Traditional Chinese, replaced wherever they occur (longest first where one holds another). */
-static const wchar_t *const g_ui[][2] = {
-    {L"※タイトルに戻ると有効になります", L"※回到標題畫面後生效"},
-    {L"※ゲームを終了すると有効になります", L"※結束遊戲後生效"},
-    {L"※上のテンキーを選択して割り当てる", L"※先選上方的數字鍵，"},
-    {L"キーを押してください", L"再按下要指定的按鍵"},
-    {L"テンキーの割り当て", L"數字鍵設定"},
-    {L"起動に失敗しました", L"啟動失敗"},
-    {L"DirectDrawを初期化できません", L"無法初始化 DirectDraw"},
-    {L"内部エラーが発生しました", L"發生內部錯誤"},
-    {L"ゲームを終了します", L"要結束遊戲嗎？"},
-    {L"タイトルに戻ります", L"要回到標題畫面嗎？"},
-    {L"タイトルに戻る", L"回到標題畫面"},
-    {L"画面モード", L"畫面模式"},
-    {L"サウンド", L"音效"},
-    {L"リセット", L"重設"},
-    {L"キャンセル", L"取消"},
-    {L"ドライブ", L"磁碟機"},
-    {L"エラー", L"錯誤"},
-    {L"終了", L"結束"},
-    {L"確認", L"確認"},
+/* The emulator's Japanese labels, known by their length in UTF-16 units and the digest of those bytes
+ * (digest.h; tools/check_digests.py ui checks them against San1.exe and San2.exe, and `digest <text>`
+ * makes a row), and their Traditional Chinese, replaced wherever they occur (longest first where one
+ * holds another). */
+static const struct { unsigned n; unsigned long jh; const wchar_t *tc; } g_ui[] = {
+    {16, 0xe34374b0, L"※回到標題畫面後生效"},
+    {17, 0xa11f1b42, L"※結束遊戲後生效"},
+    {17, 0xf6f2c3a2, L"※先選上方的數字鍵，"},
+    {10, 0xe2f2f0db, L"再按下要指定的按鍵"},
+    {9, 0x1a3ec2f1, L"數字鍵設定"},
+    {9, 0x68abd582, L"啟動失敗"},
+    {19, 0xd2feb948, L"無法初始化 DirectDraw"},
+    {12, 0xb32fc05f, L"發生內部錯誤"},
+    {9, 0x3775e038, L"要結束遊戲嗎？"},
+    {9, 0x8b00729a, L"要回到標題畫面嗎？"},
+    {7, 0xd7ce78dc, L"回到標題畫面"},
+    {5, 0x5500e1b1, L"畫面模式"},
+    {4, 0xc77234d4, L"音效"},
+    {4, 0x9232a2b7, L"重設"},
+    {5, 0x96961d78, L"取消"},
+    {4, 0x0a44db5f, L"磁碟機"},
+    {3, 0x0f3f1cd0, L"錯誤"},
+    {2, 0x41cda7ec, L"結束"},
+    {2, 0x56d27bc4, L"確認"},
 };
 
 /* w translated into out (cap units). */
@@ -434,10 +438,11 @@ static void ui_tc(const wchar_t *w, wchar_t *out, int cap) {
     int k = 0;
     while (*w && k < cap - 1) {
         unsigned i;
+        size_t left = wcslen(w);
         for (i = 0; i < sizeof g_ui / sizeof *g_ui; i++) {
-            size_t n = wcslen(g_ui[i][0]);
-            if (!wcsncmp(w, g_ui[i][0], n)) {
-                for (const wchar_t *t = g_ui[i][1]; *t && k < cap - 1; t++) out[k++] = *t;
+            size_t n = g_ui[i].n;
+            if (n <= left && fnv1a(w, n * sizeof *w) == g_ui[i].jh) {
+                for (const wchar_t *t = g_ui[i].tc; *t && k < cap - 1; t++) out[k++] = *t;
                 w += n;
                 break;
             }

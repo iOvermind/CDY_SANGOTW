@@ -19,6 +19,7 @@ if [ "$1" = san3 ]; then
   python3 -I ../../tools/build_rsrc.py ../../work/dump/san3_dump.bin $OUT/rsrc ../../tools/data/san3_rsrc_tc.tsv san3cht.rc
   python3 -I ../../tools/san3_build.py table $OUT/san3cht.tbl
   python3 -I ../../tools/san3_build.py header ../../work/dump/san3_dump.bin $OUT/exe_tc.h
+  python3 -I ../../tools/check_digests.py header $OUT/exe_tc.h ../../work/dump/san3_dump.bin
   python3 -I ../../tools/san3_build.py scedata ../../original/San3 $OUT/san3cht
   rm -rf $OUT/bmp
   ../../.venv/bin/python -I ../../tools/san3_images.py ../../original/San3 ../../work/dump/san3_dump.bin $OUT
@@ -39,6 +40,7 @@ if [ "$1" = san4 ]; then
   ../../.venv/bin/python -I ../../tools/san4_plate.py ../../original/San4WPK $OUT
   ../../.venv/bin/python -I ../../tools/san4_citymap.py ../../original/San4WPK $OUT
   python3 -I ../../tools/san4_build.py header ../../work/dump/san4_dump.bin $OUT/exe_tc.h
+  python3 -I ../../tools/check_digests.py header $OUT/exe_tc.h ../../work/dump/san4_dump.bin
   i686-w64-mingw32-windres -c 65001 -I $OUT/rsrc $OUT/rsrc/san4cht.rc -O coff -o $OUT/rsrc.o
   i686-w64-mingw32-gcc -O2 -Wall -Wextra -Wno-missing-field-initializers -I$OUT -shared -static-libgcc -o $OUT/ddraw.dll \
     '-DGAME_EXE="San4WPK.exe"' '-DTAG="san4cht"' '-DDUMP="san4_dump.bin"' -DPROXY_DDRAW -DSAN4 \
@@ -52,6 +54,7 @@ if [ "$1" = san5 ]; then
   python3 -I ../../tools/build_rsrc.py ../../work/dump/san5_dump.bin $OUT/rsrc ../../tools/data/san5_rsrc_tc.tsv san5cht.rc
   ../../.venv/bin/python -I ../../tools/san5_build.py data $OUT
   ../../.venv/bin/python -I ../../tools/san5_build.py header ../../work/dump/san5_dump.bin $OUT/exe_tc.h
+  python3 -I ../../tools/check_digests.py header $OUT/exe_tc.h ../../work/dump/san5_dump.bin
   mv $OUT/san5cht/san5cht.tbl $OUT/san5cht.tbl
   ../../.venv/bin/python -I ../../tools/san5_buttons.py ../../original/San5WPK $OUT
   ../../.venv/bin/python -I ../../tools/san5_citymap.py ../../original/San5WPK $OUT
@@ -66,6 +69,7 @@ fi
 mkdir -p build
 python3 -I ../../tools/build_rsrc.py ../../work/dump/san6_dump.bin build/rsrc
 python3 -I ../../tools/exe_tc.py ../../work/dump/san6_dump.bin build/exe_tc.h
+python3 -I ../../tools/check_digests.py header build/exe_tc.h ../../work/dump/san6_dump.bin
 python3 -I ../../tools/codetable.py build/san6cht.tbl
 python3 -I ../../tools/zhuyin.py strokes build/stroke_table.h
 rm -rf build/bmp

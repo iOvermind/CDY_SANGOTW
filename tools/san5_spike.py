@@ -17,7 +17,7 @@ Usage: python3 -I tools/san5_spike.py <steam MESSAGE.S5> <out_dir>
        writes out_dir/MESSAGE.S5, out_dir/san5cht.tbl, out_dir/exe_tc5.h"""
 import os, sys
 sys.path.insert(0, os.path.dirname(__file__))
-import codetable5, ls11, msg
+import codetable5, exe_tc, ls11, msg
 
 # Characters outside cp932, one at each end of each custom range.
 PINS = {
@@ -147,7 +147,7 @@ def exe_header(table):
     for va, jp, tc in EXE:
         j, t = jp.encode('cp932'), enc(tc)
         assert len(t) <= len(j), (hex(va), len(t), len(j))
-        lines.append(f'    {{0x{va - IMAGE_BASE:06X}, {len(j) + 1}, {c_bytes(j)}, {c_bytes(t)}}},')
+        lines.append(f'    {{0x{va - IMAGE_BASE:06X}, {len(j) + 1}, {exe_tc.c_digest(j)}, {c_bytes(t)}}},')
     lines.append('};')
     return '\n'.join(lines) + '\n'
 
