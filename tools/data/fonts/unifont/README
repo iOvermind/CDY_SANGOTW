@@ -1,0 +1,12 @@
+GNU Unifont 18.0.02, plane 0, as released: unifont-18.0.02.hex.gz is font-builds/unifont-18.0.02.hex.gz
+from https://unifoundry.com/unifont/ (https://unifoundry.com/pub/unifont/unifont-18.0.02/), unchanged
+(sha256 d3ce17bd594725ae99c2b15b964852d3c697f041c24cb977ea263dbef8363b7c).
+
+Copyright (C) 1998-2026 Roman Czyborra, Paul Hardy, Qianqian Fang, Andrew Miller, Johnnie Weaver,
+David Corbett, Ælla Chiana Moskopp, Rebecca Bettencourt, Minseo Lee, Ho-Seok Ee, et al.
+
+Unifont is dual-licensed under GPL 2+ with the font embedding exception and the SIL Open Font License 1.1;
+it is used here under the SIL Open Font License 1.1 (OFL-1.1.txt, Unifont's own copy).
+
+Each line is CODEPOINT:BITMAP in hex, 16 rows: 32 hex digits for an 8x16 glyph, 64 for a 16x16 glyph.
+tools/pc98_font.py draws the San1 and San2 (PC-98) glyphs from it.

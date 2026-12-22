@@ -5,16 +5,15 @@ emulator builds in memory), every glyph drawn in one Traditional Chinese font.
 
 Layout: ANK 8x16 in the top 16 rows, x = code * 8; kanji 16x16 at x = (JIS first byte - 0x20) * 16,
 y = JIS second byte * 16; ink is a 0 bit. A code drawn: its own Shift-JIS character, or the character
-CODES (sjis, char) gives it. Characters come from the font's 16 px bitmap strike (Apple LiGothic, a
-preview stand-in: the game will draw with 細明體 on Windows); kana and symbols it lacks come from
-Hiragino."""
-import csv, os, sys
+CODES (sjis, char) gives it. Every glyph, kana and Latin too, is GNU Unifont's (tools/data/fonts/unifont,
+SIL OFL 1.1) as it stands in Unifont's 16 rows: the game draws its text with 細明體 on Windows, but the
+disks' KANJIF.DAT, San1's pictures and San2's prologue carry these glyphs."""
+import csv, functools, gzip, os, sys
 from PIL import Image, ImageDraw
-from fontTools.ttLib import TTFont
-sys.path.insert(0, os.path.dirname(__file__))
-from sprite_images import font, GOTHIC
 
-HIRAGINO = ('ヒラギノ角ゴシック W3.ttc', 'Hiragino Sans', 'W3')
+UNIFONT = os.path.join(os.path.dirname(__file__), 'data', 'fonts', 'unifont', 'unifont-18.0.02.hex.gz')
+CENTRED = '、。，．'    # Unifont sets these at the foot of the cell, Taiwan in its middle
+DOUBLED = '―…‥'       # Unifont's are 8 wide: in a 16-wide cell each column is drawn twice, so a run of them joins
 
 
 def jis_to_sjis(hi, lo):
@@ -40,27 +39,38 @@ def own_codes(codes_tsv):
                 for r in csv.DictReader(f, delimiter='\t', quoting=csv.QUOTE_NONE)}
 
 
+@functools.cache
+def unifont():
+    """{code point: hex bitmap} of every Unifont glyph."""
+    with gzip.open(UNIFONT, 'rt', encoding='ascii') as f:
+        return {int(c, 16): b for c, b in (l.rstrip('\n').split(':') for l in f)}
+
+
+def ink(ch):
+    """the (column, row) of each ink dot of ch in its Unifont cell, 8 or 16 wide and 16 high."""
+    bits = unifont().get(ord(ch))
+    if bits is None:
+        sys.exit(f'U+{ord(ch):04X} {ch} is not in Unifont')
+    w = len(bits) // 4
+    return [(x, y) for y in range(16) for x in range(w)
+            if int(bits[y * w // 4:(y + 1) * w // 4], 16) >> (w - 1 - x) & 1]
+
+
 def drawer(im):
-    """draw(ch, x, y, w): ch in black on the 1-bit image im, centred in a w x 16 cell at (x, y)."""
-    tc, ja = font(GOTHIC, 16), font(HIRAGINO, 16)
-    has = set(TTFont(tc.path, fontNumber=getattr(tc, 'index', 0)).getBestCmap())
+    """draw(ch, x, y, w): ch in black on the 1-bit image im, its ink centred across a w x 16 cell at (x, y),
+    on Unifont's rows (CENTRED: centred down the cell too; DOUBLED: twice as wide)."""
     d = ImageDraw.Draw(im)
-    d.fontmode = '1'
 
     def draw(ch, x, y, w):
-        f = tc if ord(ch) in has else ja
-        g = Image.new('L', (32, 32), 0)
-        gd = ImageDraw.Draw(g)
-        gd.fontmode = '1'
-        gd.text((0, 0), ch, font=f, fill=255)
-        box = g.getbbox()
-        if not box:
+        dots = ink(ch)
+        if w == 16 and ch in DOUBLED:
+            dots = [(2 * c + k, r) for c, r in dots for k in (0, 1)]
+        if not dots:
             return
-        gw = box[2] - box[0]
-        asc = f.getmetrics()[0]
-        ox = x + (w - gw) // 2 - box[0]
-        oy = y + (14 - asc)
-        d.text((ox, oy), ch, font=f, fill=0)
+        xs, ys = [c for c, _ in dots], [r for _, r in dots]
+        ox = x + (w - (max(xs) + 1 - min(xs))) // 2 - min(xs)
+        oy = y + ((16 - (max(ys) + 1 - min(ys))) // 2 - min(ys) if ch in CENTRED else 0)
+        d.point([(ox + c, oy + r) for c, r in dots], fill=0)
     return draw
 
 
