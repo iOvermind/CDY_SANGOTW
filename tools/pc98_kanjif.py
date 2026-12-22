@@ -32,10 +32,17 @@ def read_codes(k):
     return out
 
 
+# Codes the original table keeps for Japanese forms: drawn in their Traditional forms, so whatever still
+# shows one (an untranslated string, a name) reads as Traditional Chinese.
+TRADITIONAL = dict(zip('図戦隷楽黄権当蒋関禅顔収覧勲霊粛済栄懐呉厳鉄横徳続繍歩沢応満国双発賛乱豊',
+                       '圖戰隸樂黃權當蔣關禪顏收覽勳靈肅濟榮懷吳嚴鐵橫德續繡步澤應滿國雙發贊亂豐'))
+
+
 def char_of(code, own, gaiji):
     """the character a JIS code (low byte first) draws; KOEI set high bits on a few codes of the table."""
     lo, hi = code[0] & 0x7F, code[1] & 0x7F
-    return gaiji.get(code) or own.get((hi, lo)) or jis_to_sjis(hi, lo).decode('cp932')
+    ch = gaiji.get(code) or own.get((hi, lo)) or jis_to_sjis(hi, lo).decode('cp932')
+    return TRADITIONAL.get(ch, ch)
 
 
 def jis(text, codes):
