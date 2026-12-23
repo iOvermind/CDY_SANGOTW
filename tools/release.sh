@@ -47,7 +47,7 @@ entries() {
         print "docs/CHANGELOG.md: entry without a listed topic: " $0 > "/dev/stderr"; bad = 1; exit 1
       }
       if (!index(keep, "|" t "|")) next
-      if (head != "") { if (out) print ""; print head; head = "" }
+      if (head != "") { if (out) print ""; sub(/^### /, "", head); print head; head = "" }
       line = $0; sub(/^- \*\*/, "- ", line); sub(/\*\*：/, "：", line); print line; out = 1
       next
     }
