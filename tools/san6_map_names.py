@@ -10,7 +10,9 @@ tools/data/san6_map_names.tsv holds where each name sits: the TOSHI.S6 entry and
 For each name and map: the old lettering is its white face (white pixels within 1 px of the original
 glyphs) and its black edge (dark pixels within 2 px of them); it is erased by sprite_images' exemplar
 inpainting from the terrain around it. The new glyphs (the redrawn sprite's ink) go on in the map's
-white, with a black ring all round as the original names have.
+white, in a soft shadow as the original names have: the terrain under the new name, inpainted, is darkened
+to SHADE percent of its colour 1 px from the glyphs and 2 px from them, each pixel the nearest map palette
+colour (measured on the original names: mean luminance 53 and 114 against 143 for the untouched terrain).
 Usage: .venv/bin/python -I tools/san6_map_names.py <Steam San6WPK> <redrawn TOSHI.S6> <out dir> [preview.png]"""
 import os, sys
 sys.path.insert(0, os.path.dirname(__file__))
@@ -21,6 +23,7 @@ MAPS = ('mainspr.S6', 'mainsmr.S6', 'mainaut.S6', 'mainwin.S6')
 TABLE = os.path.join(os.path.dirname(__file__), 'data', 'san6_map_names.tsv')
 N8 = [(i, j) for i in (-1, 0, 1) for j in (-1, 0, 1) if i or j]
 PAD = 4
+SHADE = (47, 91)
 
 
 def places():
@@ -47,7 +50,7 @@ def nearest(pal, rgb):
 
 def redraw_map(im, places_, old, new):
     pal = [tuple(im.getpalette()[3 * i:3 * i + 3]) for i in range(256)]
-    white, black = nearest(pal, (255, 255, 255)), nearest(pal, (0, 0, 0))
+    white = nearest(pal, (255, 255, 255))
     shots = []
     for e, x0, y0, jp in places_:
         box = (x0 - PAD, y0 - PAD, x0 + 32 + PAD, y0 + 16 + PAD)
@@ -62,9 +65,11 @@ def redraw_map(im, places_, old, new):
         assert len(face) >= len(o) * 0.85, f'{jp}: the old name is not at {x0},{y0}'
         si.inpaint(sp, face | edge)
         n = {(x + PAD, y + PAD) for x, y in new[e]}
-        for p in grow(n, 1) - n:
-            if sp.inside(p):
-                sp[p] = black
+        near = grow(n, 1)
+        for ring, keep in ((near - n, SHADE[0]), (grow(n, 2) - near, SHADE[1])):
+            for p in sorted(ring, key=lambda p: (p[1], p[0])):
+                if sp.inside(p):
+                    sp[p] = nearest(pal, tuple(c * keep // 100 for c in pal[sp[p]]))
         for p in n:
             sp[p] = white
         out = Image.frombytes('P', (w, h), bytes(sp.px))
