@@ -222,7 +222,7 @@ p21 從 17 變成 25（代入以前不算）。p15、p16、p21、p22、p48、p51
 文字與字型記在 `tools/data/image_tc.tsv`），連同 before/after 預覽 PNG；只有 setup.S6 要放進 game 資料夾。
 
 圖片裡的日文：`python3 -I tools/sprite_images.py original/San6WPK <out> [<舊官方中文版 .S6 目錄>]` 依
-`tools/data/sprite_tc.tsv` 寫出 TOSHI.S6（地圖城市名、指令與戰鬥按鈕、將按鍵、階段標題）、ikbkgnd.s6（單挑回合數與
+`tools/data/sprite_tc.tsv` 寫出 TOSHI.S6（指令與戰鬥按鈕、將按鍵、階段標題；地圖城市名沿用原版點陣，只有日文寫法不同的 晉陽 吳 會稽 壽春 南蠻 依 `tools/data/san6_city_glyphs.tsv` 補點消點，使用者手繪，2026-12-26）、ikbkgnd.s6（單挑回合數與
 技能名、狀態面板的 體力）、IKMODE.S6（擂臺賽「N人」與數字框上方的標題「戰勝人數」），連同 `preview_*.png`（左原圖右新圖，
 3 倍）。字用 Apple LiGothic／LiSung 內建的 16、24 點陣；小字標籤（指令、戰鬥、單挑、將鍵）照原版與舊官方中文版的粗體，
 自繪成約 2 px 筆畫（去冗餘欄、不封 1–2 px 間隙的加粗）。單挑回合數 壹貳參 與面板的 體 是明體，配合不改的原圖 肆伍：

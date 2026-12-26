@@ -46,18 +46,19 @@ reference for weight and placement only. Without that directory the check is ski
 Run with the repo's .venv (Pillow). Fonts: see FONT_DIRS; SANGOTW_FONTS names one more directory.
 
 SANGOTW_GLYPHS picks other glyph sources, for a preview build: 'songti' for every style that offers it,
-or style=name pairs, which win over a bare name: SANGOTW_GLYPHS=songti,city=libian (choices: GLYPHS, and
-NUMERALS for round; city also offers the clerical fonts baoli, baoli_fit, libian and libian_fit). Unset, the shipped defaults are built.
-The city names are 隸變-繁 fitted stroke by stroke (GLYPHS city 'libian_fit'), every one of the 51 drawn again.
-SANGOTW_FIT_EACH=square or keep fits each glyph to the box by itself (stretched, or keeping its shape) instead
-of one scale for all, for a preview."""
+or style=name pairs, which win over a bare name: SANGOTW_GLYPHS=songti,command=noto (choices: GLYPHS, and
+NUMERALS for round). Unset, the shipped defaults are built.
+
+The map's city names (TOSHI.S6 entries 0-50) keep the original glyphs: only those whose Japanese form differs
+from the Traditional one change, pixel by pixel as tools/data/san6_city_glyphs.tsv lists (pixels set and
+cleared against the original; the user's own drawing in the original's face, 2026-12-26)."""
 import csv, glob, os, struct, sys
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import map_lettering
 
 DATA = os.path.join(os.path.dirname(__file__), 'data', 'sprite_tc.tsv')
+CITY = os.path.join(os.path.dirname(__file__), 'data', 'san6_city_glyphs.tsv')
 PALETTE = 'mainspr.S6'
 FONT_DIRS = ('/System/Library/Fonts', '/System/Library/Fonts/Supplemental', '/Library/Fonts',
              os.path.expanduser('~/Library/Fonts'), '/System/Library/AssetsV2/com_apple_MobileAsset_Font*/*/AssetData')
@@ -70,8 +71,6 @@ BIAUKAI = ('BiauKai.ttc', 'BiauKaiTC', 'Regular')  # 標楷體
 SONGTI = ('Songti.ttc', 'Songti TC', 'Regular')  # 宋體-繁
 NOTO_SERIF = ('NotoSerifTC-Regular.otf', 'Noto Serif TC', 'Regular')
 SONGTI_BOLD = ('Songti.ttc', 'Songti TC', 'Bold')
-BAOLI = ('Baoli.ttc', 'Baoli TC', 'Regular')  # 報隸-繁, clerical script
-LIBIAN = ('Libian.ttc', 'Libian TC', 'Regular')  # 隸變-繁, clerical script
 # pixel fonts drawn on a 12 px grid, no outline smoothing: Fusion Pixel 12px (TakWolf, SIL OFL 1.1) and Cubic 11
 # (ACh-K, free to use, modify and distribute); not on macOS, so name their directory in SANGOTW_FONTS
 FUSION = ('FusionPixel12_zh_tw.ttf', 'Fusion Pixel 12px Prop zh-TW', 'Regular')
@@ -113,20 +112,6 @@ def ming(px, adv, grow, grey=48):
 
 
 GLYPHS = {
-    # the map's city names are clerical-looking 1-px dots, ~14x12.5 a glyph (h: em height, squashed). Besides
-    # Songti, two clerical (隸書) fonts. City sizes are fitted to the 45 untouched names (譙 襄陽 ...) as each font
-    # draws them: overlap with the originals Songti 0.35, Baoli 0.39, Libian 0.44
-    'city': {'songti': dict(font=SONGTI, px=16, h=14, pitch=16, grow=0, aa=96, valley=192),    # 1.37 1.28 | 1.38 1.38
-             'baoli': dict(font=BAOLI, px=16, h=21, pitch=16, grow=0, aa=192, valley=192),     # 1.37 1.28 | 1.51 1.41
-             'libian': dict(font=LIBIAN, px=18, h=18, pitch=16, grow=1, aa=160, valley=192),   # 1.37 1.28 | 1.43 1.31
-             # stroke by stroke (tools/glyph_fit.py): 1 px strokes on the centre lines, in the original's 14x13 box
-             'libian_fit': dict(font=LIBIAN, fit=(14, 13), pitch=16),
-             'baoli_fit': dict(font=BAOLI, fit=(14, 13), pitch=16),
-             'fusion': dict(font=FUSION, px=12, track=2), 'cubic': dict(font=CUBIC, px=12, track=2),
-             # 通格像素黑體 (Tong Pixel Sans 14, SIL OFL 1.1; tools/map_lettering.py), as San4's and San5's map
-             # names (user's choice 2026-12-11): 13x13 dots used as they are, 16 px apart, the name centred
-             # across the old ink, its top on this row (the old tops are mostly row 2, the bottoms 13 or 14)
-             'tong': dict(tong=2)},
     'command': {'songti': dict(font=SONGTI, px=14, pitch=14, grow=2, aa=128, valley=192),      # 1.56 1.46 | 1.73 1.62
                 'fusion': dict(font=FUSION, px=12, cell=(12, None, 'x', 14)),
                 'cubic': dict(font=CUBIC, px=12, cell=(12, None, 'x', 14)),
@@ -185,9 +170,6 @@ N8 = ((-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1))
 # the row's sibling entries (wings around a numeral) stay. On a plate, siblings are entries painted on the
 # same plate (戦争 and 戦闘): where their lettering is not, they give the plate under ours.
 STYLE = {
-    # city names on the strategy map: yellow 16-dot glyphs, 1 px strokes as in the original
-    # (隸變 fitted, one scale for all 51: user's choice 2026-12-15, to try in the game)
-    'city': dict(px=16, bold=0, glyphs='libian_fit', fonts=GLYPHS['city'], pred='opaque', bg='clear', parts=()),
     # command panel buttons, 32x32 framed stone: light face with a dark drop shadow. The originals are
     # 13 px wide glyphs, 2 px stems and 1-2 px bars, 27 px for two. The Chinese glyphs are denser and hide a
     # drop shadow on the textured stone, so they get a dark outline all round (user's choice 2026-12-11)
@@ -342,28 +324,6 @@ def hinted(text, st):
     return out
 
 
-def fitted(text, st):
-    """Set of (x, y) ink pixels of text fitted stroke by stroke into st['fit'] (tools/glyph_fit.py): one
-    scale for every glyph of the style's texts, stretched to the box like the original's square glyphs."""
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    import glyph_fit
-    f = font(st['font'], max(st['fit']) * glyph_fit.K)
-    each = os.environ.get('SANGOTW_FIT_EACH', st.get('each', ''))
-    if each:  # each glyph fills the box by itself, as the original's hand-drawn glyphs do
-        return {(k * st['pitch'] + x, y) for k, c in enumerate(text)
-                for x, y in glyph_fit.small(c, f, glyph_fit.fit(c, f, st['fit'], square=each == 'square'), st['fit'])[0]}
-    key = (st['font'], st['fit'])
-    if key not in FIT_SCALE:
-        chars = ''.join(r['tc'] for r in csv.DictReader(open(DATA, encoding='utf-8'), delimiter='\t')
-                        if r['style'] == st.get('style_name', 'city'))
-        FIT_SCALE[key] = glyph_fit.fit(chars, f, st['fit'], square=True)
-    return {(k * st['pitch'] + x, y) for k, c in enumerate(text)
-            for x, y in glyph_fit.small(c, f, FIT_SCALE[key], st['fit'])[0]}
-
-
-FIT_SCALE = {}
-
-
 def strike(text, st, advance):
     """Set of (x, y) ink pixels of text, from the font's bitmap strike (no antialiasing)."""
     px = st['px']
@@ -442,15 +402,10 @@ def coverage(text, st):
 def text_mask(text, st):
     """Set of (x, y) ink pixels of text in the style's weight."""
     st = glyph_style(st)
-    if 'tong' in st:
-        g = map_lettering.font()
-        return {(map_lettering.PITCH * k + x, y) for k, c in enumerate(text) for x, y in g[c]}
     if 'thick' in st:  # strokes widened to 2 px, so a bevelled face has a lit and a shaded side
         return embolden(text_mask(text, {k: v for k, v in st.items() if k not in ('thick', 'glyphs')}), st['thick'])
     if 'grey' in st:
         return {p for p, v in coverage(text, st).items() if v >= st['aa']}
-    if 'fit' in st:
-        return fitted(text, st)
     if 'pitch' in st:
         return hinted(text, st)
     if 'aa' in st:
@@ -707,15 +662,10 @@ def redraw(orig, st, text, face0, clear, keep, place, donors=(), base=None, quar
     out = (base or orig).copy()
     gst = glyph_style(st)
     new = text_mask(text, st)
-    if 'tong' in gst:  # the em boxes placed, not the ink: centred across the old ink, the top row fixed
-        xs = [x for x, _ in face0]
-        dx = (min(xs) + max(xs) + 1 - (map_lettering.PITCH * (len(text) - 1) + map_lettering.EM)) // 2
-        dy = gst['tong']
-    else:
-        cx, cy = bbox_centre2(new)
-        if 'line' in st:  # one vertical place for the whole bar: the reference text's ink centred, shared
-            cy = bbox_centre2(text_mask(st['line'][1], st))[1]
-        dx, dy = shift(cx, place[0], quarter and quarter[0]), shift(cy, place[1], quarter and quarter[1])
+    cx, cy = bbox_centre2(new)
+    if 'line' in st:  # one vertical place for the whole bar: the reference text's ink centred, shared
+        cy = bbox_centre2(text_mask(st['line'][1], st))[1]
+    dx, dy = shift(cx, place[0], quarter and quarter[0]), shift(cy, place[1], quarter and quarter[1])
     new = {(x + dx, y + dy) for x, y in new}
 
     old = parts_of(face0, st['parts'])
@@ -880,6 +830,25 @@ def draw_row(name, data, body, entries, pal, r, st):
     return out
 
 
+def city_glyphs(data, entries, pal):
+    """The city names CITY changes: each entry's pixels set (in its ink colour) and cleared (transparent)."""
+    out = []
+    for r in csv.DictReader(open(CITY, encoding='utf-8'), delimiter='\t'):
+        i = int(r['entry'])
+        sp = Sprite(data, entries[i], pal)
+        clear = clear_index(sp)
+        ink = {sp[(x, y)] for y in range(sp.h) for x in range(sp.w)} - {clear}
+        assert len(ink) == 1, f'TOSHI.S6 #{i}: city name in {len(ink)} colours'
+        new = sp.copy()
+        for key, v in (('clear', clear), ('set', ink.pop())):
+            for p in r[key].split():
+                x, y = map(int, p.split(','))
+                assert sp.inside((x, y)) and (sp[(x, y)] == clear) == (key == 'set'), f'#{i} {key} {p}'
+                new[(x, y)] = v
+        out.append((i, sp, new, clear, r['tc']))
+    return out
+
+
 def build(steam, out, old_tc=None):
     pal = palette(steam)
     os.makedirs(out, exist_ok=True)
@@ -902,6 +871,12 @@ def build(steam, out, old_tc=None):
                     before, after = before.crop(box), after.crop(box)
                 shots.append((f'{i} {r["jp"]}>{r["tc"]}', before, after))
                 print(f'{name} #{i}: {r["jp"]} -> {r["tc"]} (offset {off})', file=sys.stderr)
+        if name == 'TOSHI.S6':
+            for i, sp, new, clear, tc in city_glyphs(data, entries, pal):
+                body[sp.at:sp.at + sp.w * sp.h] = bytes(new.px)
+                redrawn.append(i)
+                shots.append((f'{i} {tc}', sp.image(clear), new.image(clear)))
+                print(f'{name} #{i}: city name {tc}', file=sys.stderr)
         assert len(body) == len(data) and body[:entries[0][0]] == data[:entries[0][0]]
         not_old_tc(name, body, entries, redrawn, old_tc)
         with open(os.path.join(out, name), 'wb') as f:

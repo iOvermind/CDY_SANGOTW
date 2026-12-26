@@ -1,6 +1,7 @@
 """The city names drawn into the four season maps (mainspr, mainsmr, mainaut, mainwin.S6: 1008x720
-8-bit BMPs), redrawn in the face of the map's selected-city names (TOSHI.S6 entries 0-50, which
-sprite_images redraws in 通格). The game shows the map's white name and lays the yellow sprite on it when a
+8-bit BMPs), redrawn where the map's selected-city names (TOSHI.S6 entries 0-50) changed: sprite_images keeps
+their original glyphs and changes only those of tools/data/san6_city_glyphs.tsv; the other names stay as the
+map has them. The game shows the map's white name and lays the yellow sprite on it when a
 city is selected, so the white name must have the yellow one's glyphs at the very same pixels.
 
 tools/data/san6_map_names.tsv holds where each name sits: the TOSHI.S6 entry and the map position of its
@@ -86,6 +87,7 @@ def main(steam, toshi, out, preview=None):
     ps = places()
     old = {e: ink(si.Sprite(od, oe[e], pal)) for e, *_ in ps}
     new = {e: ink(si.Sprite(nd, ne[e], pal)) for e, *_ in ps}
+    ps = [p for p in ps if old[p[0]] != new[p[0]]]  # a name whose glyphs did not change keeps the map's own
     os.makedirs(out, exist_ok=True)
     for name in MAPS:
         src = os.path.join(steam, name)

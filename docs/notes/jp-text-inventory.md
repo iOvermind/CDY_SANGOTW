@@ -50,7 +50,7 @@ Steam 原檔（`original/`）與解密執行檔（`work/dump/`）重新讀出，
 
 | 表 | 列數 | 讀的工具 |
 | :--- | ---: | :--- |
-| `sprite_tc.tsv` | 93 | `sprite_images.py` |
+| `sprite_tc.tsv` | 42 | `sprite_images.py` |
 | `san6_map_names.tsv` | 51 | `san6_map_names.py` |
 
 ## 留著的日文（短引用或執行時要比對的字）
