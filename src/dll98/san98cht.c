@@ -30,6 +30,7 @@
 #include <wchar.h>
 #include "codec.h"
 #include "digest.h"
+#include "disks.h"
 
 typedef struct { unsigned short sjis, ch; } OwnCode;
 #include "codes98.h"
@@ -332,11 +333,56 @@ static wchar_t *path_in(Wide *w, const char *fn, const char *s, wchar_t *buf) {
     return p;
 }
 
+#define SAVE_MAGIC 0x00453839
+#define SAVE_CRC_AT 0x48
+
+static int running_disk_crc(unsigned disk, uint32_t *crc) {
+    static const unsigned char key_xor[] = {0, 0x00, 0x20};
+    static uint32_t crcs[MAX_DISKS];
+    static int count = -1;
+    EnterCriticalSection(&g_lock);
+    if (count < 0) {
+        count = g_fd ? fd_disk_crcs(g_fd, g_fd_size, key_xor[g_game], crcs) : 0;
+        slog("FD.bin: %d disks", count);
+    }
+    LeaveCriticalSection(&g_lock);
+    if (disk < 1 || disk > (unsigned)count) return 0;
+    *crc = crcs[disk - 1];
+    return 1;
+}
+
+static void carry_save_over(const wchar_t *save) {
+    const wchar_t *number = wcsrchr(save, L'#');
+    unsigned char head[SAVE_CRC_AT + 4];
+    uint32_t now;
+    DWORD n = 0;
+    HANDLE h = CreateFileW(save, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
+    if (h == INVALID_HANDLE_VALUE) return;
+    BOOL ok = ReadFile(h, head, sizeof head, &n, NULL) && n == sizeof head;
+    CloseHandle(h);
+    if (!ok || !number || u32_at(head) != SAVE_MAGIC || !running_disk_crc(wcstoul(number + 1, NULL, 10), &now)) return;
+    uint32_t then = u32_at(head + SAVE_CRC_AT);
+    if (then == now) return;
+    wchar_t backup[WPATH];
+    int stem = (int)(wcsrchr(save, L'.') - save);
+    if (_snwprintf(backup, WPATH, L"%.*ls_%08x.DAT", stem, save, then) < 0) return;
+    if (!CopyFileW(save, backup, TRUE) && GetLastError() != ERROR_FILE_EXISTS) {
+        slog("save of disk version %08x: no backup, error %lu", then, GetLastError());
+    }
+    h = CreateFileW(save, GENERIC_WRITE, 0, NULL, OPEN_EXISTING, 0, NULL);
+    ok = h != INVALID_HANDLE_VALUE && SetFilePointer(h, SAVE_CRC_AT, NULL, FILE_BEGIN) == SAVE_CRC_AT &&
+         WriteFile(h, &now, sizeof now, &n, NULL) && n == sizeof now;
+    if (h != INVALID_HANDLE_VALUE) CloseHandle(h);
+    slog("save carried over from disk version %08x to %08x: %s", then, now, ok ? "ok" : "FAILED");
+}
+
 static HANDLE WINAPI hk_CreateFileA(LPCSTR name, DWORD acc, DWORD share, LPSECURITY_ATTRIBUTES sa, DWORD disp, DWORD fl,
                                    HANDLE tmpl) {
     Wide w;
     wchar_t buf[WPATH];
-    HANDLE h = CreateFileW(path_in(&w, "CreateFileA", name, buf), acc, share, sa, disp, fl, tmpl);
+    wchar_t *path = path_in(&w, "CreateFileA", name, buf);
+    if (path == buf) carry_save_over(path);
+    HANDLE h = CreateFileW(path, acc, share, sa, disp, fl, tmpl);
     wfree(&w);
     return h;
 }
