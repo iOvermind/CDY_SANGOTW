@@ -1176,12 +1176,7 @@ static INT_PTR wh_dialog_box(HINSTANCE inst, LPCSTR name, HWND parent, DLGPROC p
 
 /* ---- the 畫面 menu (in the frame's system menu) ---- */
 
-static void wh_save(int k) {
-    char path[MAX_PATH], t[16];
-    snprintf(path, sizeof path, "%s\\" TAG ".ini", g_dir);
-    snprintf(t, sizeof t, "%d", k);
-    WritePrivateProfileStringA("view", "scale", t, path);
-}
+static void wh_save(int k) { ini_save_view(L"scale", k); }
 
 /* The largest scale whose frame fits the work area of the screen it is on. */
 static int wh_fitting(void) {
@@ -1688,9 +1683,7 @@ static void wh_created(HWND h, LPCSTR cls, DWORD st, HWND parent) {
 
 /* Before any window: the game is shown the screen's real points (divided here), Windows enlarges nothing. */
 static void wh_start(void) {
-    char path[MAX_PATH];
-    snprintf(path, sizeof path, "%s\\" TAG ".ini", g_dir);
-    g_k_want = GetPrivateProfileIntA("view", "scale", 0, path);
+    g_k_want = ini_int(L"view", L"scale", 0);
     if (g_k_want < 0 || g_k_want > WH_SCALES) g_k_want = 0;
     typedef BOOL(WINAPI * SetCtx)(HANDLE);
     SetCtx f = (SetCtx)(void *)GetProcAddress(GetModuleHandleA("user32.dll"), "SetProcessDpiAwarenessContext");

@@ -34,10 +34,10 @@ static unsigned short zy_code(wchar_t w) {
 }
 
 static void zy_load(void) {
-    char path[MAX_PATH];
-    snprintf(path, sizeof path, "%s\\" ZY_FILE, g_dir);
-    FILE *f = fopen(path, "rb");
-    if (!f) { slog("注音選字: no %s", path); return; }
+    wchar_t path[MAX_PATH];
+    game_path(path, WTAG(ZY_FILE));
+    FILE *f = _wfopen(path, L"rb");
+    if (!f) { slog("注音選字: no " ZY_FILE " in the game folder"); return; }
     g_zy = HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY, 16384 * sizeof *g_zy);
     g_zy_strokes = HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY, 65536);
     char line[128];

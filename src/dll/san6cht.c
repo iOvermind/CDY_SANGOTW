@@ -53,7 +53,7 @@
 
 /* ---- paths, log ---------------------------------------------------------------------------- */
 
-static char g_dir[MAX_PATH];
+static wchar_t g_dir[MAX_PATH];
 static CRITICAL_SECTION g_lock;
 static FILE *g_log;
 static LONG g_text_calls, g_ui_calls, g_missing_logs;
@@ -85,6 +85,37 @@ static void utf8(const wchar_t *w, int n, char *out, int cap) {
     out[k > 0 ? k : 0] = 0;
 }
 
+static void game_path(wchar_t out[MAX_PATH], const wchar_t *fmt, ...) {
+    int k = _snwprintf(out, MAX_PATH, L"%ls\\", g_dir);
+    va_list ap;
+    va_start(ap, fmt);
+    if (k > 0 && k < MAX_PATH) _vsnwprintf(out + k, MAX_PATH - k, fmt, ap);
+    va_end(ap);
+    out[MAX_PATH - 1] = 0;
+}
+
+static int ini_int(const wchar_t *section, const wchar_t *key, int fallback) {
+    wchar_t path[MAX_PATH];
+    game_path(path, WTAG(TAG) L".ini");
+    return (int)GetPrivateProfileIntW(section, key, fallback, path);
+}
+
+static void ini_save_view(const wchar_t *key, int v) {
+    wchar_t path[MAX_PATH], t[16];
+    game_path(path, WTAG(TAG) L".ini");
+    _snwprintf(t, 16, L"%d", v);
+    WritePrivateProfileStringW(L"view", key, t, path);
+}
+
+static void ini_face(const wchar_t *key, wchar_t face[LF_FACESIZE]) {
+    wchar_t path[MAX_PATH], raw[LF_FACESIZE * 3];
+    char bytes[LF_FACESIZE * 6];
+    game_path(path, WTAG(TAG) L".ini");
+    if (GetPrivateProfileStringW(L"font", key, L"", raw, LF_FACESIZE * 3, path) &&
+        WideCharToMultiByte(CP_ACP, 0, raw, -1, bytes, sizeof bytes, NULL, NULL))
+        MultiByteToWideChar(CP_UTF8, 0, bytes, -1, face, LF_FACESIZE);
+}
+
 /* ---- the inside encoding -------------------------------------------------------------------- */
 
 int cp932_decode(const unsigned char *s, int n, u16 *out, int cap) {
@@ -103,10 +134,10 @@ static int decode(const unsigned char *s, int n, wchar_t *out, int cap, const IN
 }
 
 static void load_table(void) {
-    char path[MAX_PATH];
-    snprintf(path, sizeof path, "%s\\" TAG ".tbl", g_dir);
-    FILE *f = fopen(path, "rb");
-    if (!f) { slog("no code table at %s", path); return; }
+    wchar_t path[MAX_PATH];
+    game_path(path, WTAG(TAG) L".tbl");
+    FILE *f = _wfopen(path, L"rb");
+    if (!f) { slog("no code table " TAG ".tbl in the game folder"); return; }
     char line[256];
     int n = 0;
     while (fgets(line, sizeof line, f)) {
@@ -196,12 +227,12 @@ static void dump_image(void) {
     unsigned char *base = (unsigned char *)GetModuleHandleA(NULL);
     IMAGE_NT_HEADERS *nt = (IMAGE_NT_HEADERS *)(base + ((IMAGE_DOS_HEADER *)base)->e_lfanew);
     SIZE_T size = nt->OptionalHeader.SizeOfImage;
-    char path[MAX_PATH];
+    wchar_t path[MAX_PATH];
     /* Only on a developer's machine: a player's game folder never holds result\want_dump. */
-    snprintf(path, sizeof path, "%s\\result\\want_dump", g_dir);
-    if (GetFileAttributesA(path) == INVALID_FILE_ATTRIBUTES) return;
-    snprintf(path, sizeof path, "%s\\result\\" DUMP, g_dir);
-    FILE *f = fopen(path, "wb");
+    game_path(path, L"result\\want_dump");
+    if (GetFileAttributesW(path) == INVALID_FILE_ATTRIBUTES) return;
+    game_path(path, L"result\\" WTAG(DUMP));
+    FILE *f = _wfopen(path, L"wb");
     if (!f) return;
     static unsigned char zero[4096];
     for (SIZE_T off = 0; off < size; off += 4096) {
@@ -211,7 +242,7 @@ static void dump_image(void) {
         fwrite(ok ? base + off : zero, 1, 4096, f);
     }
     fclose(f);
-    slog("dumped image base=%p size=%lu to %s", base, (unsigned long)size, path);
+    slog("dumped image base=%p size=%lu to result\\" DUMP, base, (unsigned long)size);
 }
 
 /* ---- exe strings ---------------------------------------------------------------------------- */
@@ -534,18 +565,20 @@ static HFONT WINAPI hk_CreateFontA(int h, int w, int esc, int ori, int weight, D
 
 /* Fonts in <game>\san6cht\fonts are usable by face name without installing them. */
 static void load_private_fonts(void) {
-    static const char *const kinds[] = {"*.ttf", "*.otf", "*.ttc"};
+    static const wchar_t *const kinds[] = {L"*.ttf", L"*.otf", L"*.ttc"};
     for (unsigned k = 0; k < 3; k++) {
-        char pattern[MAX_PATH];
-        snprintf(pattern, sizeof pattern, "%s\\" TAG "\\fonts\\%s", g_dir, kinds[k]);
-        WIN32_FIND_DATAA fd;
-        HANDLE h = FindFirstFileA(pattern, &fd);
+        wchar_t pattern[MAX_PATH];
+        game_path(pattern, WTAG(TAG) L"\\fonts\\%ls", kinds[k]);
+        WIN32_FIND_DATAW fd;
+        HANDLE h = FindFirstFileW(pattern, &fd);
         if (h == INVALID_HANDLE_VALUE) continue;
         do {
-            char path[MAX_PATH];
-            snprintf(path, sizeof path, "%s\\" TAG "\\fonts\\%s", g_dir, fd.cFileName);
-            slog("private font %s: %d faces", fd.cFileName, AddFontResourceExA(path, FR_PRIVATE, NULL));
-        } while (FindNextFileA(h, &fd));
+            wchar_t path[MAX_PATH];
+            char name[MAX_PATH * 3];
+            game_path(path, WTAG(TAG) L"\\fonts\\%ls", fd.cFileName);
+            utf8(fd.cFileName, -1, name, sizeof name);
+            slog("private font %s: %d faces", name, AddFontResourceExW(path, FR_PRIVATE, NULL));
+        } while (FindNextFileW(h, &fd));
         FindClose(h);
     }
 }
@@ -1782,13 +1815,6 @@ static void view_popup(HMENU m) {
 }
 #endif
 
-static void view_save(const char *key, int v) {
-    char path[MAX_PATH], t[16];
-    snprintf(path, sizeof path, "%s\\" TAG ".ini", g_dir);
-    snprintf(t, sizeof t, "%d", v);
-    WritePrivateProfileStringA("view", key, t, path);
-}
-
 #ifdef VIEW_PANE
 /* The pane keeps its size and the game is told its new one (WM_SIZE, divided on the way in). */
 static void set_scale(HWND h, int k) {
@@ -1796,7 +1822,7 @@ static void set_scale(HWND h, int k) {
     if (k == g_want || !g_main) return;
     g_want = k;
     pane_ratio(k);
-    view_save("scale", k);
+    ini_save_view(L"scale", k);
     RECT c;
     GetClientRect(g_main, &c);
     SendMessageA(g_main, WM_SIZE, SIZE_RESTORED, MAKELPARAM(c.right, c.bottom));
@@ -1826,7 +1852,7 @@ static void set_scale(HWND h, int k) {
     if (y < wa.top) y = wa.top;
     g_want = g_scale = k;
     SetWindowPos(h, NULL, x, y, nw, nh, SWP_NOZORDER | SWP_NOACTIVATE);
-    view_save("scale", k);
+    ini_save_view(L"scale", k);
     slog("scale %d (%dx%d)", k, w * k, hh * k);
     InvalidateRect(h, NULL, FALSE);
 }
@@ -1844,7 +1870,7 @@ static int view_command(HWND h, WPARAM wp) {
     if (i < 0 || i >= NFILTERS) return 0;
     g_filters ^= g_filter_items[i].flag;
     CheckMenuItem(GetMenu(h), ID_FILTER + i, MF_BYCOMMAND | (g_filters & g_filter_items[i].flag ? MF_CHECKED : MF_UNCHECKED));
-    view_save("filters", g_filters);
+    ini_save_view(L"filters", g_filters);
     slog("filters %d", g_filters);
     InvalidateRect(g_main ? g_main : h, NULL, FALSE);
     return 1;
@@ -2494,24 +2520,25 @@ static Derived *derived(HMODULE h, LPCSTR name, LPCSTR type) {
     if (!d->type) return NULL;
     EnterCriticalSection(&g_lock);
     if (!d->state) {
-        char path[MAX_PATH];
-        snprintf(path, sizeof path, "%s\\" TAG "\\bmp\\%u.%s", g_dir, d->id, type == RT_BITMAP ? "bmp" : "ico");
-        FILE *f = fopen(path, "rb");
+        const char *kind = type == RT_BITMAP ? "bmp" : "ico";
+        wchar_t path[MAX_PATH];
+        game_path(path, WTAG(TAG) L"\\bmp\\%u.%hs", d->id, kind);
+        FILE *f = _wfopen(path, L"rb");
         unsigned char *buf = NULL;
         long n = -1;
         if (f && !fseek(f, 0, SEEK_END) && (n = ftell(f)) > 0 && !fseek(f, 0, SEEK_SET) &&
             (buf = HeapAlloc(GetProcessHeap(), 0, n)) && fread(buf, 1, n, f) == (size_t)n && derived_parse(d, buf, n)) {
             d->state = 1;
-            slog("picture %s: %ld bytes", path, n);
+            slog("picture %u.%s: %ld bytes", d->id, kind, n);
             if (has_labels(d->type, d->id)) { /* blank buttons would be worse than the Japanese */
                 const unsigned char *lettered = letter(d->type, d->id, d->data, d->size);
                 if (lettered) d->data = lettered;
-                else d->state = -1, slog("picture %s: the game's own is used", path);
+                else d->state = -1, slog("picture %u.%s: the game's own is used", d->id, kind);
             }
         } else {
             d->state = -1;
             if (buf) HeapFree(GetProcessHeap(), 0, buf);
-            slog("picture %s: %s; the game's own is used", path, f ? "unreadable" : "missing");
+            slog("picture %u.%s: %s; the game's own is used", d->id, kind, f ? "unreadable" : "missing");
         }
         if (f) fclose(f);
     }
@@ -2824,11 +2851,10 @@ static int redirect(const wchar_t *name, DWORD acc, DWORD disp, wchar_t *out) {
     for (const wchar_t *p = name; *p; p++)
         if (*p == '\\' || *p == '/' || *p == ':') base = p + 1;
     if (!*base) return 0;
-    wchar_t dir[MAX_PATH];
-    int dl = MultiByteToWideChar(CP_ACP, 0, g_dir, -1, dir, MAX_PATH) - 1;
+    int dl = lstrlenW(g_dir);
     if (dl <= 0) return 0;
-    if (base != name && ((int)(base - name) - 1 != dl || _wcsnicmp(name, dir, dl))) return 0;
-    _snwprintf(out, WPATH, L"%ls\\" WTAG(TAG) L"\\%ls", dir, base);
+    if (base != name && ((int)(base - name) - 1 != dl || _wcsnicmp(name, g_dir, dl))) return 0;
+    _snwprintf(out, WPATH, L"%ls\\" WTAG(TAG) L"\\%ls", g_dir, base);
     out[WPATH - 1] = 0;
     DWORD at = GetFileAttributesW(out);
     return at != INVALID_FILE_ATTRIBUTES && !(at & FILE_ATTRIBUTE_DIRECTORY);
@@ -3541,10 +3567,29 @@ DWORD WINAPI px_timeGetTime(void) {
     return in_exe(__builtin_return_address(0)) ? pace_now() : real_ms();
 }
 
+static MCIERROR mci_open(MCIDEVICEID id, DWORD_PTR flags, MCI_OPEN_PARMSA *p) {
+    static MCIERROR(WINAPI * f)(MCIDEVICEID, UINT, DWORD_PTR, DWORD_PTR);
+    if (!f) f = (void *)real("mciSendCommandW");
+    int named_type = (flags & MCI_OPEN_TYPE) && !(flags & MCI_OPEN_TYPE_ID), named_alias = (flags & MCI_OPEN_ALIAS) != 0;
+    LPCSTR type = p->lpstrDeviceType, element = p->lpstrElementName, alias = p->lpstrAlias;
+    Wide wide_type, wide_element, wide_alias;
+    path_in(&wide_element, "mciSendCommandA open", element);
+    p->lpstrElementName = (LPCSTR)wide_element.p;
+    if (named_type) p->lpstrDeviceType = (LPCSTR)wide_or_null(&wide_type, type);
+    if (named_alias) p->lpstrAlias = (LPCSTR)wide_or_null(&wide_alias, alias);
+    MCIERROR r = f(id, MCI_OPEN, flags, (DWORD_PTR)p);
+    p->lpstrDeviceType = type, p->lpstrElementName = element, p->lpstrAlias = alias;
+    path_free(&wide_element);
+    if (named_type) path_free(&wide_type);
+    if (named_alias) path_free(&wide_alias);
+    if (r) slog("mciSendCommandA open failed: %lu", r);
+    return r;
+}
+
 MCIERROR WINAPI px_mciSendCommandA(MCIDEVICEID id, UINT msg, DWORD_PTR a, DWORD_PTR b) {
     static MCIERROR(WINAPI * f)(MCIDEVICEID, UINT, DWORD_PTR, DWORD_PTR);
     if (!f) f = (void *)real("mciSendCommandA");
-    MCIERROR r = f(id, msg, a, b);
+    MCIERROR r = msg == MCI_OPEN && (a & MCI_OPEN_ELEMENT) && !(a & MCI_OPEN_ELEMENT_ID) ? mci_open(id, a, (void *)b) : f(id, msg, a, b);
 #ifdef SAN6
     /* San6 plays its movies at their own size (320 x 240) in a window of that size, inside a view of 1008 x 720
      * at the top left of the frame's client. The view is made that client's size, and the film as large as it allows
@@ -3572,9 +3617,15 @@ MCIERROR WINAPI px_mciSendCommandA(MCIDEVICEID id, UINT msg, DWORD_PTR a, DWORD_
 }
 
 MCIERROR WINAPI px_mciSendStringA(LPCSTR cmd, LPSTR ret, UINT n, HWND cb) {
-    static MCIERROR(WINAPI * f)(LPCSTR, LPSTR, UINT, HWND);
-    if (!f) f = (void *)real("mciSendStringA");
-    return f(cmd, ret, n, cb);
+    static MCIERROR(WINAPI * f)(LPCWSTR, LPWSTR, UINT, HWND);
+    if (!f) f = (void *)real("mciSendStringW");
+    Wide w;
+    wchar_t answer[256] = L"";
+    MCIERROR r = f(wide_or_null(&w, cmd), answer, 256, cb);
+    if (r) log_path("mciSendStringA failed:", w.p ? w.p : L"", -1);
+    path_free(&w);
+    if (ret && n) narrow(answer, lstrlenW(answer), ret, (int)n, "mciSendStringA");
+    return r;
 }
 
 MMRESULT WINAPI px_waveOutOpen(LPHWAVEOUT h, UINT dev, LPCWAVEFORMATEX fmt, DWORD_PTR cb, DWORD_PTR inst, DWORD fl) {
@@ -3603,14 +3654,10 @@ BOOL WINAPI px_PlaySoundA(LPCSTR s, HMODULE m, DWORD fl) {
 /* ---- entry ---------------------------------------------------------------------------------- */
 
 static void read_ini(void) {
-    char path[MAX_PATH], face[LF_FACESIZE * 3];
-    snprintf(path, sizeof path, "%s\\" TAG ".ini", g_dir);
-    if (GetPrivateProfileStringA("font", "face_utf8", "", face, sizeof face, path))
-        MultiByteToWideChar(CP_UTF8, 0, face, -1, g_face, LF_FACESIZE);
-    if (GetPrivateProfileStringA("font", "face_prop_utf8", "", face, sizeof face, path))
-        MultiByteToWideChar(CP_UTF8, 0, face, -1, g_face_prop, LF_FACESIZE);
-    g_line_pct = GetPrivateProfileIntA("font", "line_height_percent", 100, path);
-    pace_load(path);
+    ini_face(L"face_utf8", g_face);
+    ini_face(L"face_prop_utf8", g_face_prop);
+    g_line_pct = ini_int(L"font", L"line_height_percent", 100);
+    pace_load();
     if (g_line_pct < 50 || g_line_pct > 300) g_line_pct = 100;
     char a[LF_FACESIZE * 3], b[LF_FACESIZE * 3];
     utf8(g_face, -1, a, sizeof a);
@@ -3620,14 +3667,14 @@ static void read_ini(void) {
         lstrcpynW(g_ui_face, ncm.lfMessageFont.lfFaceName, LF_FACESIZE);
     slog("fonts: fixed %s, proportional %s, line height %d%%", a, b, g_line_pct);
 #ifdef VIEW
-    g_filters = GetPrivateProfileIntA("view", "filters", 0, path) & (F_BLEND | F_SMOOTH | F_CRT);
+    g_filters = ini_int(L"view", L"filters", 0) & (F_BLEND | F_SMOOTH | F_CRT);
 #ifndef SAN5 /* San5 takes the scale from its own window-size list at every start */
 #ifdef VIEW_PANE
 #define DEFAULT_SCALE 2 /* San6's map: twice, the game's window being free in size */
 #else
 #define DEFAULT_SCALE MAX_SCALE /* as large as fits the screen */
 #endif
-    g_scale = GetPrivateProfileIntA("view", "scale", DEFAULT_SCALE, path);
+    g_scale = ini_int(L"view", L"scale", DEFAULT_SCALE);
     if (g_scale < 1 || g_scale > MAX_SCALE) g_scale = DEFAULT_SCALE;
 #ifdef VIEW_PANE
     if (g_scale > PANE_MAX_SCALE) g_scale = PANE_MAX_SCALE;
@@ -3695,19 +3742,21 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID reserved) {
     nt = (IMAGE_NT_HEADERS *)((unsigned char *)g_exe + ((IMAGE_DOS_HEADER *)g_exe)->e_lfanew);
     g_exe_end = (unsigned char *)g_exe + nt->OptionalHeader.SizeOfImage;
     InitializeCriticalSection(&g_lock);
-    GetModuleFileNameA(NULL, g_dir, MAX_PATH);
-    char *slash = strrchr(g_dir, '\\');
+    GetModuleFileNameW(NULL, g_dir, MAX_PATH);
+    wchar_t *slash = wcsrchr(g_dir, L'\\');
     if (slash) *slash = 0;
     int miss = resolve_forwards();
     /* The launcher loads this DLL too; only the game itself gets hooked. */
-    if (!slash || lstrcmpiA(slash + 1, GAME_EXE) != 0) return TRUE;
-    char path[MAX_PATH];
+    if (!slash || lstrcmpiW(slash + 1, WTAG(GAME_EXE)) != 0) return TRUE;
+    wchar_t path[MAX_PATH];
+    char dir[MAX_PATH * 3];
     /* Everything the user brings back for a spike goes into <game>\\result. */
-    snprintf(path, sizeof path, "%s\\result", g_dir);
-    CreateDirectoryA(path, NULL);
-    snprintf(path, sizeof path, "%s\\result\\" TAG ".log", g_dir);
-    g_log = fopen(path, "w");
-    slog(TAG " loaded into %s; " PROXY_NAME " forwards missing: %d", g_dir, miss);
+    game_path(path, L"result");
+    CreateDirectoryW(path, NULL);
+    game_path(path, L"result\\" WTAG(TAG) L".log");
+    g_log = _wfopen(path, L"w");
+    utf8(g_dir, -1, dir, sizeof dir);
+    slog(TAG " loaded into %s; " PROXY_NAME " forwards missing: %d", dir, miss);
     AddVectoredExceptionHandler(1, on_fault);
     g_active = 1;
     read_ini();

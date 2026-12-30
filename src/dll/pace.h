@@ -85,17 +85,14 @@ static void pace_set(int s) {
     for (int i = 0; i < (int)(sizeof g_ptimers / sizeof *g_ptimers); i++)
         if (g_ptimers[i].ms && g_ptimers[i].h) SetTimer(g_ptimers[i].h, g_ptimers[i].id, pace_ms(g_ptimers[i].ms), g_ptimers[i].fn);
     LeaveCriticalSection(&g_ptimer_lock);
-    char path[MAX_PATH], t[16];
-    snprintf(path, sizeof path, "%s\\" TAG ".ini", g_dir);
-    snprintf(t, sizeof t, "%d", s);
-    WritePrivateProfileStringA("view", "speed", t, path);
+    ini_save_view(L"speed", s);
     slog("速度: %d 倍", s);
 }
 
-static void pace_load(const char *ini) {
+static void pace_load(void) {
     InitializeCriticalSection(&g_ptimer_lock);
     g_p_real = g_p_game = real_ms();
-    int s = GetPrivateProfileIntA("view", "speed", 1, ini);
+    int s = ini_int(L"view", L"speed", 1);
     for (int i = 0; i < NRATES; i++)
         if (g_rates[i] == s) g_speed = s;
 }

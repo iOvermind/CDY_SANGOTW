@@ -17,7 +17,7 @@
 #endif
 
 static HMODULE g_self, g_exe, g_spool;
-static char g_dir[MAX_PATH];
+static wchar_t g_dir[MAX_PATH];
 static unsigned char *g_self_end;
 static FILE *g_log;
 
@@ -64,10 +64,12 @@ static DWORD WINAPI hk_SizeofResource(HMODULE h, HRSRC r) { return SizeofResourc
  * in this file: the installer writes them from the player's launcher to <CHT>\launcher\<name>.bmp (a
  * BITMAPFILEHEADER and the resource's bytes). A bitmap with no such file, or a broken one, is the exe's. */
 static HBITMAP from_file(LPCSTR name) {
-    char path[MAX_PATH + 64];
-    if (IS_INTRESOURCE(name)) snprintf(path, sizeof path, "%s\\" CHT "\\launcher\\%u.bmp", g_dir, (unsigned)(ULONG_PTR)name);
-    else snprintf(path, sizeof path, "%s\\" CHT "\\launcher\\%.32s.bmp", g_dir, name);
-    FILE *f = fopen(path, "rb");
+    char picture[48];
+    wchar_t path[MAX_PATH + 64];
+    if (IS_INTRESOURCE(name)) snprintf(picture, sizeof picture, "%u.bmp", (unsigned)(ULONG_PTR)name);
+    else snprintf(picture, sizeof picture, "%.32s.bmp", name);
+    _snwprintf(path, MAX_PATH + 64, L"%ls\\%hs\\launcher\\%hs", g_dir, CHT, picture);
+    FILE *f = _wfopen(path, L"rb");
     if (!f) return NULL;
     HBITMAP bm = NULL;
     unsigned char *buf = NULL;
@@ -85,7 +87,7 @@ static HBITMAP from_file(LPCSTR name) {
             ReleaseDC(NULL, dc);
         }
     }
-    if (!bm) slog("%s: unreadable; the launcher's own is used", path);
+    if (!bm) slog("%s: unreadable; the launcher's own is used", picture);
     free(buf);
     fclose(f);
     return bm;
@@ -118,17 +120,17 @@ static int WINAPI hk_LoadStringA(HINSTANCE h, UINT id, LPSTR buf, int cap) {
  * upside down below it): the value Steam has just written is taken away when the launcher opens its window,
  * before the game is started. */
 static void no_256colour(void) {
-    char exe[MAX_PATH], v[256];
-    DWORD n = sizeof v;
+    wchar_t exe[MAX_PATH], v[256];
+    DWORD n = sizeof v - sizeof *v;
     HKEY k;
-    GetModuleFileNameA(g_exe, exe, sizeof exe);
-    char *slash = strrchr(exe, '\\');
+    GetModuleFileNameW(g_exe, exe, MAX_PATH);
+    wchar_t *slash = wcsrchr(exe, L'\\');
     if (!slash) return;
-    lstrcpyA(slash + 1, "San4WPK.exe");
+    lstrcpyW(slash + 1, L"San4WPK.exe");
     if (RegOpenKeyExA(HKEY_CURRENT_USER, "Software\\Microsoft\\Windows NT\\CurrentVersion\\AppCompatFlags\\Layers", 0,
                       KEY_QUERY_VALUE | KEY_SET_VALUE, &k)) return;
-    if (!RegQueryValueExA(k, exe, NULL, NULL, (BYTE *)v, &n) && n < sizeof v && (v[n] = 0, strstr(v, "256COLOR")))
-        slog("256-colour layer taken off %s (%s): %ld", exe, v, RegDeleteValueA(k, exe));
+    if (!RegQueryValueExW(k, exe, NULL, NULL, (BYTE *)v, &n) && (v[n / sizeof *v] = 0, wcsstr(v, L"256COLOR")))
+        slog("256-colour layer (%ls) taken off San4WPK.exe: %ld", v, RegDeleteValueW(k, exe));
     RegCloseKey(k);
 }
 #endif
@@ -212,19 +214,21 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID reserved) {
     IMAGE_NT_HEADERS *nt = (IMAGE_NT_HEADERS *)((unsigned char *)inst + ((IMAGE_DOS_HEADER *)inst)->e_lfanew);
     g_self_end = (unsigned char *)inst + nt->OptionalHeader.SizeOfImage;
     int miss = resolve_forwards();
-    char dir[MAX_PATH], path[MAX_PATH + 32];
-    GetModuleFileNameA(NULL, dir, MAX_PATH);
-    char *slash = strrchr(dir, '\\');
+    wchar_t dir[MAX_PATH], path[MAX_PATH + 32];
+    GetModuleFileNameW(NULL, dir, MAX_PATH);
+    wchar_t *slash = wcsrchr(dir, L'\\');
     /* The game exe imports winspool.drv too: there this file only forwards. */
-    if (!slash || lstrcmpiA(slash + 1, LAUNCHER ".exe") != 0) return TRUE;
+    if (!slash || lstrcmpiW(slash + 1, L"" LAUNCHER ".exe") != 0) return TRUE;
     *slash = 0;
-    lstrcpyA(g_dir, dir);
+    lstrcpyW(g_dir, dir);
     /* Everything the user brings back for a spike goes into <game>\\result. */
-    snprintf(path, sizeof path, "%s\\result", dir);
-    CreateDirectoryA(path, NULL);
-    snprintf(path, sizeof path, "%s\\result\\" LOGNAME ".log", dir);
-    g_log = fopen(path, "w");
-    slog("loaded into %s\\" LAUNCHER ".exe; winspool forwards missing: %d", dir, miss);
+    _snwprintf(path, MAX_PATH + 32, L"%ls\\result", dir);
+    CreateDirectoryW(path, NULL);
+    _snwprintf(path, MAX_PATH + 32, L"%ls\\result\\%hs.log", dir, LOGNAME);
+    g_log = _wfopen(path, L"w");
+    char shown[MAX_PATH * 3] = "";
+    WideCharToMultiByte(CP_UTF8, 0, dir, -1, shown, sizeof shown, NULL, NULL);
+    slog("loaded into %s\\" LAUNCHER ".exe; winspool forwards missing: %d", shown, miss);
     for (unsigned i = 0; i < NHOOKS; i++)
         g_hooks[i].orig = (void *)GetProcAddress(GetModuleHandleA(g_hooks[i].dll), g_hooks[i].name);
     int already, n = patch_iat(&already);
